@@ -206,7 +206,7 @@ function Tuile({ parfum: p, prioritaire }: { parfum: Parfum; prioritaire: boolea
         )}
       </div>
       <p className="surtitre mt-3.5 truncate">{p.marque}</p>
-      <p className="nom mt-1.5 text-[23px]">{p.nom}</p>
+      <p className="nom mt-1.5 text-[17px]">{p.nom}</p>
       <p className="mt-2 text-[12.5px] font-medium text-texte-2">
         <PastilleFamille idParfum={p.id} />
         {p.perso.reco === "en_pause" && <span className="text-sourdine"> · en pause</span>}

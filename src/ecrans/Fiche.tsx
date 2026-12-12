@@ -40,7 +40,7 @@ export function Fiche({ id }: { id: string }) {
   if (!p) {
     return (
       <div className="px-7 pt-[calc(env(safe-area-inset-top)+5rem)] text-center">
-        <p className="nom text-[34px]">Parfum introuvable</p>
+        <p className="nom text-[26px]">Parfum introuvable</p>
         <p className="mt-3 text-[14.5px] text-texte-2">Ce parfum n'est pas, ou n'est plus, dans la collection.</p>
         <Lien vers="/vestiaire" className="presse mt-7 inline-flex min-h-[52px] items-center rounded-full bg-encre px-7 text-[15px] font-bold text-sur-encre">
           Retour au vestiaire
@@ -61,7 +61,7 @@ export function Fiche({ id }: { id: string }) {
           <BoutonRond libelle="Retour" surImage={!defile} onClick={() => retour("/vestiaire")}>
             <IcGauche taille={20} />
           </BoutonRond>
-          <p className={`nom min-w-0 flex-1 truncate text-center text-[22px] transition-opacity duration-300 ${defile ? "opacity-100" : "opacity-0"}`} aria-hidden={!defile}>
+          <p className={`nom min-w-0 flex-1 truncate text-center text-[17px] transition-opacity duration-300 ${defile ? "opacity-100" : "opacity-0"}`} aria-hidden={!defile}>
             {p.nom}
           </p>
           <BoutonRond libelle="Changer la photo" surImage={!defile} onClick={() => setFeuillePhoto(true)}>
@@ -84,7 +84,7 @@ export function Fiche({ id }: { id: string }) {
       <div className="relative z-[3] -mt-7 px-5">
         <header>
           <p className="surtitre">{p.marque}</p>
-          <h1 className="nom mt-2 text-[50px]">{p.nom}</h1>
+          <h1 className="nom mt-2 text-[38px]">{p.nom}</h1>
           {p.ligne && <p className="mt-3 text-[14px] text-texte-2">{p.ligne}</p>}
           <p className="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13.5px] font-medium text-texte-2">
             <span>{p.concentration}</span>
@@ -335,7 +335,7 @@ export function Fiche({ id }: { id: string }) {
             {p.perso.dupe && (
               <div className={p.proches.length ? "mt-4 border-t border-trait pt-4" : ""}>
                 <p className="surtitre">Original à acheter</p>
-                <p className="nom mt-2 text-[24px]">{p.perso.dupe.de}</p>
+                <p className="nom mt-2 text-[18px]">{p.perso.dupe.de}</p>
                 <p className="mt-1.5 text-[13px] leading-snug text-texte-2">
                   Remplacement : {p.perso.dupe.remplacement_par_original}
                   {p.perso.dupe.fournisseur_ref && ` · référence du dupe : ${p.perso.dupe.fournisseur_ref}`}
@@ -450,7 +450,7 @@ function Chiffre({ terme, valeur, unite }: { terme: string; valeur: string | nul
     <div className="min-w-0 px-1">
       <dt className="surtitre text-[9.5px]!">{terme}</dt>
       <dd className="mt-2">
-        <span className={`nom block text-[27px] tabular-nums ${valeur === null ? "text-sourdine" : ""}`}>{valeur ?? "–"}</span>
+        <span className={`nom block text-[20px] tabular-nums ${valeur === null ? "text-sourdine" : ""}`}>{valeur ?? "–"}</span>
         <span className="mt-1 block text-[10.5px] font-medium text-sourdine">{valeur === null ? "non renseigné" : unite}</span>
       </dd>
     </div>
@@ -505,7 +505,7 @@ function Cadran({ titre, note }: { titre: string; note: Parfum["performance"]["t
             />
           )}
         </svg>
-        <p className={`nom absolute inset-x-0 bottom-0 text-[34px] tabular-nums ${note ? "" : "text-sourdine"}`}>
+        <p className={`nom absolute inset-x-0 bottom-0 text-[26px] tabular-nums ${note ? "" : "text-sourdine"}`}>
           {note ? nombre(note.note_sur_10, 1) : "–"}
         </p>
       </div>
@@ -562,7 +562,7 @@ function Reglette({ min, max }: { min: number; max: number }) {
   const pos = (t: number) => ((Math.max(ECHELLE.min, Math.min(ECHELLE.max, t)) - ECHELLE.min) / (ECHELLE.max - ECHELLE.min)) * 100;
   return (
     <div className="mt-2" role="img" aria-label={`Plage idéale : ${plage(min, max)}`}>
-      <p className="nom text-[30px]">{plage(min, max)}</p>
+      <p className="nom text-[23px]">{plage(min, max)}</p>
       <div className="relative mt-4 h-2 rounded-full bg-surface-2">
         <div
           className="remplit absolute inset-y-0 rounded-full bg-linear-to-r from-accent/60 to-accent-fort"
@@ -642,7 +642,7 @@ function Layerings({ parfum }: { parfum: Parfum }) {
                   <Flacon parfum={autre} vignette className="size-[58px] shrink-0 rounded-[18px]" />
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center gap-2">
-                      <span className="nom truncate text-[21px]">{autre.nom}</span>
+                      <span className="nom truncate text-[16px]">{autre.nom}</span>
                       <Badge ton={c.statut === "valide" ? "bon" : c.statut === "a_eviter" ? "mauvais" : "pointille"} className="ml-auto">
                         {c.statut === "valide" ? "Validé" : c.statut === "a_eviter" ? "À éviter" : "À tester"}
                       </Badge>

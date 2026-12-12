@@ -51,7 +51,8 @@ Le détourage est plus net avec l'outil de segmentation, à installer à part pa
 ## Direction visuelle
 
 Parfumerie de niche, le soir : fond presque noir et chaud, texte ivoire, ambre en accent ; thème clair
-en option. Noms en Instrument Serif, le reste en Manrope (polices embarquées, l'app s'affiche hors ligne).
+en option. Une seule police, Manrope, embarquée pour que l'app s'affiche hors ligne : noms et titres en
+gras serré, grands chiffres fins (le brief demandait une serif pour les noms ; choix revu sur maquettes).
 Chaque flacon flotte sur un halo dans la couleur de sa grande famille. Les jetons de couleur, les
 surfaces de verre et les mouvements sont dans `src/app.css`.
 

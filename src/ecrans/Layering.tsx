@@ -83,7 +83,7 @@ function Duo({ combo: c, ouvert, onBasculer }: { combo: Combo; ouvert: boolean; 
           <Flacon parfum={dessus} vignette className="-ml-3.5 size-[62px] rounded-[20px] shadow-[-6px_0_14px_-4px_rgb(0_0_0/0.6)]" />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="nom block text-[21px]">{base.nom}</span>
+          <span className="nom block text-[16px]">{base.nom}</span>
           <span className="mt-1 flex items-start gap-1.5 text-[13.5px] leading-snug text-texte-2">
             <IcPlus taille={13} strokeWidth={2.2} className="mt-[3px] shrink-0 text-accent-fort" />
             {dessus.nom}

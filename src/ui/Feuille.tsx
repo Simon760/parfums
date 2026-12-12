@@ -32,7 +32,7 @@ export function Feuille({ titre, onFermer, children }: { titre: string; onFermer
         <div className="sticky top-0 z-10 -mx-5 bg-haut px-5 pt-2.5 pb-3">
           <span aria-hidden className="mx-auto block h-[5px] w-10 rounded-full bg-trait-fort" />
           <div className="mt-3 flex items-center justify-between gap-3">
-            <h2 className="nom text-[32px]">{titre}</h2>
+            <h2 className="nom text-[24px]">{titre}</h2>
             <button
               type="button"
               onClick={onFermer}

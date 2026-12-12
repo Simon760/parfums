@@ -104,7 +104,7 @@ function Remplacement({ parfum, couleur }: { parfum: Parfum; couleur: string }) 
         <rect x={forme === "colonne" ? 77.5 : 72.5} y="137.5" width={forme === "colonne" ? 45 : 55} height="59" fill="none" stroke="#1d1711" strokeOpacity="0.28" strokeWidth="0.7" />
       </>
     );
-  const corpsDuTexte = forme === "huile" ? (sigle.length > 2 ? 12 : 16) : forme === "colonne" ? (sigle.length > 2 ? 18 : 26) : sigle.length > 2 ? 21 : 29;
+  const corpsDuTexte = forme === "huile" ? (sigle.length > 2 ? 10 : 13) : forme === "colonne" ? (sigle.length > 2 ? 15 : 21) : sigle.length > 2 ? 17 : 23;
   return (
     <svg viewBox="0 0 200 260" role="img" aria-label={`Visuel de remplacement : ${parfum.nom}`}>
       <defs>
@@ -138,9 +138,10 @@ function Remplacement({ parfum, couleur }: { parfum: Parfum; couleur: string }) 
         x="100"
         y={forme === "huile" ? 176 : forme === "epaule" ? 179 : 176}
         textAnchor="middle"
-        fontFamily="Instrument Serif, Georgia, serif"
         fontSize={corpsDuTexte}
-        letterSpacing="0.5"
+        fontWeight="700"
+        letterSpacing="-0.6"
+        style={{ fontFamily: "var(--font-sans)" }}
         fill="#1d1711"
       >
         {sigle}

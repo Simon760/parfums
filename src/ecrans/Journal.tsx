@@ -53,7 +53,7 @@ export function Journal() {
                       </Lien>
                     )}
                     <div className="min-w-0 flex-1">
-                      <p className="nom text-[22px]">{p?.nom ?? "Parfum retiré de la collection"}</p>
+                      <p className="nom text-[17px]">{p?.nom ?? "Parfum retiré de la collection"}</p>
                       <p className="mt-1 text-[12.5px] leading-snug text-sourdine">
                         {[
                           e.ville,

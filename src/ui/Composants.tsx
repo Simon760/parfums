@@ -181,7 +181,7 @@ export function Section({
   return (
     <section className="mt-11">
       <header className="mb-3.5 flex items-baseline justify-between gap-3">
-        <h2 className="nom text-[31px]">{titre}</h2>
+        <h2 className="nom text-[24px]">{titre}</h2>
         {nature && <EtiquetteNature nature={nature} />}
       </header>
       {sansPanneau ? children : <div className={`rounded-[26px] p-[18px] ${nature ? NATURES[nature].panneau : "bg-surface"}`}>{children}</div>}
@@ -214,7 +214,7 @@ export function Titre({ children, sur, sous }: { children: ReactNode; sur?: Reac
   return (
     <header className="px-5 pt-[calc(env(safe-area-inset-top)+1.5rem)]">
       {sur && <p className="surtitre">{sur}</p>}
-      <h1 className="nom mt-1.5 text-[48px]">{children}</h1>
+      <h1 className="nom mt-1.5 text-[36px]">{children}</h1>
       {sous && <p className="mt-2 text-[13.5px] text-sourdine">{sous}</p>}
     </header>
   );
@@ -244,7 +244,7 @@ export function BoutonRond({
 export function Rubrique({ children, mention }: { children: ReactNode; mention?: ReactNode }) {
   return (
     <div className="flex items-baseline justify-between gap-3 px-5">
-      <h2 className="nom text-[29px]">{children}</h2>
+      <h2 className="nom text-[22px]">{children}</h2>
       {mention && <span className="text-[12.5px] font-medium text-sourdine tabular-nums">{mention}</span>}
     </div>
   );
@@ -254,7 +254,7 @@ export function Rubrique({ children, mention }: { children: ReactNode; mention?:
 export function Vide({ titre, children, action }: { titre: string; children: ReactNode; action?: ReactNode }) {
   return (
     <div className="mx-5 mt-10 rounded-[30px] bg-surface px-7 py-10 text-center">
-      <p className="nom text-[30px]">{titre}</p>
+      <p className="nom text-[23px]">{titre}</p>
       <p className="mx-auto mt-3 max-w-[28ch] text-[14px] leading-relaxed text-texte-2">{children}</p>
       {action && <div className="mt-6">{action}</div>}
     </div>

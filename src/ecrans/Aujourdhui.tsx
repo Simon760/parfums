@@ -174,7 +174,7 @@ export function Aujourdhui() {
 
         <div className="defile -mx-5 flex items-baseline gap-4 px-5">
           <button type="button" onClick={() => setFeuille("ville")} aria-label={`Ville : ${ville.nom}. Changer de ville`} className="presse flex shrink-0 items-center gap-1.5">
-            <span className="nom text-[34px]">{ville.nom}</span>
+            <span className="nom text-[26px]">{ville.nom}</span>
             <IcBas taille={17} className="mt-1.5 text-sourdine" />
           </button>
           {autresVilles.map((v) => (
@@ -182,7 +182,7 @@ export function Aujourdhui() {
               key={v.id}
               type="button"
               onClick={() => villeCourante.ecrire(v.id)}
-              className="presse nom min-h-11 shrink-0 text-[21px] text-sourdine"
+              className="presse nom min-h-11 shrink-0 text-[16px] text-sourdine"
             >
               {v.nom}
             </button>
@@ -196,7 +196,7 @@ export function Aujourdhui() {
             aria-label={releve ? `${nombre(Math.round(releve.temperature))} degrés. Régler la température` : "Régler la température"}
             className="presse -ml-1 text-left"
           >
-            <span className="nom block text-[clamp(80px,26vw,104px)] leading-[0.82] whitespace-nowrap tabular-nums" aria-live="polite">
+            <span className="chiffre block text-[clamp(74px,24vw,96px)] whitespace-nowrap" aria-live="polite">
               {releve ? nombre(Math.round(releve.temperature)) : "–"}
               <span className="text-accent-fort">°</span>
             </span>
@@ -261,7 +261,7 @@ export function Aujourdhui() {
       {/* Que porter ? */}
       {!resultat || !contexte || !choisie ? (
         <div className="mx-5 mt-9 rounded-[30px] bg-surface px-7 py-10 text-center">
-          <p className="nom text-[32px]">Quel temps fait-il ?</p>
+          <p className="nom text-[24px]">Quel temps fait-il ?</p>
           <p className="mx-auto mt-3 max-w-[30ch] text-[14px] leading-relaxed text-texte-2">
             Relève la météo ou règle la température à la main : les trois parfums du moment arrivent aussitôt.
           </p>
@@ -328,7 +328,7 @@ export function Aujourdhui() {
                 {resultat.autres.map((p) => (
                   <Lien key={p.parfum.id} vers={`/parfum/${p.parfum.id}`} className="presse w-[136px] shrink-0">
                     <Flacon parfum={p.parfum} className="aspect-[4/5] rounded-[24px]" />
-                    <p className="nom mt-3 text-[20px]">{p.parfum.nom}</p>
+                    <p className="nom mt-3 text-[15px]">{p.parfum.nom}</p>
                     <p className="mt-1 text-[12px] font-medium text-sourdine tabular-nums">Adéquation {p.adequation} %</p>
                   </Lien>
                 ))}
@@ -347,7 +347,7 @@ export function Aujourdhui() {
                     <Lien vers={`/parfum/${p.parfum.id}`} className="presse flex items-center gap-4 py-3.5">
                       <Flacon parfum={p.parfum} vignette className="size-[60px] shrink-0 rounded-[18px] opacity-70 saturate-50" />
                       <div className="min-w-0 flex-1">
-                        <p className="nom text-[21px]">{p.parfum.nom}</p>
+                        <p className="nom text-[16px]">{p.parfum.nom}</p>
                         <p className="mt-1 text-[12.5px] leading-snug text-mauvais">{p.raisons.map((f) => f.texte).join(" · ")}</p>
                       </div>
                       <IcDroite taille={16} className="shrink-0 text-sourdine" />
@@ -397,7 +397,7 @@ function Affiche({ p, rang, courante }: { p: Proposition; rang: number; courante
         />
         <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[2] rounded-b-[36px] bg-linear-to-t from-[var(--scene)] via-[color-mix(in_oklab,var(--scene)_78%,transparent)] to-transparent px-5 pt-20 pb-5">
           <p className="surtitre text-texte-2!">{parfum.marque}</p>
-          <h3 className="nom mt-1.5 text-[38px]">{parfum.nom}</h3>
+          <h3 className="nom mt-1.5 text-[29px]">{parfum.nom}</h3>
           <p className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[12.5px] font-medium text-texte-2">
             <PastilleFamille idParfum={parfum.id} />
             <span className="text-sourdine">·</span>
@@ -469,7 +469,7 @@ function Detail({ p, porte, onPorter }: { p: Proposition; porte: string | null; 
 
       <dl className="mt-7 grid grid-cols-2 gap-2.5">
         <Fait terme="Dosage">
-          <span className="nom block text-[27px]">{dosageEnClair(p.dosage.sprays)}</span>
+          <span className="nom block text-[20px]">{dosageEnClair(p.dosage.sprays)}</span>
           <span className="mt-1.5 block text-[12px] leading-snug text-sourdine">{LIBELLE_DOSAGE[p.dosage.contexte]}</span>
         </Fait>
         <Fait terme="Zones">
@@ -496,7 +496,7 @@ function Detail({ p, porte, onPorter }: { p: Proposition; porte: string | null; 
             <Flacon parfum={p.layering.partenaire} vignette className="size-[58px] shrink-0 rounded-[18px]" />
             <span className="min-w-0 flex-1">
               <span className="block text-[12.5px] text-sourdine">Avec</span>
-              <span className="nom block text-[22px]">{p.layering.partenaire.nom}</span>
+              <span className="nom block text-[17px]">{p.layering.partenaire.nom}</span>
             </span>
             <IcDroite taille={16} className="shrink-0 text-sourdine" />
           </Lien>
@@ -607,7 +607,7 @@ function FeuilleConditions({
         >
           <IcMoins taille={20} />
         </button>
-        <p className="nom text-[84px] leading-none tabular-nums" aria-live="polite">
+        <p className="chiffre text-[76px]" aria-live="polite">
           {t === null ? "–" : nombre(t)}
           <span className="text-accent-fort">°</span>
         </p>
@@ -765,7 +765,7 @@ function FeuilleVille({ onFermer, enLigne }: { onFermer: () => void; enLigne: bo
               <span className={`inline-flex size-[22px] shrink-0 items-center justify-center rounded-full ${v.id === idVille ? "bg-encre text-sur-encre" : "bg-surface-2 text-transparent"}`}>
                 <IcCoche taille={13} strokeWidth={2.6} />
               </span>
-              <span className="nom text-[23px]">{v.nom}</span>
+              <span className="nom text-[17px]">{v.nom}</span>
               <span className="truncate text-[12.5px] text-sourdine">{v.pays}</span>
             </button>
             {listeVilles.length > 1 && (
