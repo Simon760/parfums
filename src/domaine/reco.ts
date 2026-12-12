@@ -42,6 +42,14 @@ export interface Contexte {
   occasion: Occasion | null;
   /** true = « surtout dedans » (intérieur climatisé ou chauffé). */
   dedans: boolean;
+  /**
+   * Mon ressenti du climat du lieu, en °C : ce qu'on retire à la température du dehors avant de la comparer
+   * aux plages idéales et aux bandes de goûts. Habitué à la chaleur de Dubaï : 8, et 25 °C y comptent pour 17.
+   * Absent ou 0 : aucune correction (c'est l'hypothèse des scénarios de référence).
+   * Ce qui tient au parfum lui-même lit toujours le vrai thermomètre : l'effet de la forte chaleur et du froid,
+   * le dosage, et les conditions des règles peau.
+   */
+  decalage?: number;
 }
 
 /** Grille de goûts : famille de goût → bande de température → valeur de -2 à +2. */
@@ -136,6 +144,8 @@ export interface Ecarte {
 
 export interface Resultat {
   temperatureRessentie: number;
+  /** La ressentie, corrigée de mon habitude du climat du lieu : c'est elle qui donne la bande. */
+  temperatureDeReference: number;
   /** Identifiant de la bande de température (froid, frais, doux, chaud, canicule). */
   bande: string;
   /** Tous les parfums proposables, du meilleur au moins bon. Les écartés n'y figurent pas. */
@@ -173,7 +183,23 @@ export function temperatureRessentie(db: Catalogue, ctx: Contexte): number {
   return POIDS_INTERIEUR * interieur + 0.15 * ctx.temperature;
 }
 
-/** Bande de température d'une température ressentie. */
+/**
+ * La température comparée aux plages idéales et aux bandes de goûts : la ressentie, corrigée de mon habitude
+ * du climat du lieu. La correction porte sur la température du dehors ; dedans, c'est surtout celle de la pièce
+ * qui compte, et elle ne bouge presque pas.
+ */
+export function temperatureDeReference(db: Catalogue, ctx: Contexte): number {
+  const d = ctx.decalage ?? 0;
+  return d === 0 ? temperatureRessentie(db, ctx) : temperatureRessentie(db, { ...ctx, temperature: ctx.temperature - d });
+}
+
+/** La plage idéale d'un parfum, dite en degrés du lieu : « 11 à 36 °C », « 32 °C et plus ». */
+export function plageDuLieu(min: number, max: number, decalage: number): string {
+  // Au-delà de 50 °C, la borne haute ne dit plus rien.
+  return max + decalage > 50 ? `${nombre(min + decalage)} °C et plus` : plage(min + decalage, max + decalage);
+}
+
+/** Bande de température d'une température de référence. */
 export function bandeDe(db: Catalogue, te: number): string {
   const bandes = db.regles_reco.bandes_temperature_c;
   const b = bandes.find((x) => (x.min ?? -999) <= te && te < (x.max ?? 999));
@@ -330,9 +356,11 @@ export function evaluer(
 
   // 2. Température.
   const T = ctx.temperature;
-  const te = temperatureRessentie(db, ctx);
+  const te = temperatureDeReference(db, ctx);
   const { min, max } = p.usage.temperature_ideale_c;
   const ou = ctx.dedans ? `Intérieur (≈ ${nombre(Math.round(te))} °C)` : `${nombre(T)} °C`;
+  // Dehors, avec mon ressenti du lieu, la plage se dit en degrés d'ici : c'est le vrai thermomètre qu'on lit.
+  const d = ctx.dedans ? 0 : (ctx.decalage ?? 0);
   let temperature: number;
   if (min <= te && te <= max) {
     const centre = (min + max) / 2;
@@ -340,12 +368,13 @@ export function evaluer(
     const centrage = Math.round(10 * (1 - Math.abs(te - centre) / demi));
     temperature = S.temperature.dans_plage + centrage;
     const position = centrage >= 7 ? "au cœur de sa plage idéale" : centrage >= 3 ? "dans sa plage idéale" : "en bord de sa plage idéale";
-    facteurs.push({ cle: "temperature", points: temperature, texte: `${ou} : ${position} (${plage(min, max)})` });
+    facteurs.push({ cle: "temperature", points: temperature, texte: `${ou} : ${position} (${d ? `${plageDuLieu(min, max, d)} ici` : plage(min, max)})` });
   } else {
     const ecart = Math.min(Math.abs(te - min), Math.abs(te - max));
     temperature = -Math.round(Math.min(S.temperature.malus_max, ecart * S.temperature.malus_par_degre_hors_plage));
     const degres = Math.max(1, Math.round(ecart));
-    facteurs.push({ cle: "temperature", points: temperature, texte: `${ou} : ${degres}° ${te < min ? "sous" : "au-dessus de"} sa plage (${plage(min, max)})` });
+    const borne = te < min ? `à partir de ${nombre(min + d)} °C ici` : `jusqu'à ${nombre(max + d)} °C ici`;
+    facteurs.push({ cle: "temperature", points: temperature, texte: `${ou} : ${degres}° ${te < min ? "sous" : "au-dessus de"} sa plage (${d ? borne : plage(min, max)})` });
   }
 
   // 3. Climat, seulement dehors.
@@ -494,7 +523,7 @@ function raisons(facteurs: Facteur[], sens: "pour" | "contre"): Facteur[] {
 
 function optionLayering(db: Catalogue, p: Parfum, ctx: Contexte, perso: DonneesPerso, ecartes: Set<string>): OptionLayering | null {
   const parId = new Map(db.parfums.map((x) => [x.id, x]));
-  const te = temperatureRessentie(db, ctx);
+  const te = temperatureDeReference(db, ctx);
   const validesApp = new Set(perso.combosValides);
   let meilleur: { option: OptionLayering; rang: number } | null = null;
   for (const combo of db.layerings.combos) {
@@ -518,7 +547,7 @@ export function recommander(db: Catalogue, ctx: Contexte, perso: DonneesPerso = 
   const avecCombo = idsAvecComboValide(db, perso);
   const maximum = scoreMaximal(db, ctx);
   const contexte = contexteDosage(db, ctx);
-  const te = temperatureRessentie(db, ctx);
+  const te = temperatureDeReference(db, ctx);
 
   const classement: Proposition[] = [];
   const ecartes: Ecarte[] = [];
@@ -576,5 +605,5 @@ export function recommander(db: Catalogue, ctx: Contexte, perso: DonneesPerso = 
     .reverse()
     .map((x) => ({ ...x, raisons: raisons(x.facteurs, "contre") }));
 
-  return { temperatureRessentie: te, bande: bandeDe(db, te), classement, propositions, autres, ecartes, aEviter };
+  return { temperatureRessentie: temperatureRessentie(db, ctx), temperatureDeReference: te, bande: bandeDe(db, te), classement, propositions, autres, ecartes, aEviter };
 }

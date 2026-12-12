@@ -8,12 +8,15 @@ import {
   ajouterRegle,
   basculerAjustement,
   changerGout,
+  decalageDe,
   donneesPourMoteur,
   enregistrerImpression,
   estNote,
   fichesPerso,
   modifierRegle,
   noterAppreciation,
+  oublierClimat,
+  reglerClimat,
   reinitialiserGouts,
   retirerImpression,
   retirerRegle,
@@ -171,6 +174,55 @@ describe("mon appréciation, mes règles, mes goûts", () => {
     expect(vue().gouts!.valideLe).toBeNull();
     validerGouts();
     expect(vue().gouts!.valideLe).toMatch(/^\d{4}-\d{2}-\d{2}T/);
+  });
+});
+
+describe("mon ressenti du climat, ville par ville", () => {
+  const bande = (villeId: string) => recommander(db, { ...ctx, vent: "calme", decalage: decalageDe(vue(), villeId) }, donneesPourMoteur(vue(), [])).bande;
+
+  it("Dubaï part de 8 °C (ce que Simon a dit), les autres villes de 0", () => {
+    expect(decalageDe(vue(), "dubai")).toBe(8);
+    expect(decalageDe(vue(), "rouen")).toBe(0);
+    expect(decalageDe(vue(), "une-ville-ajoutee")).toBe(0);
+    expect(bande("dubai")).toBe("frais");
+    expect(bande("rouen")).toBe("doux");
+  });
+
+  it("mon réglage remplace la valeur de départ, ville par ville ; l'oublier la fait revenir", () => {
+    reglerClimat("dubai", 5);
+    reglerClimat("rouen", -3);
+    expect(vue().climat).toEqual({ dubai: 5, rouen: -3 });
+    expect(decalageDe(vue(), "dubai")).toBe(5);
+    expect(bande("dubai")).toBe("doux");
+    expect(bande("rouen")).toBe("chaud");
+    // Régler à 0 est un vrai réglage : Dubaï ne retombe pas sur 8.
+    reglerClimat("dubai", 0);
+    expect(decalageDe(vue(), "dubai")).toBe(0);
+    oublierClimat("dubai");
+    expect(vue().climat).toEqual({ rouen: -3 });
+    expect(decalageDe(vue(), "dubai")).toBe(8);
+    // Une fiche oubliée se règle de nouveau.
+    reglerClimat("dubai", 6);
+    expect(decalageDe(vue(), "dubai")).toBe(6);
+  });
+
+  it("le réglage est borné et arrondi au degré", () => {
+    reglerClimat("dubai", 99);
+    expect(decalageDe(vue(), "dubai")).toBe(15);
+    reglerClimat("dubai", -99);
+    expect(decalageDe(vue(), "dubai")).toBe(-8);
+    reglerClimat("dubai", 7.6);
+    expect(decalageDe(vue(), "dubai")).toBe(8);
+  });
+
+  it("il voyage avec mes données : export puis import sur un appareil vide", () => {
+    reglerClimat("dubai", 6);
+    reglerClimat("rouen", -2);
+    const fichier = JSON.parse(JSON.stringify(exporter()));
+    fichesPerso.ecrire([]);
+    expect(decalageDe(vue(), "dubai")).toBe(8);
+    expect(importer(fichier)).toEqual({ ports: 0, fiches: 2, villes: 0 });
+    expect(vue().climat).toEqual({ dubai: 6, rouen: -2 });
   });
 });
 

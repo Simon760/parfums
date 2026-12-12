@@ -241,6 +241,8 @@ describe("lecture des fiches personnelles en ligne", () => {
       lireFichePerso("reg-1", { id: "reg-1", genre: "regle", parfumId: "x", regle: { si: { temperature_max_c: 26 }, effet: "ecarter", raison: "Trop frais." }, creeLe: le, modifieLe: le }),
     ).not.toBeNull();
     expect(lireFichePerso("gouts", { id: "gouts", genre: "gouts", grille: null, coupes: ["soir"], valideLe: null, parcoursLe: null, modifieLe: le })).not.toBeNull();
+    expect(lireFichePerso("climat-dubai", { id: "climat-dubai", genre: "climat", villeId: "dubai", decalage: 8, modifieLe: le })).not.toBeNull();
+    expect(lireFichePerso("climat-dubai", { id: "climat-dubai", genre: "climat", villeId: "dubai", decalage: 8, modifieLe: le, supprime: true })).not.toBeNull();
   });
 
   it("ignore ce qui est mal formé", () => {
@@ -248,6 +250,8 @@ describe("lecture des fiches personnelles en ligne", () => {
     expect(lireFichePerso("app-x", { id: "app-x", genre: "appreciation", parfumId: "x", note: 9, modifieLe: le })).toBeNull();
     expect(lireFichePerso("imp-1", { id: "imp-1", genre: "impression", parfumId: "x", tenue: 12, sillage: null, projection: null, commentaire: "", noteeLe: "2026-12-12", modifieLe: le })).toBeNull();
     expect(lireFichePerso("reg-1", { id: "reg-1", genre: "regle", parfumId: "x", regle: { si: {}, effet: "malus", raison: "Sans points." }, creeLe: le, modifieLe: le })).toBeNull();
+    expect(lireFichePerso("climat-dubai", { id: "climat-dubai", genre: "climat", villeId: "dubai", decalage: "8", modifieLe: le })).toBeNull();
+    expect(lireFichePerso("climat-dubai", { id: "climat-dubai", genre: "climat", decalage: 8, modifieLe: le })).toBeNull();
     expect(lireFichePerso("z", { id: "z", genre: "inconnu", modifieLe: le })).toBeNull();
     expect(lireFichePerso("z", "texte")).toBeNull();
   });

@@ -43,7 +43,7 @@ où que ce soit, anglais dans l'interface, formulaire d'ajout de parfum dans l'a
 | Où | Quoi | Qui écrit |
 | --- | --- | --- |
 | `data/olfactotheque_db.json` (dépôt) | Le catalogue : fiches, layerings, barème, goûts de départ | Claude Code, à la demande de Simon, par les procédures ci-dessous |
-| Le téléphone (`localStorage`, clés `olfacto.*`), recopié dans Firestore sous `users/{uid}/…` | Journal, appréciations, impressions sur sa peau, règles acceptées, grille de goûts, villes, thème | Simon, dans l'app |
+| Le téléphone (`localStorage`, clés `olfacto.*`), recopié dans Firestore sous `users/{uid}/…` | Journal, appréciations, impressions sur sa peau, règles acceptées, grille de goûts, ressenti du climat de chaque ville, villes, thème | Simon, dans l'app |
 
 L'app ne modifie jamais la base. Partout, ce que Simon a saisi dans l'app passe devant la valeur de la
 base : son appréciation, ses notes, ses règles (elles s'ajoutent à celles de la base), sa grille de goûts.
@@ -54,7 +54,7 @@ Les photos prises dans l'app restent sur le téléphone (IndexedDB).
 - `src/domaine/` : schéma (`schema.ts`, `listes.ts`), contrôles croisés (`controles.ts`), moteur
   (`reco.ts`), priorité des notes (`notes.ts`), règles peau en clair (`regles.ts`), détail des points
   (`explication.ts`). Sans interface ni réseau.
-- `src/etat/` : données d'usage. `perso.ts` (appréciations, impressions, règles, goûts), `journal.ts`,
+- `src/etat/` : données d'usage. `perso.ts` (appréciations, impressions, règles, goûts, ressenti du climat), `journal.ts`,
   `reglages.ts` (villes, météo, vent choisi), `sauvegarde.ts` (export et import).
 - `src/nuage/` : connexion et synchronisation Firestore (`fusion.ts` : la version la plus récente l'emporte).
 - `src/ecrans/`, `src/ui/` : l'interface.
@@ -136,6 +136,24 @@ trois niveaux, `calme`, `sensible`, `fort`, d'après le vent moyen et les rafale
 puissance, goûts (jusqu'à ±15), appréciation (de −12 à +12), layering, journal. Chaque proposition
 détaille ses points derrière « Pourquoi ? ». Toute modification du barème passe par la base, et les
 quinze scénarios de `tests/reco.test.ts` doivent rester verts.
+
+### Mon ressenti du climat, ville par ville
+
+25 °C à Dubaï ne se vivent pas comme 25 °C en France (Simon : « ici à Dubaï, il fait frais avec 25
+degrés », « Afternoon Swim, je le porte que quand il fait plus de 32 ici »). Chaque ville porte donc un
+**décalage** en degrés, réglé par Simon dans l'app (Aujourd'hui → « Régler mon ressenti », ou Plus →
+Mes goûts → « Selon la ville »). Dubaï part de 8 (ses deux phrases donnent ce chiffre), toute autre
+ville de 0 : `DECALAGES_DE_DEPART` dans `src/etat/perso.ts`.
+
+- Le moteur retire le décalage à la température **du dehors** avant de la comparer à
+  `usage.temperature_ideale_c` et de choisir la bande de goûts (`temperatureDeReference` dans `reco.ts`).
+  Dedans, c'est la température de la pièce qui compte : elle ne bouge presque pas.
+- Ce qui tient au parfum lui-même lit toujours le vrai thermomètre : les facteurs « chaleur » et
+  « froid », le dosage, les conditions `si` des règles peau et des ajustements de goûts.
+- L'interface parle en degrés du lieu : « 24 °C : 8° sous sa plage (à partir de 32 °C ici) ».
+- Les plages de la base ne changent pas : elles restent écrites pour un climat tempéré. Avec un
+  décalage de 0, le moteur est exactement celui de la référence (c'est l'hypothèse des quinze scénarios).
+- Le décalage est une donnée personnelle (fiche `climat-<ville>`), synchronisée et exportée comme les autres.
 
 ## Mettre à jour la base : `npm run maj -- <fichier>`
 

@@ -42,12 +42,15 @@ proposition détaille ses points derrière « Pourquoi ? ».
   d'Open-Meteo. Un appui sur l'écran d'accueil remplace le niveau détecté pendant trois heures.
 - **Notes de tenue et de sillage**, critère par critère : mon impression sur ma peau, sinon la note d'un
   site avec ses votes, sinon la note globale (synthèse d'avis, marquée « ≈ » avec sa confiance), sinon rien.
+- **Mon ressenti du climat**, ville par ville : 25 °C à Dubaï ne se vivent pas comme 25 °C en France. Un
+  décalage par ville (Dubaï part de 8 °C, les autres de 0) déplace les plages idéales et les bandes de
+  goûts ; l'effet de la forte chaleur, le dosage et mes règles lisent toujours le vrai thermomètre.
 - **Mes goûts** (Plus → Mes goûts) : huit familles, cinq bandes de température, de −2 à +2.
 - **Mes règles** : le Journal demande « C'était comment ? » et propose une règle, jamais créée sans accord.
 
 ## Mes données
 
-Tout ce que je saisis dans l'app (journal, appréciations, impressions, règles, goûts, villes) passe
+Tout ce que je saisis dans l'app (journal, appréciations, impressions, règles, goûts, ressenti du climat, villes) passe
 devant la valeur de la base, sans jamais la modifier. Plus → « Exporter mes données » en fait un seul
 fichier ; « Importer un fichier » le relit sans rien effacer (pour une même fiche, la plus récente
 l'emporte). Les photos des flacons n'y sont pas. Le bloc `pour_la_base` du fichier sert à reporter mes

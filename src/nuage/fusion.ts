@@ -153,6 +153,8 @@ export function lireFichePerso(id: string, donnees: unknown): FichePerso | null 
     }
     case "gouts":
       return (d.grille === null || estObjet(d.grille)) && Array.isArray(d.coupes) && d.coupes.every((x) => typeof x === "string") ? (d as unknown as FichePerso) : null;
+    case "climat":
+      return typeof d.villeId === "string" && typeof d.decalage === "number" && Number.isFinite(d.decalage) ? (d as unknown as FichePerso) : null;
     default:
       return null;
   }

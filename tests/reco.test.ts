@@ -7,7 +7,9 @@ import {
   conditionsReunies,
   donneesPersoVides,
   niveauDeVent,
+  contexteDosage,
   recommander,
+  temperatureDeReference,
   temperatureRessentie,
   type Contexte,
   type DonneesPerso,
@@ -302,5 +304,89 @@ describe("moteur v2 — mes données de l'app passent devant la base", () => {
     const apres = recommander(db, casSignale, avec({ dernierPort: { [devant]: "2026-11-01" } }));
     const rang = (id: string) => apres.classement.findIndex((x) => x.parfum.id === id);
     expect(rang(derriere)).toBeLessThan(rang(devant));
+  });
+});
+
+describe("moteur v2 — mon ressenti du climat d'une ville (25 °C à Dubaï ne sont pas 25 °C en France)", () => {
+  const dubai = (temperature: number, m: Partial<Contexte> = {}): Contexte => ({ temperature, humidite: 50, vent: "calme", moment: "jour", occasion: null, dedans: false, decalage: 8, ...m });
+  const ligne = (r: Resultat, id: string) => r.classement.find((x) => x.parfum.id === id)!;
+  const texteTemperature = (r: Resultat, id: string) => ligne(r, id).facteurs.find((f) => f.cle === "temperature")!.texte;
+
+  it("sans décalage, ou avec un décalage de 0, rien ne change : c'est l'hypothèse des quinze scénarios", () => {
+    for (const s of attendus.scenarios) {
+      const ctx = contexteDe(s.entree);
+      const r = recommander(db, { ...ctx, decalage: 0 });
+      expect(scores(r.classement)).toEqual(s.attendu.classement_complet);
+      expect(r.temperatureDeReference).toBe(r.temperatureRessentie);
+      expect(r.classement.map((x) => x.facteurs)).toEqual(recommander(db, ctx).classement.map((x) => x.facteurs));
+    }
+  });
+
+  it("25 °C à Dubaï comptent pour 17 °C : la bande est « frais », plus « doux »", () => {
+    const r = recommander(db, dubai(25));
+    expect(r.temperatureRessentie).toBe(25);
+    expect(r.temperatureDeReference).toBe(17);
+    expect(r.bande).toBe("frais");
+    expect(recommander(db, { ...dubai(25), decalage: 0 }).bande).toBe("doux");
+  });
+
+  it("Afternoon Swim (24 à 45 °C sur sa fiche) ne devient juste qu'à partir de 32 °C à Dubaï", () => {
+    const id = "lv-afternoon-swim";
+    expect(parId(id).usage.temperature_ideale_c).toEqual({ min: 24, max: 45 });
+    // Par 24 °C : 8° sous sa plage d'ici, et non plus « en bord de plage ».
+    const frais = recommander(db, dubai(24));
+    expect(ligne(frais, id).detail.temperature).toBe(-32);
+    expect(texteTemperature(frais, id)).toBe("24 °C : 8° sous sa plage (à partir de 32 °C ici)");
+    expect(ligne(recommander(db, { ...dubai(24), decalage: 0 }), id).detail.temperature).toBe(30);
+    // À 31 °C, encore dessous ; à 32 °C, il entre dans sa plage.
+    expect(ligne(recommander(db, dubai(31)), id).detail.temperature).toBe(-4);
+    const chaud = recommander(db, dubai(32));
+    expect(ligne(chaud, id).detail.temperature).toBe(30);
+    expect(texteTemperature(chaud, id)).toBe("32 °C : en bord de sa plage idéale (32 °C et plus ici)");
+  });
+
+  it("un parfum de fraîcheur y reste dans sa plage plus haut : Grand Soir jusqu'à 30 °C", () => {
+    const id = "mfk-grand-soir";
+    expect(parId(id).usage.temperature_ideale_c.max).toBe(22);
+    expect(ligne(recommander(db, dubai(27, { moment: "soir" })), id).detail.temperature).toBeGreaterThanOrEqual(30);
+    const audessus = recommander(db, dubai(33, { moment: "soir" }));
+    expect(ligne(audessus, id).detail.temperature).toBe(-12);
+    expect(texteTemperature(audessus, id)).toBe("33 °C : 3° au-dessus de sa plage (jusqu'à 30 °C ici)");
+  });
+
+  it("ce qui tient au parfum lit toujours le vrai thermomètre : forte chaleur, dosage, règles peau", () => {
+    // Forte chaleur à partir de 28 °C réels, même si 30 °C « comptent pour » 22.
+    const r = recommander(db, dubai(30));
+    expect(ligne(r, "mfk-grand-soir").facteurs.some((f) => f.cle === "chaleur" && f.points === -12)).toBe(true);
+    expect(contexteDosage(db, dubai(30))).toBe("exterieur_chaud");
+    // La règle de D'Or Trésor (jusqu'à 26 °C avec du vent) se lit sur la température réelle.
+    expect(recommander(db, dubai(25, { vent: "sensible" })).ecartes.map((x) => x.parfum.id)).toContain("ibraq-dor-tresor");
+    expect(recommander(db, dubai(27, { vent: "sensible" })).ecartes.map((x) => x.parfum.id)).not.toContain("ibraq-dor-tresor");
+    // Les ajustements de goûts aussi : « chaleur humide » à partir de 26 °C réels.
+    expect(conditionsReunies({ dehors: true, temperature_min_c: 26 }, dubai(27))).toBe(true);
+  });
+
+  it("dedans, c'est la température de la pièce qui compte : le décalage ne porte que sur le dehors", () => {
+    const ctx = dubai(41, { dedans: true });
+    expect(temperatureRessentie(db, ctx)).toBeCloseTo(0.85 * 22 + 0.15 * 41, 10);
+    expect(temperatureDeReference(db, ctx)).toBeCloseTo(0.85 * 22 + 0.15 * 33, 10);
+    const texte = texteTemperature(recommander(db, ctx), "essential-parfums-bois-imperial");
+    // La plage reste celle de la fiche : dedans, c'est la température de référence qui est affichée.
+    expect(texte).toBe("Intérieur (≈ 24 °C) : au cœur de sa plage idéale (3 à 34 °C)");
+  });
+
+  it("un décalage négatif fait l'inverse : 25 °C y comptent pour plus", () => {
+    const r = recommander(db, { ...dubai(25), decalage: -3 });
+    expect(r.temperatureDeReference).toBe(28);
+    expect(r.bande).toBe("chaud");
+  });
+
+  it("le total reste la somme des termes, et chaque terme un entier", () => {
+    for (const t of [18, 25, 32, 40]) {
+      for (const x of recommander(db, dubai(t)).classement) {
+        expect(Object.values(x.detail).reduce((s, n) => s + n, 0)).toBe(x.score);
+        for (const n of Object.values(x.detail)) expect(Number.isInteger(n)).toBe(true);
+      }
+    }
   });
 });

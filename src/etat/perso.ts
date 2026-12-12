@@ -1,5 +1,6 @@
 /**
- * Mes données personnelles sur les parfums : appréciations, impressions sur ma peau, règles peau, goûts.
+ * Mes données personnelles sur les parfums : appréciations, impressions sur ma peau, règles peau, goûts,
+ * et mon ressenti du climat de chaque ville.
  *
  * Elles sont rangées sur l'appareil, à part de la base (qui n'est jamais modifiée par l'app), sous la forme
  * d'une seule liste de « fiches ». Chaque fiche porte un identifiant et la date de sa dernière modification :
@@ -65,7 +66,18 @@ export interface FicheGouts extends Commun {
   parcoursLe: string | null;
 }
 
-export type FichePerso = FicheAppreciation | FicheImpression | FicheRegle | FicheGouts;
+/**
+ * Mon ressenti du climat d'une ville : 25 °C à Dubaï ne se vivent pas comme 25 °C en France.
+ * `decalage` est ce qu'on retire au thermomètre du lieu pour retrouver l'échelle des fiches
+ * (habitué à la chaleur de Dubaï : 8, et 25 °C y comptent pour 17).
+ */
+export interface FicheClimat extends Commun {
+  genre: "climat";
+  villeId: string;
+  decalage: number;
+}
+
+export type FichePerso = FicheAppreciation | FicheImpression | FicheRegle | FicheGouts | FicheClimat;
 
 export const fichesPerso = creerStock<FichePerso[]>([], "olfacto.perso");
 
@@ -183,6 +195,31 @@ export function terminerParcours(): void {
   modifierGouts({ parcoursLe: maintenant() });
 }
 
+// ——— Mon ressenti du climat, ville par ville ———
+
+/**
+ * Réglages de départ, tirés de ce que Simon a dit : à Dubaï, « il fait frais avec 25 degrés » et il ne porte
+ * Afternoon Swim « que quand il fait plus de 32 » (sa plage commence à 24 °C dans la base). Les deux donnent 8.
+ * Toute autre ville part de 0, et chaque valeur se règle dans l'app.
+ */
+export const DECALAGES_DE_DEPART: Record<string, number> = { dubai: 8 };
+export const DECALAGE_MIN = -8;
+export const DECALAGE_MAX = 15;
+
+export function decalageDeDepart(villeId: string): number {
+  return DECALAGES_DE_DEPART[villeId] ?? 0;
+}
+
+export function reglerClimat(villeId: string, decalage: number): void {
+  const borne = Math.max(DECALAGE_MIN, Math.min(DECALAGE_MAX, Math.round(decalage)));
+  poser({ id: `climat-${villeId}`, genre: "climat", villeId, decalage: borne, modifieLe: maintenant() });
+}
+
+/** Oublie mon réglage : la ville retrouve sa valeur de départ. */
+export function oublierClimat(villeId: string): void {
+  retirer(`climat-${villeId}`);
+}
+
 // ——— Lecture ———
 
 export interface VuePerso {
@@ -195,10 +232,12 @@ export interface VuePerso {
   /** id du parfum → mes règles, la plus ancienne d'abord. */
   regles: Record<string, FicheRegle[]>;
   gouts: FicheGouts | null;
+  /** id de la ville → le décalage que j'ai réglé moi-même. */
+  climat: Record<string, number>;
 }
 
 export function vueDe(fiches: FichePerso[]): VuePerso {
-  const vue: VuePerso = { appreciation: {}, impressions: {}, notes: {}, regles: {}, gouts: null };
+  const vue: VuePerso = { appreciation: {}, impressions: {}, notes: {}, regles: {}, gouts: null, climat: {} };
   for (const f of fiches) {
     if (f.supprime) continue;
     if (f.genre === "appreciation") {
@@ -207,8 +246,10 @@ export function vueDe(fiches: FichePerso[]): VuePerso {
       (vue.impressions[f.parfumId] ??= []).push(f);
     } else if (f.genre === "regle") {
       (vue.regles[f.parfumId] ??= []).push(f);
-    } else {
+    } else if (f.genre === "gouts") {
       vue.gouts = f;
+    } else if (f.genre === "climat") {
+      vue.climat[f.villeId] = f.decalage;
     }
   }
   for (const [id, liste] of Object.entries(vue.impressions)) {
@@ -223,6 +264,11 @@ export function vueDe(fiches: FichePerso[]): VuePerso {
 export function usePerso(): VuePerso {
   const fiches = useStock(fichesPerso);
   return useMemo(() => vueDe(fiches), [fiches]);
+}
+
+/** Le décalage de climat d'une ville : mon réglage, sinon la valeur de départ. */
+export function decalageDe(vue: VuePerso, villeId: string): number {
+  return vue.climat[villeId] ?? decalageDeDepart(villeId);
 }
 
 /** Vrai si j'ai donné au moins une note (tenue, sillage ou projection) sur ce parfum. */

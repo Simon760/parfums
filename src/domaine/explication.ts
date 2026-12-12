@@ -5,7 +5,7 @@
  * La somme des lignes, base comprise, donne exactement le score.
  */
 import { LIBELLE_VENT } from "./regles";
-import { pointsGouts, temperatureRessentie, type Contexte, type DonneesPerso, type Facteur, type Proposition } from "./reco";
+import { pointsGouts, temperatureDeReference, type Contexte, type DonneesPerso, type Facteur, type Proposition } from "./reco";
 import type { Catalogue } from "./schema";
 import { LIBELLE_FACTEUR, nombre } from "./texte";
 
@@ -52,7 +52,7 @@ export function detailEnClair(db: Catalogue, p: Proposition, ctx: Contexte, pers
   for (const f of de("moment")) lignes.push({ rubrique: "Moment", texte: f.texte, points: f.points });
   for (const f of de("puissance")) lignes.push({ rubrique: "Puissance", texte: f.texte, points: f.points });
 
-  const g = pointsGouts(db, p.parfum, ctx, temperatureRessentie(db, ctx), perso);
+  const g = pointsGouts(db, p.parfum, ctx, temperatureDeReference(db, ctx), perso);
   for (const f of de("gouts")) {
     lignes.push({
       rubrique: "Mes goûts",

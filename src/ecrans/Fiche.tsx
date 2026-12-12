@@ -3,6 +3,7 @@ import { catalogue, combosDe, parfumParId, parfumParLibelle } from "../domaine/c
 import { groupeDe } from "../domaine/familles";
 import { CONTEXTES_DOSAGE, FACTEURS_CLIMAT, MOMENTS, OCCASIONS, SAISONS } from "../domaine/listes";
 import { ecartAvecLesAvis, noteDesAvis, noteRetenue, notesPeauDe, puissanceUtilisee, type Critere, type NotesPeau } from "../domaine/notes";
+import { plageDuLieu } from "../domaine/reco";
 import { conditionsEnClair, effetEnClair } from "../domaine/regles";
 import type { Appreciation, Combo, EffetClimat, FacteurClimat, Parfum, ReglePeau } from "../domaine/schema";
 import {
@@ -16,7 +17,7 @@ import {
   nombre,
   plage,
 } from "../domaine/texte";
-import { ajouterRegle, modifierRegle, noterAppreciation, retirerImpression, retirerRegle, usePerso, type FicheImpression, type FicheRegle } from "../etat/perso";
+import { ajouterRegle, decalageDe, modifierRegle, noterAppreciation, retirerImpression, retirerRegle, usePerso, type FicheImpression, type FicheRegle } from "../etat/perso";
 import { changerPhoto, photosPerso, retirerPhoto } from "../etat/photos";
 import { dateLocale, releves, villeCourante, villes } from "../etat/reglages";
 import { useStock } from "../etat/stock";
@@ -914,17 +915,26 @@ function Etat({ actif, children }: { actif: boolean; children: ReactNode }) {
 
 const ECHELLE = { min: -10, max: 46 };
 
+/**
+ * La plage idéale, sur une réglette, avec la température du moment.
+ * Si j'ai réglé mon ressenti du climat de la ville, tout se lit en degrés de cette ville : la plage est décalée
+ * d'autant, et la plage de la fiche reste indiquée dessous.
+ */
 function Reglette({ min, max }: { min: number; max: number }) {
   const idVille = useStock(villeCourante);
+  const ville = useStock(villes).find((v) => v.id === idVille);
   const releve = useStock(releves)[idVille];
+  const perso = usePerso();
+  const d = ville ? decalageDe(perso, ville.id) : 0;
   const pos = (t: number) => ((Math.max(ECHELLE.min, Math.min(ECHELLE.max, t)) - ECHELLE.min) / (ECHELLE.max - ECHELLE.min)) * 100;
+  const titre = d !== 0 && ville ? `${plageDuLieu(min, max, d)} à ${ville.nom}` : plage(min, max);
   return (
-    <div className="mt-2" role="img" aria-label={`Plage idéale : ${plage(min, max)}`}>
-      <p className="nom text-[23px]">{plage(min, max)}</p>
+    <div className="mt-2" role="img" aria-label={`Plage idéale : ${titre}`}>
+      <p className="nom text-[23px]">{titre}</p>
       <div className="relative mt-4 h-2 rounded-full bg-surface-2">
         <div
           className="remplit absolute inset-y-0 rounded-full bg-linear-to-r from-accent/60 to-accent-fort"
-          style={{ left: `${pos(min)}%`, width: `${pos(max) - pos(min)}%` }}
+          style={{ left: `${pos(min + d)}%`, width: `${pos(max + d) - pos(min + d)}%` }}
         />
         {releve && (
           <div
@@ -941,6 +951,12 @@ function Reglette({ min, max }: { min: number; max: number }) {
         ))}
       </div>
       {releve && <p className="mt-2 text-[12px] text-sourdine">Le point : {nombre(Math.round(releve.temperature))} °C en ce moment.</p>}
+      {d !== 0 && ville && (
+        <p className="mt-1.5 text-[12px] leading-snug text-sourdine">
+          Sur la fiche : {plage(min, max)}. Décalée de {nombre(Math.abs(d))} °C vers le {d > 0 ? "haut" : "bas"} par ton ressenti du climat de {ville.nom} (réglage dans Plus → Mes
+          goûts).
+        </p>
+      )}
     </div>
   );
 }

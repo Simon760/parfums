@@ -8,7 +8,7 @@ import { conditionsEnClair, LIBELLE_VENT } from "../domaine/regles";
 import type { Moment, NiveauVent } from "../domaine/schema";
 import { LIBELLE_DOSAGE, LIBELLE_MOMENT, LIBELLE_OCCASION, nombre } from "../domaine/texte";
 import { ajouterAuJournal, journal, retirerDuJournal } from "../etat/journal";
-import { donneesPourMoteur, usePerso } from "../etat/perso";
+import { decalageDe, donneesPourMoteur, usePerso } from "../etat/perso";
 import {
   choix,
   dateLocale,
@@ -27,6 +27,7 @@ import { useStock } from "../etat/stock";
 import { chercherVilles, meteoActuelle } from "../meteo/openMeteo";
 import { Lien } from "../routeur";
 import { Anneau, Badge, BoutonRond, PastilleFamille, Puce, Rubrique, Segmente } from "../ui/Composants";
+import { FeuilleClimat, libelleDeBande } from "../ui/Climat";
 import { Feuille } from "../ui/Feuille";
 import { Flacon } from "../ui/Flacon";
 import {
@@ -61,7 +62,7 @@ export function Aujourdhui() {
   const entrees = useStock(journal);
   const enLigne = useEnLigne();
   const perso = usePerso();
-  const [feuille, setFeuille] = useState<"ville" | "conditions" | "pourquoi" | null>(null);
+  const [feuille, setFeuille] = useState<"ville" | "conditions" | "pourquoi" | "climat" | null>(null);
   const [etatMeteo, setEtatMeteo] = useState<EtatMeteo>("repos");
   const [rang, setRang] = useState(0);
   const bande = useRef<HTMLDivElement>(null);
@@ -69,6 +70,8 @@ export function Aujourdhui() {
   const ville = listeVilles.find((v) => v.id === idVille) ?? listeVilles[0]!;
   const releve = tousLesReleves[ville.id] ?? null;
   const moment = mesChoix.moment ?? momentDeLHeure();
+  /** Mon ressenti du climat de cette ville : 25 °C à Dubaï ne se vivent pas comme 25 °C en France. */
+  const decalage = decalageDe(perso, ville.id);
 
   const actualiser = useCallback(async () => {
     setEtatMeteo("charge");
@@ -119,9 +122,10 @@ export function Aujourdhui() {
             moment,
             occasion: mesChoix.occasion,
             dedans: mesChoix.dedans,
+            decalage,
           }
         : null,
-    [releve, moment, mesChoix.occasion, mesChoix.dedans],
+    [releve, moment, mesChoix.occasion, mesChoix.dedans, decalage],
   );
   const donnees = useMemo(() => donneesPourMoteur(perso, entrees), [perso, entrees]);
   const resultat = useMemo(() => (contexte ? recommander(catalogue, contexte, donnees) : null), [contexte, donnees]);
@@ -240,6 +244,26 @@ export function Aujourdhui() {
         <p className={`mt-3 text-[12.5px] ${etatMeteo === "erreur" ? "text-mauvais" : "text-sourdine"}`}>
           <LegendeMeteo etat={etatMeteo} releve={releve} />
         </p>
+        {/* Comment je vis cette température ici : c'est elle qui situe les parfums et mes goûts. */}
+        {releve && resultat && (
+          <p className="flex flex-wrap items-center gap-x-2 text-[12.5px] leading-snug text-sourdine">
+            <span>
+              {mesChoix.dedans ? (
+                <>Dedans, ≈ {nombre(Math.round(resultat.temperatureDeReference))} °C : </>
+              ) : decalage !== 0 ? (
+                <>
+                  À {ville.nom}, {nombre(Math.round(releve.temperature))} °C comptent pour {nombre(Math.round(resultat.temperatureDeReference))} °C :{" "}
+                </>
+              ) : (
+                <>Pour moi, {nombre(Math.round(releve.temperature))} °C : </>
+              )}
+              <span className="font-bold text-texte-2">{libelleDeBande(resultat.bande).toLowerCase()}</span>.
+            </span>
+            <button type="button" onClick={() => setFeuille("climat")} className="-my-2 min-h-11 font-semibold text-texte-2 underline decoration-trait-fort underline-offset-4">
+              Régler mon ressenti
+            </button>
+          </p>
+        )}
       </header>
 
       {/* Dans quel contexte ? */}
@@ -417,6 +441,7 @@ export function Aujourdhui() {
       )}
 
       {feuille === "ville" && <FeuilleVille onFermer={() => setFeuille(null)} enLigne={enLigne} />}
+      {feuille === "climat" && <FeuilleClimat ville={ville} onFermer={() => setFeuille(null)} />}
       {feuille === "conditions" && (
         <FeuilleConditions
           ville={ville}

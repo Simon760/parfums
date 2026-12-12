@@ -71,7 +71,7 @@ export function Plus() {
           </Lien>
         </Bloc>
         <p className="mt-3 px-1 text-[12.5px] leading-snug text-sourdine">
-          Ce que tu as envie de porter selon la température : huit familles, cinq bandes, et trois ajustements de contexte.
+          Ce que tu as envie de porter selon la température : huit familles, cinq bandes, trois ajustements de contexte, et ton ressenti du climat de chaque ville.
         </p>
 
         <Synchronisation />
@@ -224,7 +224,7 @@ function MesDonnees() {
         </div>
       </Bloc>
       <p className="mt-3 px-1 text-[12.5px] leading-snug text-sourdine">
-        Un seul fichier : journal, appréciations, impressions, règles et goûts. Il redit aussi tes règles et tes notes avec les champs de la base, pour
+        Un seul fichier : journal, appréciations, impressions, règles, ressenti du climat et goûts. Il redit aussi tes règles et tes notes avec les champs de la base, pour
         demander leur intégration. Les photos des flacons n'y sont pas. Importer n'efface jamais rien.
       </p>
     </>

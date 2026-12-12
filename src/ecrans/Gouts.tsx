@@ -4,12 +4,13 @@ import { bandeDe, estProposable } from "../domaine/reco";
 import { conditionsEnClair } from "../domaine/regles";
 import type { Preferences } from "../domaine/schema";
 import { nombre } from "../domaine/texte";
-import { basculerAjustement, changerGout, reinitialiserGouts, usePerso, validerGouts } from "../etat/perso";
-import { releves, villeCourante } from "../etat/reglages";
+import { basculerAjustement, changerGout, decalageDe, reinitialiserGouts, usePerso, validerGouts } from "../etat/perso";
+import { releves, villeCourante, villes, type Ville } from "../etat/reglages";
 import { useStock } from "../etat/stock";
 import { retour } from "../routeur";
+import { FeuilleClimat, plageDeBande, resumeDuClimat } from "../ui/Climat";
 import { BoutonRond, Interrupteur, Segmente } from "../ui/Composants";
-import { IcGauche } from "../ui/Icones";
+import { IcDroite, IcGauche } from "../ui/Icones";
 import { dateEnClair } from "../ui/outils";
 
 const pr = catalogue.preferences;
@@ -22,10 +23,12 @@ const signe = (n: number) => (n > 0 ? `+${nombre(n)}` : nombre(n));
 /** « Frais, agrumes, vert » → « frais » : le premier mot suffit dans une phrase. */
 const court = (famille: string) => pr.familles_de_gout[famille]!.libelle.split(",")[0]!.toLowerCase();
 
-function plageDe(b: (typeof BANDES)[number]): string {
-  if (b.min === undefined) return `moins de ${nombre(b.max!)} °C`;
-  if (b.max === undefined) return `${nombre(b.min)} °C et plus`;
-  return `de ${nombre(b.min)} à ${nombre(b.max)} °C`;
+/** La ville du moment et mon ressenti de son climat : les bandes se disent en degrés de cette ville. */
+function useVilleDuMoment(): { ville: Ville | undefined; decalage: number } {
+  const idVille = useStock(villeCourante);
+  const ville = useStock(villes).find((v) => v.id === idVille);
+  const perso = usePerso();
+  return { ville, decalage: ville ? decalageDe(perso, ville.id) : 0 };
 }
 
 /**
@@ -57,17 +60,20 @@ const EXEMPLES: Record<string, string[]> = (() => {
 export function useBandeDuMoment(): string {
   const idVille = useStock(villeCourante);
   const releve = useStock(releves)[idVille];
-  return releve ? bandeDe(catalogue, releve.temperature) : "doux";
+  const { decalage } = useVilleDuMoment();
+  return releve ? bandeDe(catalogue, releve.temperature - decalage) : "doux";
 }
 
 /** Les cinq onglets de bande, une seule bande à la fois. */
 export function OngletsBandes({ bande, onChange }: { bande: string; onChange: (b: string) => void }) {
   const courante = BANDES.find((b) => b.id === bande) ?? BANDES[0]!;
+  const { ville, decalage } = useVilleDuMoment();
   return (
     <div>
       <Segmente<string> libelle="Température" valeur={courante.id} onChange={onChange} options={BANDES.map((b) => ({ valeur: b.id, libelle: b.libelle }))} />
       <p className="mt-2.5 text-center text-[12.5px] text-sourdine">
-        Quand il fait <span className="font-bold text-texte-2">{plageDe(courante)}</span> (température ressentie)
+        {ville && decalage !== 0 ? `À ${ville.nom}, quand` : "Quand"} il fait <span className="font-bold text-texte-2">{plageDeBande(courante.id, decalage)}</span>{" "}
+        {ville && decalage !== 0 ? "dehors (ton ressenti de cette ville)" : "(température ressentie)"}
       </p>
     </div>
   );
@@ -120,6 +126,9 @@ export function Gouts() {
   const duMoment = useBandeDuMoment();
   const [bande, setBande] = useState(duMoment);
   const [aConfirmer, setAConfirmer] = useState(false);
+  const [villeReglee, setVilleReglee] = useState<Ville | null>(null);
+  const perso = usePerso();
+  const mesVilles = useStock(villes);
   const coupes = gouts?.coupes ?? [];
   const modifiee = useMemo(() => gouts?.grille != null && JSON.stringify(gouts.grille) !== JSON.stringify(pr.grille), [gouts]);
 
@@ -168,6 +177,26 @@ export function Gouts() {
         </ul>
       </section>
 
+      <section className="mt-10 px-5">
+        <h2 className="nom text-[22px]">Selon la ville</h2>
+        <p className="mt-2 text-[13px] leading-snug text-sourdine">
+          Le même thermomètre ne se vit pas pareil partout : à Dubaï, 25 °C sont frais ; en France, c'est déjà chaud. Règle ton ressenti ville par ville.
+        </p>
+        <ul className="mt-3.5 overflow-hidden rounded-[26px] bg-surface">
+          {mesVilles.map((v) => (
+            <li key={v.id} className="mx-[18px] border-b border-trait last:border-0">
+              <button type="button" onClick={() => setVilleReglee(v)} className="presse flex min-h-[60px] w-full items-center gap-3 py-3 text-left">
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[15px] font-bold">{v.nom}</span>
+                  <span className="mt-0.5 block text-[13px] text-texte-2">{resumeDuClimat(decalageDe(perso, v.id))}</span>
+                </span>
+                <IcDroite taille={16} className="shrink-0 text-sourdine" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
+
       <div className="mt-9 grid grid-cols-1 gap-2.5 px-5">
         {gouts?.valideLe ? (
           <p className="rounded-[22px] bg-bon/14 px-4 py-3.5 text-center text-[13.5px] font-bold text-bon">Grille validée le {dateEnClair(gouts.valideLe)}</p>
@@ -206,6 +235,7 @@ export function Gouts() {
           La grille de départ est déduite de ce que tu as dit. Elle est à toi : tes changements sont gardés avec tes données, et la base n'est pas modifiée.
         </p>
       </div>
+      {villeReglee && <FeuilleClimat ville={villeReglee} onFermer={() => setVilleReglee(null)} />}
     </>
   );
 }
