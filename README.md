@@ -23,6 +23,7 @@ Le cahier des charges est dans [`docs/brief.md`](docs/brief.md). La base est le 
 - `src/domaine/` : schéma, contrôles, moteur de recommandation. Sans interface ni réseau.
 - `src/ecrans/`, `src/ui/` : l'interface.
 - `src/etat/` : ce qui est propre à l'usage (journal, villes, réglages, mes photos de flacons).
+- `src/nuage/` : la liaison avec la base en ligne (connexion, synchronisation du journal et des réglages).
 - `scripts/` : validation, photos, icônes.
 - `tests/` : tests des moteurs.
 
@@ -61,6 +62,25 @@ surfaces de verre et les mouvements sont dans `src/app.css`.
 Chaque envoi sur la branche principale valide la base, lance les tests et publie le site
 sur GitHub Pages (`.github/workflows/mise-en-ligne.yml`). Réglage à faire une fois :
 Settings → Pages → Source : « GitHub Actions ».
+
+## Synchronisation
+
+Le brief demandait une app sans compte ni base serveur ; ce choix a été revu : le journal et les
+réglages sont aussi recopiés dans Firestore (Firebase), pour les retrouver d'un appareil à l'autre.
+
+- L'app reste « appareil d'abord » : tout se lit et s'écrit sur le téléphone, connecté ou non. Hors
+  ligne, les changements attendent et partent au retour du réseau.
+- Connexion par e-mail et mot de passe, depuis l'onglet Plus. Un seul compte, créé dans la console
+  Firebase ; la création de compte depuis l'app est désactivée côté Firebase.
+- Données sous `users/{uid}/journal/{id}` et `users/{uid}/reglages/app`. Les règles (`firestore.rules`,
+  à coller dans la console) n'ouvrent à chaque compte que son propre dossier.
+- Un port retiré laisse une trace (`supprime: true`) : c'est elle qui le retire sur les autres appareils.
+- Réglages : les plus récents l'emportent ; à la première connexion d'un appareil, ceux de la base.
+- Les photos de flacons prises dans l'app restent sur l'appareil.
+- Aucune statistique d'usage : ni Analytics, ni script Google en dehors de la connexion et de Firestore.
+
+Pour relier l'app : coller le bloc `firebaseConfig` de la console dans `src/nuage/config.ts`. Tant qu'il
+vaut `null`, l'app ne contacte aucune base.
 
 ## Règles sur les données
 

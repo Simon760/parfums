@@ -1,6 +1,6 @@
 /**
- * Journal de port. Version provisoire, stockée sur l'appareil : elle sera reliée
- * à la base en ligne (Firestore) à l'étape « Journal ».
+ * Journal de port, stocké sur l'appareil. Une fois connecté, `src/nuage` le recopie
+ * dans la base en ligne (Firestore) et le suit d'un appareil à l'autre.
  */
 import type { Moment, Occasion } from "../domaine/schema";
 import { historiqueVide, type Historique } from "../domaine/reco";
@@ -35,7 +35,11 @@ export function ajouterAuJournal(e: Omit<EntreeJournal, "id" | "date" | "creeLe"
   return entree;
 }
 
+/** Les entrées retirées (identifiant → date du retrait) : la trace qui permet de les retirer aussi ailleurs. */
+export const journalRetires = creerStock<Record<string, string>>({}, "olfacto.journal.retires");
+
 export function retirerDuJournal(id: string): void {
+  journalRetires.ecrire((avant) => ({ ...avant, [id]: new Date().toISOString() }));
   journal.ecrire((avant) => avant.filter((e) => e.id !== id));
 }
 
