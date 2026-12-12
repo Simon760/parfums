@@ -48,13 +48,20 @@ proposition détaille ses points derrière « Pourquoi ? ».
 - **Mes goûts** (Plus → Mes goûts) : huit familles, cinq bandes de température, de −2 à +2.
 - **Mes règles** : le Journal demande « C'était comment ? » et propose une règle, jamais créée sans accord.
 
+Sous les trois propositions, « Aussi compatibles » liste tous les autres parfums dont la fiche convient
+au moment, à la température et à l'occasion choisie ; « Je porte autre chose » donne le reste de la
+collection. Chacun s'inscrit au journal d'un geste, avec le moment, l'occasion et la place qu'il avait
+au classement.
+
 ## Mes données
 
 Tout ce que je saisis dans l'app (journal, appréciations, impressions, règles, goûts, ressenti du climat, villes) passe
 devant la valeur de la base, sans jamais la modifier. Plus → « Exporter mes données » en fait un seul
 fichier ; « Importer un fichier » le relit sans rien effacer (pour une même fiche, la plus récente
 l'emporte). Les photos des flacons n'y sont pas. Le bloc `pour_la_base` du fichier sert à reporter mes
-règles et mes notes dans la base (procédure `importer-verdicts`).
+règles et mes notes dans la base (procédure `importer-verdicts`). Le bloc `bilan_des_ports` compte le
+journal parfum par parfum, par moment et par occasion : c'est lui qui dit ce que je porte le plus
+(procédure `bilan-des-ports`).
 
 ## Photos des flacons
 

@@ -126,6 +126,11 @@ export interface Proposition {
   detail: DetailPoints;
   /** Tous les termes du score, en clair, dans l'ordre du calcul. */
   facteurs: Facteur[];
+  /**
+   * Sa fiche coche tout ce que je demande : le moment, sa plage de température et, si j'en ai choisi une,
+   * l'occasion. C'est un oui ou un non lu sur la fiche, pas un seuil de points.
+   */
+  compatible: boolean;
   /** Deux ou trois raisons en clair, les plus importantes d'abord. */
   raisons: Facteur[];
   /** `regle` : la règle peau qui a remplacé le dosage de la fiche, s'il y en a une. */
@@ -152,10 +157,13 @@ export interface Resultat {
   classement: Proposition[];
   /** Les trois propositions, couvrant au moins deux familles. */
   propositions: Proposition[];
-  autres: Proposition[];
+  /** Tous les autres parfums compatibles (voir `Proposition.compatible`), dans l'ordre du classement. */
+  compatibles: Proposition[];
+  /** Le reste du classement : ceux à qui il manque le moment, la température ou l'occasion. */
+  moinsAdaptes: Proposition[];
   /** Écartés par une règle peau : à afficher en tête de « À éviter aujourd'hui », avec leur raison. */
   ecartes: Ecarte[];
-  /** Les plus mal classés. */
+  /** Les deux plus mal classés de `moinsAdaptes`, avec ce qui joue contre eux. */
   aEviter: Proposition[];
 }
 
@@ -325,7 +333,7 @@ export function estProposable(p: Parfum): boolean {
 
 export type Evaluation =
   | { ecarte: ReglePeau }
-  | { ecarte?: undefined; score: number; detail: DetailPoints; facteurs: Facteur[]; dosageForce: ReglePeau | null };
+  | { ecarte?: undefined; score: number; detail: DetailPoints; facteurs: Facteur[]; dosageForce: ReglePeau | null; compatible: boolean };
 
 /** Applique le barème à un parfum. Ne tient pas compte des exclusions (voir `estProposable`). */
 export function evaluer(
@@ -362,7 +370,8 @@ export function evaluer(
   // Dehors, avec mon ressenti du lieu, la plage se dit en degrés d'ici : c'est le vrai thermomètre qu'on lit.
   const d = ctx.dedans ? 0 : (ctx.decalage ?? 0);
   let temperature: number;
-  if (min <= te && te <= max) {
+  const dansSaPlage = min <= te && te <= max;
+  if (dansSaPlage) {
     const centre = (min + max) / 2;
     const demi = (max - min) / 2;
     const centrage = Math.round(10 * (1 - Math.abs(te - centre) / demi));
@@ -399,16 +408,18 @@ export function evaluer(
 
   // 4. Occasion.
   let occasion: number | undefined;
+  const dansSonRegistre = !ctx.occasion || p.usage.occasions.includes(ctx.occasion);
   if (ctx.occasion) {
     const libelle = LIBELLE_OCCASION[ctx.occasion].toLowerCase();
-    const correspond = p.usage.occasions.includes(ctx.occasion);
+    const correspond = dansSonRegistre;
     occasion = correspond ? S.occasion.correspond : S.occasion.ne_correspond_pas;
     facteurs.push({ cle: "occasion", points: occasion, texte: correspond ? `Dans son registre : ${libelle}` : `Pas pensé pour : ${libelle}` });
   }
 
   // 5. Moment.
   let moment: number;
-  if (p.usage.moments.includes(ctx.moment)) {
+  const aSonMoment = p.usage.moments.includes(ctx.moment);
+  if (aSonMoment) {
     moment = S.moment.correspond;
     if (estSpecialiste(p, ctx.moment)) {
       moment += S.moment.specialiste;
@@ -461,7 +472,7 @@ export function evaluer(
   if (occasion !== undefined) detail.occasion = occasion;
   // Tous les termes sont des entiers : le total est exact.
   const score = Object.values(detail).reduce((s, x) => s + x, 0);
-  return { score, detail, facteurs, dosageForce };
+  return { score, detail, facteurs, dosageForce, compatible: dansSaPlage && aSonMoment && dansSonRegistre };
 }
 
 /** « Mes goûts : ambré, vanillé, gourmand (j'adore) » : la famille qui pèse le plus dans le sens du total. */
@@ -565,6 +576,7 @@ export function recommander(db: Catalogue, ctx: Contexte, perso: DonneesPerso = 
       adequation: Math.max(0, Math.min(100, Math.round((e.score / maximum) * 100))),
       detail: e.detail,
       facteurs: e.facteurs,
+      compatible: e.compatible,
       raisons: raisons(e.facteurs, "pour"),
       dosage: { contexte, sprays: force ? force.dosage : parfum.usage.dosage_sprays[contexte], regle: force },
       retoursPeau: parfum.perso.retour_peau,
@@ -596,14 +608,22 @@ export function recommander(db: Catalogue, ctx: Contexte, perso: DonneesPerso = 
   const idsEcartes = new Set(ecartes.map((x) => x.parfum.id));
   for (const prop of propositions) prop.layering = optionLayering(db, prop.parfum, ctx, perso, idsEcartes);
 
+  // Sous les trois : tous ceux qui conviennent aussi, puis le reste, ce qui joue contre eux en premier.
   const retenus = new Set(propositions);
   const suite = classement.filter((x) => !retenus.has(x));
-  const autres = suite.slice(0, 4);
-  const aEviter = suite
-    .slice(4)
-    .slice(-2)
-    .reverse()
-    .map((x) => ({ ...x, raisons: raisons(x.facteurs, "contre") }));
+  const compatibles = suite.filter((x) => x.compatible);
+  const moinsAdaptes = suite.filter((x) => !x.compatible).map((x) => ({ ...x, raisons: raisons(x.facteurs, "contre") }));
+  const aEviter = moinsAdaptes.slice(-2).reverse();
 
-  return { temperatureRessentie: temperatureRessentie(db, ctx), temperatureDeReference: te, bande: bandeDe(db, te), classement, propositions, autres, ecartes, aEviter };
+  return {
+    temperatureRessentie: temperatureRessentie(db, ctx),
+    temperatureDeReference: te,
+    bande: bandeDe(db, te),
+    classement,
+    propositions,
+    compatibles,
+    moinsAdaptes,
+    ecartes,
+    aEviter,
+  };
 }

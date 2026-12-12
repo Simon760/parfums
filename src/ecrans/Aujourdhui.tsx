@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { catalogue } from "../domaine/catalogue";
+import { catalogue, parfumParId } from "../domaine/catalogue";
 import { groupeDe } from "../domaine/familles";
 import { MOMENTS, OCCASIONS } from "../domaine/listes";
 import { detailEnClair } from "../domaine/explication";
-import { recommander, type Contexte, type DonneesPerso, type Facteur, type Proposition } from "../domaine/reco";
+import { estProposable, recommander, type Contexte, type DonneesPerso, type Facteur, type Proposition, type Resultat } from "../domaine/reco";
 import { conditionsEnClair, LIBELLE_VENT } from "../domaine/regles";
-import type { Moment, NiveauVent } from "../domaine/schema";
+import type { Moment, NiveauVent, Parfum } from "../domaine/schema";
 import { LIBELLE_DOSAGE, LIBELLE_MOMENT, LIBELLE_OCCASION, nombre } from "../domaine/texte";
-import { ajouterAuJournal, journal, retirerDuJournal } from "../etat/journal";
+import { ajouterAuJournal, journal, retirerDuJournal, type PlaceAuClassement } from "../etat/journal";
 import { decalageDe, donneesPourMoteur, usePerso } from "../etat/perso";
 import {
   choix,
@@ -30,6 +30,7 @@ import { Anneau, Badge, BoutonRond, PastilleFamille, Puce, Rubrique, Segmente } 
 import { FeuilleClimat, libelleDeBande } from "../ui/Climat";
 import { Feuille } from "../ui/Feuille";
 import { Flacon } from "../ui/Flacon";
+import { FeuilleOccasion } from "../ui/Occasion";
 import {
   IcActualiser,
   IcBas,
@@ -62,7 +63,9 @@ export function Aujourdhui() {
   const entrees = useStock(journal);
   const enLigne = useEnLigne();
   const perso = usePerso();
-  const [feuille, setFeuille] = useState<"ville" | "conditions" | "pourquoi" | "climat" | null>(null);
+  const [feuille, setFeuille] = useState<"ville" | "conditions" | "pourquoi" | "climat" | "autre" | "occasion" | null>(null);
+  /** Le port que je viens d'inscrire sans occasion : la feuille « Pour quelle occasion ? » le complète. */
+  const [aPreciser, setAPreciser] = useState<string | null>(null);
   const [etatMeteo, setEtatMeteo] = useState<EtatMeteo>("repos");
   const [rang, setRang] = useState(0);
   const bande = useRef<HTMLDivElement>(null);
@@ -130,20 +133,38 @@ export function Aujourdhui() {
   const donnees = useMemo(() => donneesPourMoteur(perso, entrees), [perso, entrees]);
   const resultat = useMemo(() => (contexte ? recommander(catalogue, contexte, donnees) : null), [contexte, donnees]);
 
-  const porter = (p: Proposition) => {
+  /** Ce que « Que porter ? » dit de ce parfum à cet instant : le journal le retient avec le port. */
+  const placeDe = (id: string): PlaceAuClassement | null => {
+    const rang = resultat?.classement.findIndex((x) => x.parfum.id === id) ?? -1;
+    if (!resultat || rang < 0) return null;
+    const liste = resultat.propositions.some((x) => x.parfum.id === id) ? "trois" : resultat.classement[rang]!.compatible ? "compatibles" : "reste";
+    return { rang: rang + 1, sur: resultat.classement.length, adequation: resultat.classement[rang]!.adequation, liste };
+  };
+  /** Inscrit le port au journal avec tout le contexte : ville, météo, moment, dehors ou dedans, occasion. */
+  const porter = (parfum: Parfum) => {
     if (!contexte || !releve) return;
-    ajouterAuJournal({
-      parfumId: p.parfum.id,
+    const entree = ajouterAuJournal({
+      parfumId: parfum.id,
       comboId: null,
       ville: ville.nom,
       meteo: { temperature: contexte.temperature, humidite: contexte.humidite, vent: releve.vent, rafales: releve.rafales ?? null, niveauVent: contexte.vent },
       moment: contexte.moment,
       occasion: contexte.occasion,
       dedans: contexte.dedans,
+      proposition: placeDe(parfum.id),
     });
+    // Pas d'occasion choisie en haut de page : la demander d'un geste, pour que le journal dise quand je porte quoi.
+    if (contexte.occasion) {
+      setFeuille((f) => (f === "autre" ? null : f));
+    } else {
+      setAPreciser(entree.id);
+      setFeuille("occasion");
+    }
   };
   const aujourdHui = dateLocale();
-  const porteAujourdHui = (id: string) => entrees.find((e) => e.parfumId === id && e.date === aujourdHui);
+  const portsDuJour = entrees.filter((e) => e.date === aujourdHui);
+  const porteAujourdHui = (id: string) => portsDuJour.find((e) => e.parfumId === id);
+  const entreeAPreciser = aPreciser ? entrees.find((e) => e.id === aPreciser) : undefined;
 
   // Quand les propositions changent, la bande revient sur la première.
   const propositions = resultat?.propositions ?? [];
@@ -367,7 +388,7 @@ export function Aujourdhui() {
             key={choisie.parfum.id}
             p={choisie}
             porte={porteAujourdHui(choisie.parfum.id)?.id ?? null}
-            onPorter={() => porter(choisie)}
+            onPorter={() => porter(choisie.parfum)}
             onPourquoi={() => setFeuille("pourquoi")}
           />
 
@@ -382,22 +403,53 @@ export function Aujourdhui() {
             </Lien>
           )}
 
-          {resultat.autres.length > 0 && (
-            <>
-              <div className="mt-12">
-                <Rubrique>Autres bonnes options</Rubrique>
-              </div>
-              <div className="defile mt-4 flex gap-3 px-5">
-                {resultat.autres.map((p) => (
-                  <Lien key={p.parfum.id} vers={`/parfum/${p.parfum.id}`} className="presse w-[136px] shrink-0">
-                    <Flacon parfum={p.parfum} className="aspect-[4/5] rounded-[24px]" />
-                    <p className="nom mt-3 text-[15px]">{p.parfum.nom}</p>
-                    <p className="mt-1 text-[12px] font-medium text-sourdine tabular-nums">Adéquation {p.adequation} %</p>
-                  </Lien>
-                ))}
-              </div>
-            </>
+          {/* Sous les trois : tous ceux qui conviennent aussi, chacun inscrit au journal d'un geste. */}
+          <div className="mt-12">
+            <Rubrique mention={resultat.compatibles.length > 0 ? `${resultat.compatibles.length} parfum${resultat.compatibles.length > 1 ? "s" : ""}` : undefined}>
+              Aussi compatibles
+            </Rubrique>
+          </div>
+          <p className="mt-2 px-5 text-[13px] leading-snug text-sourdine">
+            {resultat.compatibles.length > 0 ? (
+              <>
+                Leur fiche convient aussi {LE_MOMENT[contexte.moment]}, à cette température
+                {contexte.occasion ? ` et pour : ${LIBELLE_OCCASION[contexte.occasion].toLowerCase()}` : ""}. Du mieux classé au moins bien classé.
+              </>
+            ) : (
+              <>
+                Aucun autre parfum ne convient à la fois {LE_MOMENT[contexte.moment]}, à cette température
+                {contexte.occasion ? ` et pour : ${LIBELLE_OCCASION[contexte.occasion].toLowerCase()}` : ""}.
+              </>
+            )}
+          </p>
+          {resultat.compatibles.length > 0 && (
+            <ul className="mt-1 px-5">
+              {resultat.compatibles.map((p) => (
+                <LignePort key={p.parfum.id} parfum={p.parfum} porte={porteAujourdHui(p.parfum.id)?.id ?? null} onPorter={() => porter(p.parfum)}>
+                  Adéquation {p.adequation} %
+                </LignePort>
+              ))}
+            </ul>
           )}
+
+          <div className="mt-5 px-5">
+            <button
+              type="button"
+              onClick={() => setFeuille("autre")}
+              className="presse flex min-h-[52px] w-full items-center justify-between gap-3 rounded-full bg-surface pr-4 pl-5 text-[14.5px] font-bold"
+            >
+              <span>Je porte autre chose</span>
+              <IcDroite taille={16} className="shrink-0 text-sourdine" />
+            </button>
+            {portsDuJour.length > 0 && (
+              <p className="mt-3 text-[12.5px] leading-snug text-sourdine">
+                Au journal aujourd'hui : <span className="font-semibold text-texte-2">{portsDuJour.map((e) => parfumParId(e.parfumId)?.nom ?? "parfum retiré").join(", ")}</span>.{" "}
+                <Lien vers="/journal" className="inline-flex min-h-11 items-center font-semibold text-texte-2 underline decoration-trait-fort underline-offset-4">
+                  Ouvrir le Journal
+                </Lien>
+              </p>
+            )}
+          </div>
 
           {(resultat.ecartes.length > 0 || resultat.aEviter.length > 0) && (
             <>
@@ -457,7 +509,123 @@ export function Aujourdhui() {
       {feuille === "pourquoi" && choisie && contexte && (
         <FeuillePourquoi p={choisie} contexte={contexte} donnees={donnees} onFermer={() => setFeuille(null)} />
       )}
+      {feuille === "autre" && resultat && (
+        <FeuilleAutreChose resultat={resultat} porte={(id) => porteAujourdHui(id)?.id ?? null} onPorter={porter} onFermer={() => setFeuille(null)} />
+      )}
+      {feuille === "occasion" && entreeAPreciser && (
+        <FeuilleOccasion
+          entree={entreeAPreciser}
+          intro={`${parfumParId(entreeAPreciser.parfumId)?.nom ?? "Ce parfum"} est inscrit au journal. L'occasion est facultative. Elle servira à voir ce que tu portes, et quand.`}
+          onFermer={() => setFeuille(null)}
+        />
+      )}
     </div>
+  );
+}
+
+const LE_MOMENT: Record<Moment, string> = { jour: "le jour", soir: "le soir", nuit: "la nuit" };
+const LIBELLE_HORS_PROPOSITIONS = { huile: "Huile : se porte en layering", en_pause: "En pause", base_layering: "Base de layering" } as const;
+
+/**
+ * Une ligne de parfum avec son bouton « Je le porte ». Une fois porté, la ligne le dit et le bouton devient « Annuler ».
+ * Le lien vers la fiche et le bouton sont côte à côte, jamais l'un dans l'autre.
+ */
+function LignePort({ parfum, porte, onPorter, estompe = false, children }: { parfum: Parfum; porte: string | null; onPorter: () => void; estompe?: boolean; children: ReactNode }) {
+  return (
+    <li className="flex items-center gap-2.5 border-b border-trait py-3 last:border-0">
+      <Lien vers={`/parfum/${parfum.id}`} className="presse flex min-w-0 flex-1 items-center gap-3.5">
+        <Flacon parfum={parfum} vignette className={`size-[56px] shrink-0 rounded-[17px] ${estompe ? "opacity-70 saturate-50" : ""}`} />
+        <span className="min-w-0 flex-1">
+          <span className="nom block text-[16px]">{parfum.nom}</span>
+          {porte ? (
+            <span className="mt-1 flex items-center gap-1.5 text-[12.5px] font-bold text-bon">
+              <IcCoche taille={14} strokeWidth={2.4} /> Porté aujourd'hui
+            </span>
+          ) : (
+            <span className="mt-1 block text-[12.5px] leading-snug font-medium text-sourdine tabular-nums">{children}</span>
+          )}
+        </span>
+      </Lien>
+      {porte ? (
+        <button
+          type="button"
+          onClick={() => retirerDuJournal(porte)}
+          aria-label={`Annuler : ${parfum.nom} porté aujourd'hui`}
+          className="presse min-h-11 shrink-0 rounded-full px-3 text-[13px] font-semibold text-texte-2"
+        >
+          Annuler
+        </button>
+      ) : (
+        <button
+          type="button"
+          onClick={onPorter}
+          aria-label={`Je le porte : ${parfum.nom}`}
+          className="presse min-h-11 shrink-0 rounded-full bg-surface-2 px-3.5 text-[13px] font-bold"
+        >
+          Je le porte
+        </button>
+      )}
+    </li>
+  );
+}
+
+/** « Je porte autre chose » : le reste de la collection, pour que le journal retienne ce que je porte vraiment. */
+function FeuilleAutreChose({
+  resultat,
+  porte,
+  onPorter,
+  onFermer,
+}: {
+  resultat: Resultat;
+  porte: (id: string) => string | null;
+  onPorter: (parfum: Parfum) => void;
+  onFermer: () => void;
+}) {
+  const horsPropositions = catalogue.parfums.filter((p) => !estProposable(p));
+  const etat = (p: Parfum) => (p.format === "huile" ? "huile" : p.perso.reco === "en_pause" ? "en_pause" : "base_layering");
+  return (
+    <Feuille titre="Je porte autre chose" onFermer={onFermer}>
+      <p className="text-[14px] leading-snug text-texte-2">
+        Le journal retient ce que tu portes vraiment, même quand ce n'est pas ce que je propose. C'est ce qui dira, dans quelques semaines, ce que tu
+        mets le plus.
+      </p>
+      {resultat.moinsAdaptes.length > 0 && (
+        <>
+          <p className="surtitre mt-6">Moins adaptés aujourd'hui</p>
+          <ul className="mt-1">
+            {resultat.moinsAdaptes.map((p) => (
+              <LignePort key={p.parfum.id} parfum={p.parfum} porte={porte(p.parfum.id)} onPorter={() => onPorter(p.parfum)}>
+                {p.raisons[0] ? p.raisons[0].texte : `Adéquation ${p.adequation} %`}
+              </LignePort>
+            ))}
+          </ul>
+        </>
+      )}
+      {resultat.ecartes.length > 0 && (
+        <>
+          <p className="surtitre mt-6">Écartés par mes règles</p>
+          <ul className="mt-1">
+            {resultat.ecartes.map((x) => (
+              <LignePort key={x.parfum.id} parfum={x.parfum} porte={porte(x.parfum.id)} onPorter={() => onPorter(x.parfum)} estompe>
+                {x.raison}
+              </LignePort>
+            ))}
+          </ul>
+        </>
+      )}
+      {horsPropositions.length > 0 && (
+        <>
+          <p className="surtitre mt-6">Jamais proposés seuls</p>
+          <ul className="mt-1">
+            {horsPropositions.map((p) => (
+              <LignePort key={p.id} parfum={p} porte={porte(p.id)} onPorter={() => onPorter(p)}>
+                {LIBELLE_HORS_PROPOSITIONS[etat(p)]}
+              </LignePort>
+            ))}
+          </ul>
+        </>
+      )}
+    </Feuille>
   );
 }
 

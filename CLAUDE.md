@@ -137,6 +137,26 @@ puissance, goûts (jusqu'à ±15), appréciation (de −12 à +12), layering, jo
 détaille ses points derrière « Pourquoi ? ». Toute modification du barème passe par la base, et les
 quinze scénarios de `tests/reco.test.ts` doivent rester verts.
 
+### Ce que l'écran « Aujourd'hui » montre
+
+1. **Mes trois parfums** : les mieux classés, sur au moins deux familles.
+2. **Aussi compatibles** : *tous* les autres parfums dont la fiche coche le moment, la plage de
+   température (avec le ressenti du lieu) et, si Simon en a choisi une, l'occasion. C'est un oui ou un
+   non lu sur la fiche (`Proposition.compatible`), pas un seuil de points. Chacun a son bouton
+   « Je le porte ».
+3. **Je porte autre chose** : le reste de la collection (moins adaptés, écartés par une règle, huiles,
+   en pause, bases de layering), pour que le journal retienne ce qu'il porte vraiment.
+4. **À éviter aujourd'hui** : les écartés par une règle d'abord, puis les deux plus mal classés.
+
+### Le journal : ce que Simon porte, à quel moment, pour quelle occasion
+
+Chaque port (`EntreeJournal`, `src/etat/journal.ts`) garde le parfum, la date, la ville, la météo, le
+moment, dehors ou dedans, l'occasion, et `proposition` : ce que le moteur en disait à cet instant
+(`rang`, `sur`, `adequation`, `liste` : `trois`, `compatibles` ou `reste` ; `null` s'il était hors
+classement ; absent sur les entrées plus anciennes). Si aucune occasion n'est choisie en haut de page,
+l'app la demande d'un geste après « Je le porte » (facultatif) ; elle se précise ou se change dans le
+Journal. Rien de tout cela ne modifie le classement : c'est de l'observation.
+
 ### Mon ressenti du climat, ville par ville
 
 25 °C à Dubaï ne se vivent pas comme 25 °C en France (Simon : « ici à Dubaï, il fait frais avec 25
@@ -237,6 +257,20 @@ Le fichier vient de Plus → « Exporter mes données » (format `olfactotheque-
 Montrer la liste complète à Simon avant d'écrire. Ne rien retirer de la base qui ne soit pas dans le
 fichier. Les réponses du journal (« C'était comment ? ») servent de preuve pour une règle, pas de règle
 en elles-mêmes.
+
+### `bilan-des-ports <fichier exporté par l'app>`
+
+Pour voir ce que Simon porte le plus, après quelques semaines de journal. Le fichier exporté contient
+`journal[]` (chaque port, voir plus haut) et `bilan_des_ports` : le même journal compté parfum par
+parfum (`ports`, `par_moment`, `par_occasion` dont `non_precisee`, `dehors`, `dedans`, `ressentis`,
+`dans_les_trois`, `parmi_les_compatibles`, `ailleurs`, `dernier_port`).
+
+1. Lui montrer ce qu'il porte le plus, par moment et par occasion, et les parfums jamais portés.
+2. Relever les écarts avec la base : un parfum porté souvent pour une occasion ou à un moment que sa
+   fiche ne coche pas (`usage.occasions`, `usage.moments`), ou porté souvent alors qu'il était classé loin.
+3. Proposer les corrections une par une (étiquette d'usage, appréciation, règle peau), avec les ports
+   qui les justifient. **Ne rien changer sans son accord** : un port est un fait, pas une consigne.
+4. Peu de ports ne prouvent rien : le dire plutôt que conclure.
 
 ### `verifier-base`
 

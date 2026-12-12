@@ -12,12 +12,21 @@ import { Puce, Titre, Vide } from "../ui/Composants";
 import { Flacon } from "../ui/Flacon";
 import { IcCoche, IcCroix } from "../ui/Icones";
 import { dateEnClair, dosageEnClair } from "../ui/outils";
+import { FeuilleOccasion } from "../ui/Occasion";
 import { FeuilleImpression, FeuilleRegle } from "../ui/Perso";
 
 /** Le niveau de vent d'une entrée : celui retenu ce jour-là, sinon celui que donnent ses mesures. */
 function ventDe(e: EntreeJournal): NiveauVent | null {
   if (!e.meteo) return null;
   return e.meteo.niveauVent ?? niveauDeVent(catalogue, e.meteo.vent, e.meteo.rafales ?? null);
+}
+
+/** Ce que « Que porter ? » en disait ce jour-là ; rien sur les entrées qui ne l'ont pas retenu. */
+function placeEnClair(e: EntreeJournal): string | null {
+  if (e.proposition === undefined) return null;
+  if (e.proposition === null) return "hors classement";
+  const { rang, sur, liste } = e.proposition;
+  return liste === "trois" ? `dans mes trois parfums (n° ${rang})` : `classé n° ${rang} sur ${sur}`;
 }
 
 function jourDe(e: EntreeJournal): JourPorte {
@@ -72,6 +81,9 @@ export function Journal() {
   const [proposition, setProposition] = useState<Proposition | null>(null);
   const [impression, setImpression] = useState<{ entree: EntreeJournal; parfum: Parfum } | null>(null);
   const [confirme, setConfirme] = useState<{ id: string; texte: string } | null>(null);
+  /** L'entrée dont je précise ou change l'occasion. */
+  const [occasionDe, setOccasionDe] = useState<string | null>(null);
+  const aPreciser = occasionDe ? entrees.find((e) => e.id === occasionDe) : undefined;
 
   const parJour = new Map<string, EntreeJournal[]>();
   for (const e of entrees) parJour.set(e.date, [...(parJour.get(e.date) ?? []), e]);
@@ -104,7 +116,7 @@ export function Journal() {
             </Lien>
           }
         >
-          Depuis « Aujourd'hui », touche « Je porte celui-ci » : le parfum, la météo et le moment s'inscrivent ici.
+          Depuis « Aujourd'hui », touche « Je porte celui-ci » ou « Je le porte » : le parfum, la météo, le moment et l'occasion s'inscrivent ici.
         </Vide>
       ) : (
         jours.map((jour) => (
@@ -133,6 +145,7 @@ export function Journal() {
                             LIBELLE_MOMENT[e.moment].toLowerCase(),
                             e.dedans ? "dedans" : "dehors",
                             e.occasion && LIBELLE_OCCASION[e.occasion].toLowerCase(),
+                            placeEnClair(e),
                           ]
                             .filter(Boolean)
                             .join(" · ")}
@@ -175,13 +188,22 @@ export function Journal() {
                             </Lien>
                           </p>
                         )}
-                        <button
-                          type="button"
-                          onClick={() => setImpression({ entree: e, parfum: p })}
-                          className="presse mt-3 inline-flex min-h-11 items-center rounded-full bg-surface px-4 text-[13.5px] font-bold"
-                        >
-                          Mon impression
-                        </button>
+                        <div className="mt-3 flex flex-wrap gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setImpression({ entree: e, parfum: p })}
+                            className="presse inline-flex min-h-11 items-center rounded-full bg-surface px-4 text-[13.5px] font-bold"
+                          >
+                            Mon impression
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setOccasionDe(e.id)}
+                            className={`presse inline-flex min-h-11 items-center rounded-full px-4 text-[13.5px] font-bold ${e.occasion ? "bg-surface" : "border border-dashed border-trait-fort text-texte-2"}`}
+                          >
+                            {e.occasion ? "Changer l'occasion" : "Préciser l'occasion"}
+                          </button>
+                        </div>
                       </div>
                     )}
                   </li>
@@ -212,6 +234,13 @@ export function Journal() {
             setConfirme({ id: proposition.entree.id, texte: "Règle enregistrée : elle s'applique dès maintenant." });
           }}
           onFermer={() => setProposition(null)}
+        />
+      )}
+      {aPreciser && (
+        <FeuilleOccasion
+          entree={aPreciser}
+          intro={`${parfumParId(aPreciser.parfumId)?.nom ?? "Ce parfum"}, porté le ${dateEnClair(aPreciser.date)}. L'occasion sert à voir ce que tu portes, et quand.`}
+          onFermer={() => setOccasionDe(null)}
         />
       )}
       {impression && (

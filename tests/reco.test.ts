@@ -65,7 +65,7 @@ const parId = (id: string) => db.parfums.find((p) => p.id === id)!;
 
 /** Tous les endroits où un parfum peut être proposé. */
 function idsProposes(r: Resultat): string[] {
-  return [...r.propositions, ...r.autres, ...r.classement, ...r.aEviter].map((x) => x.parfum.id);
+  return [...r.propositions, ...r.compatibles, ...r.moinsAdaptes, ...r.classement, ...r.aEviter].map((x) => x.parfum.id);
 }
 
 /** Un contexte qui réunit les conditions d'une règle. */
@@ -388,5 +388,81 @@ describe("moteur v2 — mon ressenti du climat d'une ville (25 °C à Dubaï ne 
         for (const n of Object.values(x.detail)) expect(Number.isInteger(n)).toBe(true);
       }
     }
+  });
+});
+
+describe("moteur v2 — sous les trois, tous les parfums compatibles", () => {
+  const cas: Contexte[] = [
+    ...attendus.scenarios.map((s) => contexteDe(s.entree)),
+    { temperature: 25, humidite: 55, vent: "calme", moment: "soir", occasion: "soiree", dedans: false, decalage: 8 },
+    { temperature: 40, humidite: 50, vent: "calme", moment: "jour", occasion: null, dedans: false, decalage: 8 },
+    { temperature: 33, humidite: 70, vent: "sensible", moment: "nuit", occasion: "rendez-vous", dedans: false, decalage: 8 },
+  ];
+  const ids = (liste: { parfum: Parfum }[]) => liste.map((x) => x.parfum.id);
+  /** Ce que dit la fiche, relu sans passer par le moteur. */
+  const coche = (p: Parfum, ctx: Contexte) => {
+    const te = temperatureDeReference(db, ctx);
+    const t = p.usage.temperature_ideale_c;
+    return p.usage.moments.includes(ctx.moment) && t.min <= te && te <= t.max && (!ctx.occasion || p.usage.occasions.includes(ctx.occasion));
+  };
+
+  it("les trois, les compatibles et le reste se partagent tout le classement, sans doublon", () => {
+    for (const ctx of cas) {
+      const r = recommander(db, ctx);
+      const partout = [...ids(r.propositions), ...ids(r.compatibles), ...ids(r.moinsAdaptes)];
+      expect(new Set(partout).size).toBe(partout.length);
+      expect([...partout].sort()).toEqual(ids(r.classement).sort());
+      for (const x of r.ecartes) expect(partout).not.toContain(x.parfum.id);
+    }
+  });
+
+  it("compatible : la fiche coche le moment, la plage de température et l'occasion choisie, rien d'autre", () => {
+    for (const ctx of cas) {
+      const r = recommander(db, ctx);
+      for (const x of r.classement) expect(x.compatible, `${x.parfum.id} · ${JSON.stringify(ctx)}`).toBe(coche(x.parfum, ctx));
+      for (const x of r.compatibles) expect(x.compatible).toBe(true);
+      for (const x of r.moinsAdaptes) expect(x.compatible).toBe(false);
+    }
+  });
+
+  it("aucun compatible n'est laissé de côté, et ils gardent l'ordre du classement", () => {
+    for (const ctx of cas) {
+      const r = recommander(db, ctx);
+      const trois = new Set(ids(r.propositions));
+      expect(ids(r.compatibles)).toEqual(ids(r.classement.filter((x) => x.compatible && !trois.has(x.parfum.id))));
+      expect(ids(r.moinsAdaptes)).toEqual(ids(r.classement.filter((x) => !x.compatible && !trois.has(x.parfum.id))));
+    }
+  });
+
+  it("« À éviter aujourd'hui » : les deux plus mal classés du reste, jamais un compatible, avec ce qui joue contre eux", () => {
+    for (const ctx of cas) {
+      const r = recommander(db, ctx);
+      expect(ids(r.aEviter)).toEqual(ids(r.moinsAdaptes.slice(-2).reverse()));
+      for (const x of r.aEviter) {
+        expect(x.compatible).toBe(false);
+        for (const f of x.raisons) expect(f.perso || f.points < 0).toBe(true);
+      }
+    }
+  });
+
+  it("sans occasion choisie, l'occasion ne compte pas ; en choisir une resserre la liste", () => {
+    const soir: Contexte = { temperature: 25, humidite: 55, vent: "calme", moment: "soir", occasion: null, dedans: false, decalage: 8 };
+    const libre = recommander(db, soir);
+    const soiree = recommander(db, { ...soir, occasion: "soiree" });
+    const tous = (r: Resultat) => r.classement.filter((x) => x.compatible);
+    expect(tous(soiree).length).toBeLessThan(tous(libre).length);
+    for (const x of tous(soiree)) {
+      expect(x.parfum.usage.occasions).toContain("soiree");
+      expect(ids(tous(libre))).toContain(x.parfum.id);
+    }
+  });
+
+  it("le ressenti du climat compte : à Dubaï, Afternoon Swim n'est compatible qu'à partir de 32 °C", () => {
+    const id = "lv-afternoon-swim";
+    const jour = (temperature: number): Contexte => ({ temperature, humidite: 50, vent: "calme", moment: "jour", occasion: null, dedans: false, decalage: 8 });
+    expect(ids(recommander(db, jour(25)).moinsAdaptes)).toContain(id);
+    expect(recommander(db, jour(40)).classement.find((x) => x.parfum.id === id)!.compatible).toBe(true);
+    // Un parfum du soir n'est jamais compatible le jour, quelle que soit la température.
+    expect(recommander(db, jour(25)).classement.find((x) => x.parfum.id === "mfk-grand-soir")!.compatible).toBe(false);
   });
 });

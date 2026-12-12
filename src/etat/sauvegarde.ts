@@ -6,13 +6,16 @@
  * L'import ne remplace rien : il rapproche le fichier et l'appareil comme le fait la synchronisation.
  * Ce qui manque est ajouté, et pour une même fiche la version la plus récente l'emporte.
  *
+ * Le bloc `bilan_des_ports` compte le journal parfum par parfum (moment, occasion, dehors ou dedans) : il sert à voir
+ * ce que je porte le plus. L'import ne le relit pas : il se recalcule du journal.
+ *
  * Le bloc `pour_la_base` redit mes règles, mes appréciations, mes impressions et mes goûts avec les noms
  * de champs de la base : c'est lui que je donne à Claude Code pour les y intégrer.
  */
 import { catalogue, parfumParId } from "../domaine/catalogue";
 import type { ImpressionPeau, ReglePeau } from "../domaine/schema";
 import { fusionnerFiches, fusionnerJournal, lireFiche, lireFichePerso, type FicheJournal } from "../nuage/fusion";
-import { journal, journalRetires, type EntreeJournal } from "./journal";
+import { bilanDesPorts, journal, journalRetires, type BilanDesPorts, type EntreeJournal } from "./journal";
 import { fichesPerso, vueDe, type FichePerso } from "./perso";
 import { theme, villeCourante, villes, type Ville } from "./reglages";
 import { creerStock } from "./stock";
@@ -36,6 +39,8 @@ export interface Sauvegarde {
   version_de_la_base: string;
   journal: EntreeJournal[];
   journal_retires: Record<string, string>;
+  /** Le journal compté parfum par parfum (moment, occasion, dehors ou dedans) : ce que je porte le plus. Relu nulle part. */
+  bilan_des_ports: BilanDesPorts;
   /** Appréciations, impressions, règles et goûts, tels que l'app les range (retraits compris). */
   fiches: FichePerso[];
   villes: Ville[];
@@ -64,6 +69,7 @@ export function composerSauvegarde(etat: Etat, le = new Date()): Sauvegarde {
     version_de_la_base: catalogue.meta.version,
     journal: etat.journal,
     journal_retires: etat.retires,
+    bilan_des_ports: bilanDesPorts(etat.journal, nomDe),
     fiches: etat.fiches,
     villes: etat.villes,
     ville_courante: etat.villeCourante,
