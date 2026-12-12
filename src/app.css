@@ -194,6 +194,15 @@ input {
   padding: 11% 11% 10%;
   mix-blend-mode: multiply;
 }
+/* Photo d'ambiance (fond non blanc) : plein cadre, sans fusion ni ombre au sol. */
+.ecrin-photo > img {
+  object-fit: cover;
+  padding: 0;
+  mix-blend-mode: normal;
+}
+.ecrin-photo::after {
+  display: none;
+}
 
 .defile {
   overflow-x: auto;

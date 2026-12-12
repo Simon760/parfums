@@ -1,8 +1,11 @@
 import type { CSSProperties } from "react";
 import { groupeDe } from "../domaine/familles";
 import type { Parfum } from "../domaine/schema";
+import visuels from "../domaine/visuels.json";
 
 const PRESENTES = new Set(__IMAGES__);
+/** Registre écrit par `npm run images` : provenance et nature du fond de chaque visuel. */
+const REGISTRE = visuels as Record<string, { fond: "blanc" | "photo" } | undefined>;
 
 export function aUnePhoto(p: Parfum): boolean {
   return PRESENTES.has(p.id);
@@ -68,8 +71,10 @@ interface Props {
 /** Le flacon dans son écrin, teinté par la couleur de sa grande famille. */
 export function Flacon({ parfum, className = "", prioritaire = false }: Props) {
   const groupe = groupeDe(parfum.id);
+  // Un packshot sur fond blanc se fond dans l'écrin ; une photo d'ambiance s'affiche plein cadre.
+  const pleinCadre = aUnePhoto(parfum) && REGISTRE[parfum.id]?.fond === "photo";
   return (
-    <div className={`ecrin ${className}`} style={{ "--fam": groupe.couleur } as CSSProperties}>
+    <div className={`ecrin ${pleinCadre ? "ecrin-photo" : ""} ${className}`} style={{ "--fam": groupe.couleur } as CSSProperties}>
       {aUnePhoto(parfum) ? (
         <img
           src={`${import.meta.env.BASE_URL}${parfum.image.fichier}`}
