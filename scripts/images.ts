@@ -21,7 +21,8 @@
  * Détourage : les packshots sur fond blanc sont rendus transparents. Si l'outil de segmentation
  * est installé (`npm i --no-save @imgly/background-removal-node`), il donne un contour net même
  * sur le verre clair et les étiquettes pâles ; sinon le détourage maison de `detourage.ts` prend
- * le relais. `scripts/images-detourage.json` force la méthode pour un parfum ({ "<id>": "simple" }).
+ * le relais. `scripts/images-detourage.json` choisit la méthode pour un parfum : "simple" (détourage maison)
+ * ou "force" (détourer aussi une photo d'ambiance, quand le flacon s'y découpe bien).
  *
  * Rapport : `images-manquantes.md` à la racine du dépôt.
  * Registre : `src/domaine/visuels.json` garde, pour chaque visuel en place, sa provenance et la
@@ -92,7 +93,8 @@ async function fondDe(aPlat: Buffer): Promise<Fond> {
   return bordsBlancs >= 2 || (coinsBlancs && bordsBlancs >= 1) ? "blanc" : "photo";
 }
 
-type Methode = "fin" | "simple";
+/** « force » : comme « fin », mais aussi sur une photo d'ambiance (fond non blanc). */
+type Methode = "fin" | "simple" | "force";
 
 /** Détourage par segmentation, si l'outil est installé ; `null` sinon. */
 async function detourageFin(aPlat: Buffer): Promise<Buffer | null> {
@@ -149,11 +151,13 @@ async function preparer(
   methode: Methode = "fin",
 ): Promise<{ image: Buffer; largeur: number; hauteur: number; fond: Fond; detourage: Methode | null }> {
   const aPlat = await sharp(octets).rotate().flatten({ background: "#ffffff" }).png().toBuffer();
-  const fond = await fondDe(aPlat);
+  let fond = await fondDe(aPlat);
   let image: Buffer;
   let detourage: Methode | null = null;
-  if (fond === "blanc") {
-    const fin = methode === "fin" ? await detourageFin(aPlat) : null;
+  // Sur une photo d'ambiance, seule la segmentation sait isoler le flacon : sans elle, la photo reste entière.
+  const fin = (fond === "blanc" ? methode !== "simple" : methode === "force") ? await detourageFin(aPlat) : null;
+  if (fond === "blanc" || fin) {
+    fond = "blanc";
     detourage = fin ? "fin" : "simple";
     let decoupe = fin ?? (await detourageSimple(aPlat));
     try {

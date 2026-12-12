@@ -37,6 +37,12 @@
     "source": "https://www.heritageberbere.com/cdn/shop/files/FLEURSDENEROLI_1024x1024.jpg?v=1736805202",
     "le": "2026-12-12"
   },
+  "hm-silk-stone": {
+    "fond": "blanc",
+    "source": "image fournie par Simon",
+    "le": "2026-12-12",
+    "aLaMain": true
+  },
   "hsa-al-badr": {
     "fond": "photo",
     "source": "https://hsaperfumes.us/cdn/shop/files/al-badr-perfume-luxury-oriental-gourmand-fruity-woody-fragrance-with-vanilla-oud-and-sandalwood-hsa-perfumes-1.png?v=1770708695&width=1920",
@@ -74,6 +80,12 @@
     "aLaMain": true
   },
   "lv-attrape-reves": {
+    "fond": "blanc",
+    "source": "image fournie par Simon",
+    "le": "2026-12-12",
+    "aLaMain": true
+  },
+  "lv-imagination": {
     "fond": "blanc",
     "source": "image fournie par Simon",
     "le": "2026-12-12",

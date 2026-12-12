@@ -49,6 +49,8 @@ Variantes de la commande :
 
 Le détourage est plus net avec l'outil de segmentation, à installer à part parce qu'il est lourd :
 `npm i --no-save @imgly/background-removal-node`. Sans lui, `scripts/detourage.ts` prend le relais.
+`scripts/images-detourage.json` choisit la méthode pour un parfum : `"simple"` (détourage maison, quand
+la segmentation abîme un socle ou un bouchon clair) ou `"force"` (détourer aussi une photo d'ambiance).
 
 ## Direction visuelle
 
