@@ -3,7 +3,7 @@ import { LIBELLE_MOMENT, LIBELLE_OCCASION, nombre } from "../domaine/texte";
 import { journal, retirerDuJournal, type EntreeJournal } from "../etat/journal";
 import { useStock } from "../etat/stock";
 import { Lien } from "../routeur";
-import { Titre } from "../ui/Composants";
+import { Titre, Vide } from "../ui/Composants";
 import { Flacon } from "../ui/Flacon";
 import { IcCroix } from "../ui/Icones";
 import { dateEnClair } from "../ui/outils";
@@ -20,37 +20,41 @@ export function Journal() {
 
   return (
     <>
-      <Titre sous={entrees.length ? `${entrees.length} port${entrees.length > 1 ? "s" : ""} enregistré${entrees.length > 1 ? "s" : ""}` : undefined}>
+      <Titre
+        sur="Ce que j'ai porté"
+        sous={entrees.length ? `${entrees.length} port${entrees.length > 1 ? "s" : ""} enregistré${entrees.length > 1 ? "s" : ""}` : undefined}
+      >
         Journal
       </Titre>
 
       {entrees.length === 0 ? (
-        <div className="mx-5 mt-10 rounded-3xl border border-dashed border-trait p-8 text-center">
-          <p className="nom text-[26px]">Le journal est vide</p>
-          <p className="mt-2 text-[14px] text-texte-2">
-            Depuis « Aujourd'hui », touche « Je porte celui-ci » : le parfum, la météo et le moment s'inscrivent ici.
-          </p>
-          <Lien vers="/" className="mt-5 inline-flex min-h-11 items-center rounded-full bg-accent px-5 text-[14px] font-semibold text-sur-accent">
-            Voir les propositions du jour
-          </Lien>
-        </div>
+        <Vide
+          titre="Le journal est vide"
+          action={
+            <Lien vers="/" className="presse inline-flex min-h-[52px] items-center rounded-full bg-encre px-6 text-[14.5px] font-bold text-sur-encre">
+              Voir les propositions du jour
+            </Lien>
+          }
+        >
+          Depuis « Aujourd'hui », touche « Je porte celui-ci » : le parfum, la météo et le moment s'inscrivent ici.
+        </Vide>
       ) : (
         jours.map((jour) => (
-          <section key={jour} className="mt-7 px-5">
+          <section key={jour} className="mt-8 px-5">
             <h2 className="surtitre">{dateEnClair(jour)}</h2>
-            <ul className="mt-2 grid grid-cols-1 gap-2">
+            <ul className="mt-1">
               {parJour.get(jour)!.map((e) => {
                 const p = parfumParId(e.parfumId);
                 return (
-                  <li key={e.id} className="flex items-center gap-3 rounded-2xl border border-trait bg-surface p-2.5">
+                  <li key={e.id} className="flex items-center gap-4 border-b border-trait py-3.5 last:border-0">
                     {p && (
-                      <Lien vers={`/parfum/${p.id}`} className="shrink-0" aria-label={p.nom}>
-                        <Flacon parfum={p} className="size-14 rounded-xl" />
+                      <Lien vers={`/parfum/${p.id}`} className="presse shrink-0" aria-label={p.nom}>
+                        <Flacon parfum={p} vignette className="size-[62px] rounded-[20px]" />
                       </Lien>
                     )}
                     <div className="min-w-0 flex-1">
-                      <p className="nom truncate text-[20px]">{p?.nom ?? "Parfum retiré de la collection"}</p>
-                      <p className="mt-0.5 truncate text-[12.5px] text-sourdine">
+                      <p className="nom text-[22px]">{p?.nom ?? "Parfum retiré de la collection"}</p>
+                      <p className="mt-1 text-[12.5px] leading-snug text-sourdine">
                         {[
                           e.ville,
                           e.meteo && `${nombre(e.meteo.temperature)} °C`,
@@ -62,7 +66,7 @@ export function Journal() {
                           .join(" · ")}
                       </p>
                     </div>
-                    <button type="button" onClick={() => retirerDuJournal(e.id)} aria-label="Retirer du journal" className="inline-flex size-11 shrink-0 items-center justify-center rounded-full text-sourdine">
+                    <button type="button" onClick={() => retirerDuJournal(e.id)} aria-label="Retirer du journal" className="presse inline-flex size-11 shrink-0 items-center justify-center rounded-full text-sourdine">
                       <IcCroix taille={16} />
                     </button>
                   </li>
@@ -73,9 +77,9 @@ export function Journal() {
         ))
       )}
 
-      <p className="mx-5 mt-8 text-[12.5px] leading-snug text-sourdine">
-        Pour l'instant le journal reste sur cet appareil. Les notes après port, la rotation et la synchronisation
-        arrivent à l'étape 5.
+      <p className="mx-5 mt-9 rounded-[22px] border border-dashed border-trait-fort px-4 py-3.5 text-[13px] leading-snug text-texte-2">
+        Pour l'instant le journal reste sur cet appareil. Les notes après port, la rotation et la synchronisation arrivent à
+        l'étape 5.
       </p>
     </>
   );

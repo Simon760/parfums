@@ -143,3 +143,32 @@ export const IcLune = (p: Props) => (
     <path d="M19.6 14.2A8 8 0 1 1 9.8 4.4a6.4 6.4 0 0 0 9.8 9.8z" />
   </Icone>
 );
+export const IcBas = (p: Props) => (
+  <Icone {...p}>
+    <path d="M5.5 9l6.5 6.5L18.5 9" />
+  </Icone>
+);
+export const IcAppareil = (p: Props) => (
+  <Icone {...p}>
+    <path d="M4.6 8.2h2.6l1.5-2.4h6.6l1.5 2.4h2.6a1.6 1.6 0 0 1 1.6 1.6v7.6a1.6 1.6 0 0 1-1.6 1.6H4.6A1.6 1.6 0 0 1 3 17.4V9.8a1.6 1.6 0 0 1 1.6-1.6z" />
+    <circle cx="12" cy="13.3" r="3.3" />
+  </Icone>
+);
+export const IcCurseurs = (p: Props) => (
+  <Icone {...p}>
+    <path d="M4 7.5h9M17.5 7.5H20M4 16.5h2.5M11 16.5h9" />
+    <circle cx="15.2" cy="7.5" r="2.2" />
+    <circle cx="8.8" cy="16.5" r="2.2" />
+  </Icone>
+);
+export const IcSablier = (p: Props) => (
+  <Icone {...p}>
+    <path d="M7 3.5h10M7 20.5h10M8 3.5c0 4.6 8 4.9 8 8.5s-8 3.9-8 8.5M16 3.5c0 4.6-8 4.9-8 8.5s8 3.9 8 8.5" />
+  </Icone>
+);
+export const IcOnde = (p: Props) => (
+  <Icone {...p}>
+    <circle cx="12" cy="12" r="1.4" fill="currentColor" />
+    <path d="M8.2 8.2a5.4 5.4 0 0 0 0 7.6M15.8 8.2a5.4 5.4 0 0 1 0 7.6M5.4 5.4a9.3 9.3 0 0 0 0 13.2M18.6 5.4a9.3 9.3 0 0 1 0 13.2" />
+  </Icone>
+);

@@ -1,6 +1,6 @@
 # Images manquantes
 
-Rapport écrit par `npm run images`. 18 visuel(s) en place sur 38 parfums ; les autres gardent le visuel de remplacement (silhouette dans la couleur de la famille).
+Rapport écrit par `npm run images`. 18 visuel(s) en place sur 38 parfums ; les autres gardent le visuel de remplacement (flacon dessiné dans la couleur de la famille), ou la photo prise dans l'app avec « Changer la photo ».
 
 ## Page inaccessible ou visuel introuvable (14)
 
@@ -37,21 +37,21 @@ Rapport écrit par `npm run images`. 18 visuel(s) en place sur 38 parfums ; les 
 
 ## Visuels récupérés à cette exécution
 
-- Qurashi Blend Blue : 800 × 789 px, 32 ko, fond blanc — [source](https://filledwithbarakah.com/cdn/shop/files/8D9AC166-781A-40BD-A177-64286411A4B1_3584x.jpg?v=1770339272)
-- Fleurs de Néroli : 325 × 643 px, 20 ko, fond blanc — [source](https://www.heritageberbere.com/cdn/shop/files/FLEURSDENEROLI_1024x1024.jpg?v=1736805202)
-- D'Or Trésor : 399 × 579 px, 17 ko, fond blanc — [source](https://www.elryan.com/img/600/600/resize/catalog/product/6/9/692c40450b86e4002b75a4cc9716910001-76783_1.png)
+- Qurashi Blend Blue : 800 × 789 px, 63 ko, détouré — [source](https://filledwithbarakah.com/cdn/shop/files/8D9AC166-781A-40BD-A177-64286411A4B1_3584x.jpg?v=1770339272)
+- Fleurs de Néroli : 325 × 643 px, 75 ko, détouré — [source](https://www.heritageberbere.com/cdn/shop/files/FLEURSDENEROLI_1024x1024.jpg?v=1736805202)
+- D'Or Trésor : 399 × 579 px, 36 ko, détouré — [source](https://www.elryan.com/img/600/600/resize/catalog/product/6/9/692c40450b86e4002b75a4cc9716910001-76783_1.png)
 - Al Badr : 800 × 800 px, 40 ko, photo d'ambiance — [source](https://hsaperfumes.us/cdn/shop/files/al-badr-perfume-luxury-oriental-gourmand-fruity-woody-fragrance-with-vanilla-oud-and-sandalwood-hsa-perfumes-1.png?v=1770708695&width=1920)
-- Purple Accento : 295 × 655 px, 14 ko, fond blanc — [source](https://www.xerjoff.com/cdn/shop/files/listing-xerjoff-purpleaccento-eau-de-parfum-100ml.png?v=1748606797&width=1920)
-- Musc Nurāsana : 477 × 800 px, 43 ko, fond blanc — [source](https://maisoncrivelli.com/cdn/shop/files/MN100mlbox.png?v=1774360587&width=1920)
-- Reef 33 : 283 × 800 px, 11 ko, fond blanc — [source](https://ecombe.nahdionline.com/media/catalog/product/1/0/103710540_a908f136075641ef1_33872.png)
-- Arab Abaya : 283 × 800 px, 11 ko, fond blanc — [source](https://ecombe.nahdionline.com/media/catalog/product/1/0/103710523_a3f65cbb3f8f6b443_80226.jpg)
-- Kayan : 489 × 430 px, 41 ko, fond blanc — [source](https://ecombe.nahdionline.com/media/catalog/product/1/0/103383892_aff9abfe38b03f2cb_63574.jpg)
-- Safari Extreme : 594 × 549 px, 37 ko, fond blanc — [source](https://www.intenseoud.com/cdn/shop/files/abdul-samad-al-qurashi-safari-extreme-eau-de-parfum-75ml-bottle-and-box_594x.jpg?v=1792789761)
-- Encens Cuivre : 262 × 550 px, 16 ko, fond blanc — [source](https://www.jovoyparis.com/7460-large_default/encens-cuivre.jpg)
-- Ambre Supermassive : 243 × 551 px, 13 ko, fond blanc — [source](https://www.jovoyparis.com/5207-large_default/ambre-supermassive.jpg)
-- Mexican Tobacco : 256 × 800 px, 21 ko, fond blanc — [source](https://ecombe.nahdionline.com/media/catalog/product/1/0/103997683_adcf2fb076fc07cb7_87884.jpg)
-- Élixir de Bronze : 742 × 800 px, 69 ko, fond blanc — [source](https://zaoud.it/cdn/shop/files/ibraq-elixir-de-bronze-twilight-secret-set-with-dor-tresor.jpg?v=1791710075)
-- Maleali : 800 × 652 px, 92 ko, fond blanc — [source](https://saffnco.com/cdn/shop/files/Maleali_a88d1e65-6501-4987-8a8b-197d5fedc468.png?v=1746429366&width=1920)
-- Solaris : 800 × 440 px, 58 ko, fond blanc — [source](https://saffnco.com/cdn/shop/files/PDP_FULL_SIZE_WEBSITE-19.jpg?v=1793180002&width=1920)
-- Rae Nira : 800 × 433 px, 66 ko, fond blanc — [source](https://saffnco.com/cdn/shop/files/PDP_FULL_SIZE_WEBSITE-09.jpg?v=1793179179&width=1920)
-- Ostara : 800 × 421 px, 65 ko, fond blanc — [source](https://saffnco.com/cdn/shop/files/PDP_FULL_SIZE_WEBSITE-10.jpg?v=1793179803&width=1920)
+- Purple Accento : 295 × 655 px, 22 ko, détouré — [source](https://www.xerjoff.com/cdn/shop/files/listing-xerjoff-purpleaccento-eau-de-parfum-100ml.png?v=1748606797&width=1920)
+- Musc Nurāsana : 477 × 800 px, 122 ko, détouré — [source](https://maisoncrivelli.com/cdn/shop/files/MN100mlbox.png?v=1774360587&width=1920)
+- Reef 33 : 283 × 800 px, 23 ko, détouré — [source](https://ecombe.nahdionline.com/media/catalog/product/1/0/103710540_a908f136075641ef1_33872.png)
+- Arab Abaya : 283 × 800 px, 23 ko, détouré — [source](https://ecombe.nahdionline.com/media/catalog/product/1/0/103710523_a3f65cbb3f8f6b443_80226.jpg)
+- Kayan : 489 × 430 px, 60 ko, détouré — [source](https://ecombe.nahdionline.com/media/catalog/product/1/0/103383892_aff9abfe38b03f2cb_63574.jpg)
+- Safari Extreme : 594 × 549 px, 72 ko, détouré — [source](https://www.intenseoud.com/cdn/shop/files/abdul-samad-al-qurashi-safari-extreme-eau-de-parfum-75ml-bottle-and-box_594x.jpg?v=1792789761)
+- Encens Cuivre : 262 × 550 px, 23 ko, détouré — [source](https://www.jovoyparis.com/7460-large_default/encens-cuivre.jpg)
+- Ambre Supermassive : 243 × 551 px, 21 ko, détouré — [source](https://www.jovoyparis.com/5207-large_default/ambre-supermassive.jpg)
+- Mexican Tobacco : 256 × 800 px, 36 ko, détouré — [source](https://ecombe.nahdionline.com/media/catalog/product/1/0/103997683_adcf2fb076fc07cb7_87884.jpg)
+- Élixir de Bronze : 742 × 800 px, 124 ko, détouré — [source](https://zaoud.it/cdn/shop/files/ibraq-elixir-de-bronze-twilight-secret-set-with-dor-tresor.jpg?v=1791710075)
+- Maleali : 800 × 652 px, 105 ko, détouré — [source](https://saffnco.com/cdn/shop/files/Maleali_a88d1e65-6501-4987-8a8b-197d5fedc468.png?v=1746429366&width=1920)
+- Solaris : 800 × 440 px, 77 ko, détouré — [source](https://saffnco.com/cdn/shop/files/PDP_FULL_SIZE_WEBSITE-19.jpg?v=1793180002&width=1920)
+- Rae Nira : 800 × 433 px, 84 ko, détouré — [source](https://saffnco.com/cdn/shop/files/PDP_FULL_SIZE_WEBSITE-09.jpg?v=1793179179&width=1920)
+- Ostara : 800 × 421 px, 90 ko, détouré — [source](https://saffnco.com/cdn/shop/files/PDP_FULL_SIZE_WEBSITE-10.jpg?v=1793179803&width=1920)

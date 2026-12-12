@@ -7,10 +7,10 @@ import { LIBELLE_MOMENT, LIBELLE_OCCASION, LIBELLE_SAISON } from "../domaine/tex
 import { journal } from "../etat/journal";
 import { creerStock, useStock } from "../etat/stock";
 import { Lien } from "../routeur";
-import { Badge, PastilleFamille, Puce, Titre } from "../ui/Composants";
+import { Badge, PastilleFamille, Puce, Titre, Vide } from "../ui/Composants";
 import { Feuille } from "../ui/Feuille";
 import { Flacon } from "../ui/Flacon";
-import { IcCoeur, IcCroix, IcRecherche } from "../ui/Icones";
+import { IcCoeur, IcCroix, IcCurseurs, IcRecherche } from "../ui/Icones";
 
 type Tri = "nom" | "dernier" | "frequence" | "puissance" | "annee";
 
@@ -102,10 +102,12 @@ export function Vestiaire() {
 
   return (
     <>
-      <Titre sous={`${parfums.length} parfums dans la collection`}>Vestiaire</Titre>
+      <Titre sur="Ma collection" sous={`${parfums.length} parfums`}>
+        Vestiaire
+      </Titre>
 
-      <div className="mt-4 px-5">
-        <label className="flex min-h-12 items-center gap-3 rounded-full border border-trait bg-surface px-4">
+      <div className="mt-5 flex gap-2 px-5">
+        <label className="flex min-h-[52px] min-w-0 flex-1 items-center gap-3 rounded-full bg-surface pr-1.5 pl-4.5">
           <IcRecherche taille={18} className="shrink-0 text-sourdine" />
           <input
             type="search"
@@ -114,17 +116,30 @@ export function Vestiaire() {
             onChange={(e) => modifier({ requete: e.target.value })}
             placeholder="Nom, marque, note, parfumeur"
             aria-label="Chercher dans ma collection"
-            className="w-full bg-transparent text-[16px] outline-none placeholder:text-sourdine [&::-webkit-search-cancel-button]:hidden"
+            className="w-full min-w-0 bg-transparent text-[16px] outline-none placeholder:text-sourdine [&::-webkit-search-cancel-button]:hidden"
           />
           {f.requete && (
-            <button type="button" onClick={() => modifier({ requete: "" })} aria-label="Effacer la recherche" className="-mr-2 inline-flex size-11 shrink-0 items-center justify-center text-sourdine">
+            <button type="button" onClick={() => modifier({ requete: "" })} aria-label="Effacer la recherche" className="presse inline-flex size-10 shrink-0 items-center justify-center rounded-full text-sourdine">
               <IcCroix taille={16} />
             </button>
           )}
         </label>
+        <button
+          type="button"
+          onClick={() => setFeuille(true)}
+          aria-label={actifs ? `Filtres et tri : ${actifs} filtre${actifs > 1 ? "s" : ""}` : "Filtres et tri"}
+          className={`presse relative inline-flex size-[52px] shrink-0 items-center justify-center rounded-full ${actifs ? "bg-encre text-sur-encre" : "bg-surface text-texte-2"}`}
+        >
+          <IcCurseurs taille={20} />
+          {actifs > 0 && (
+            <span className="absolute -top-0.5 -right-0.5 inline-flex size-5 items-center justify-center rounded-full bg-accent text-[11px] font-bold text-sur-accent">
+              {actifs}
+            </span>
+          )}
+        </button>
       </div>
 
-      <div className="defile mt-3 flex gap-2 px-5">
+      <div className="defile mt-2.5 flex gap-2 px-5">
         <Puce actif={f.famille === null} onClick={() => modifier({ famille: null })}>
           Toutes
         </Puce>
@@ -136,37 +151,26 @@ export function Vestiaire() {
         ))}
       </div>
 
-      <div className="mt-3 flex items-center justify-between gap-3 px-5">
-        <p className="text-[13px] text-sourdine" aria-live="polite">
-          {liste.length === parfums.length ? "Toute la collection" : `${liste.length} sur ${parfums.length}`}
-          {f.tri !== "nom" && ` · ${TRIS.find((t) => t.valeur === f.tri)!.libelle.toLowerCase()}`}
-        </p>
-        <button
-          type="button"
-          onClick={() => setFeuille(true)}
-          className={`inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-[13.5px] font-medium ${
-            actifs ? "border-accent text-accent-fort" : "border-trait text-texte-2"
-          }`}
-        >
-          Filtres et tri
-          {actifs > 0 && <span className="inline-flex size-5 items-center justify-center rounded-full bg-accent text-[11px] font-semibold text-sur-accent">{actifs}</span>}
-        </button>
-      </div>
+      <p className="mt-5 px-5 text-[12.5px] font-medium text-sourdine" aria-live="polite">
+        {liste.length === parfums.length ? "Toute la collection" : `${liste.length} sur ${parfums.length}`}
+        {f.tri !== "nom" && ` · tri : ${TRIS.find((t) => t.valeur === f.tri)!.libelle.toLowerCase()}`}
+      </p>
 
       {liste.length === 0 ? (
-        <div className="mx-5 mt-10 rounded-3xl border border-dashed border-trait p-8 text-center">
-          <p className="nom text-[26px]">Rien dans le vestiaire</p>
-          <p className="mt-2 text-[14px] text-texte-2">
-            Aucun parfum de la collection ne correspond. La recherche ne porte que sur mes flacons.
-          </p>
-          <button type="button" onClick={() => filtres.ecrire(SANS_FILTRE)} className="mt-5 inline-flex min-h-11 items-center rounded-full bg-accent px-5 text-[14px] font-semibold text-sur-accent">
-            Tout réafficher
-          </button>
-        </div>
+        <Vide
+          titre="Rien dans le vestiaire"
+          action={
+            <button type="button" onClick={() => filtres.ecrire(SANS_FILTRE)} className="presse inline-flex min-h-12 items-center rounded-full bg-encre px-6 text-[14.5px] font-bold text-sur-encre">
+              Tout réafficher
+            </button>
+          }
+        >
+          Aucun parfum de la collection ne correspond. La recherche ne porte que sur mes flacons.
+        </Vide>
       ) : (
-        <ul className="mt-4 grid grid-cols-2 gap-x-3.5 gap-y-6 px-5">
+        <ul className="mt-3 grid grid-cols-2 gap-x-3 gap-y-7 px-5">
           {liste.map((p, i) => (
-            <li key={p.id}>
+            <li key={p.id} className="min-w-0">
               <Tuile parfum={p} prioritaire={i < 4} />
             </li>
           ))}
@@ -174,8 +178,8 @@ export function Vestiaire() {
       )}
 
       {filtre && liste.length > 0 && (
-        <p className="mt-8 text-center">
-          <button type="button" onClick={() => filtres.ecrire({ ...SANS_FILTRE, tri: f.tri })} className="min-h-11 px-4 text-[13.5px] font-medium text-accent-fort">
+        <p className="mt-9 text-center">
+          <button type="button" onClick={() => filtres.ecrire({ ...SANS_FILTRE, tri: f.tri })} className="presse min-h-11 rounded-full bg-surface px-5 text-[13.5px] font-semibold text-texte-2">
             Réafficher toute la collection
           </button>
         </p>
@@ -188,22 +192,22 @@ export function Vestiaire() {
 
 function Tuile({ parfum: p, prioritaire }: { parfum: Parfum; prioritaire: boolean }) {
   return (
-    <Lien vers={`/parfum/${p.id}`} className="group block">
+    <Lien vers={`/parfum/${p.id}`} className="presse block">
       <div className="relative">
-        <Flacon parfum={p} prioritaire={prioritaire} className="aspect-[4/5] rounded-[22px] shadow-carte transition-transform duration-200 group-active:scale-[0.98]" />
-        <div className="absolute top-2.5 left-2.5 z-10 flex flex-col items-start gap-1">
-          {p.perso.statut === "dupe" && <Badge ton="plein">Dupe</Badge>}
-          {p.format === "huile" && <Badge ton="plein">Huile</Badge>}
+        <Flacon parfum={p} prioritaire={prioritaire} className="aspect-[4/5] rounded-[28px]" />
+        <div className="absolute top-3 left-3 z-[4] flex flex-col items-start gap-1">
+          {p.perso.statut === "dupe" && <Badge ton="verre">Dupe</Badge>}
+          {p.format === "huile" && <Badge ton="verre">Huile</Badge>}
         </div>
         {p.perso.favori && (
-          <span className="absolute top-2.5 right-2.5 z-10 inline-flex size-7 items-center justify-center rounded-full bg-[#1b1410]/75 text-[#ebb183]" aria-label="Favori">
+          <span className="pastille-verre absolute top-3 right-3 z-[4] inline-flex size-[30px] items-center justify-center rounded-full text-accent-fort" role="img" aria-label="Favori">
             <IcCoeur plein taille={14} />
           </span>
         )}
       </div>
-      <p className="surtitre mt-3 truncate">{p.marque}</p>
-      <p className="nom mt-1 text-[21px] text-balance">{p.nom}</p>
-      <p className="mt-1.5 text-[12.5px] text-texte-2">
+      <p className="surtitre mt-3.5 truncate">{p.marque}</p>
+      <p className="nom mt-1.5 text-[23px]">{p.nom}</p>
+      <p className="mt-2 text-[12.5px] font-medium text-texte-2">
         <PastilleFamille idParfum={p.id} />
         {p.perso.reco === "en_pause" && <span className="text-sourdine"> · en pause</span>}
       </p>
@@ -223,7 +227,7 @@ function Rangee<T extends string | number>({
   onChange: (v: T | null) => void;
 }) {
   return (
-    <fieldset className="mt-5">
+    <fieldset className="mt-6">
       <legend className="surtitre">{titre}</legend>
       <div className="mt-2 flex flex-wrap gap-2">
         {options.map((o) => (
@@ -249,7 +253,7 @@ function FeuilleFiltres({
 }) {
   return (
     <Feuille titre="Filtres et tri" onFermer={onFermer}>
-      <fieldset className="mt-4">
+      <fieldset>
         <legend className="surtitre">Trier par</legend>
         <div className="mt-2 flex flex-wrap gap-2">
           {TRIS.map((t) => (
@@ -293,15 +297,15 @@ function FeuilleFiltres({
         onChange={(fiabilite) => modifier({ fiabilite })}
       />
 
-      <div className="sticky bottom-0 -mx-5 mt-6 flex gap-3 border-t border-trait bg-surface px-5 pt-4">
+      <div className="sticky bottom-0 -mx-5 mt-7 flex gap-2.5 bg-haut px-5 pt-3">
         <button
           type="button"
           onClick={() => modifier({ saison: null, moment: null, occasion: null, statut: null, puissance: null, format: null, fiabilite: null })}
-          className="min-h-12 flex-1 rounded-full border border-trait text-[14px] font-medium text-texte-2"
+          className="presse min-h-[52px] flex-1 rounded-full bg-surface-2 text-[14.5px] font-bold"
         >
           Effacer
         </button>
-        <button type="button" onClick={onFermer} className="min-h-12 flex-[2] rounded-full bg-accent text-[14px] font-semibold text-sur-accent">
+        <button type="button" onClick={onFermer} className="presse min-h-[52px] flex-[2] rounded-full bg-encre text-[14.5px] font-bold text-sur-encre">
           Voir {resultat} parfum{resultat > 1 ? "s" : ""}
         </button>
       </div>

@@ -1,256 +1,468 @@
 @import "tailwindcss";
 
-/* Polices embarquées (l'app doit s'afficher hors ligne). */
+/* Polices embarquées (l'app doit s'afficher hors ligne) : Instrument Serif pour les noms, Manrope pour le reste. */
 @font-face {
-  font-family: "Cormorant Garamond";
+  font-family: "Instrument Serif";
   font-style: normal;
-  font-weight: 600;
+  font-weight: 400;
   font-display: swap;
-  src: url("../node_modules/@fontsource/cormorant-garamond/files/cormorant-garamond-latin-600-normal.woff2") format("woff2");
+  src: url("../node_modules/@fontsource/instrument-serif/files/instrument-serif-latin-400-normal.woff2") format("woff2");
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
     U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 @font-face {
-  font-family: "Cormorant Garamond";
+  font-family: "Instrument Serif";
   font-style: normal;
-  font-weight: 600;
+  font-weight: 400;
   font-display: swap;
-  src: url("../node_modules/@fontsource/cormorant-garamond/files/cormorant-garamond-latin-ext-600-normal.woff2") format("woff2");
+  src: url("../node_modules/@fontsource/instrument-serif/files/instrument-serif-latin-ext-400-normal.woff2") format("woff2");
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F,
     U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 @font-face {
-  font-family: "Cormorant Garamond";
+  font-family: "Instrument Serif";
   font-style: italic;
-  font-weight: 500;
+  font-weight: 400;
   font-display: swap;
-  src: url("../node_modules/@fontsource/cormorant-garamond/files/cormorant-garamond-latin-500-italic.woff2") format("woff2");
+  src: url("../node_modules/@fontsource/instrument-serif/files/instrument-serif-latin-400-italic.woff2") format("woff2");
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
     U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 @font-face {
-  font-family: "Inter Variable";
-  font-style: normal;
-  font-weight: 100 900;
+  font-family: "Instrument Serif";
+  font-style: italic;
+  font-weight: 400;
   font-display: swap;
-  src: url("../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2") format("woff2-variations");
+  src: url("../node_modules/@fontsource/instrument-serif/files/instrument-serif-latin-ext-400-italic.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F,
+    U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Manrope Variable";
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url("../node_modules/@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2") format("woff2-variations");
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
     U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 @font-face {
-  font-family: "Inter Variable";
+  font-family: "Manrope Variable";
   font-style: normal;
-  font-weight: 100 900;
+  font-weight: 200 800;
   font-display: swap;
-  src: url("../node_modules/@fontsource-variable/inter/files/inter-latin-ext-wght-normal.woff2") format("woff2-variations");
+  src: url("../node_modules/@fontsource-variable/manrope/files/manrope-latin-ext-wght-normal.woff2") format("woff2-variations");
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F,
     U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 
-/* Thème sombre (par défaut) : parfumerie de niche, le soir. */
+/*
+ * Thème sombre (par défaut) : parfumerie de niche, le soir.
+ * Fond presque noir et chaud, texte ivoire, ambre en accent ; les surfaces sont du verre
+ * (un voile clair translucide), jamais des cartes cernées.
+ */
 :root {
   color-scheme: dark;
-  --fond: #120e0b;
-  --surface: #1c1612;
-  --surface-2: #281f18;
-  --trait: #382c21;
-  --texte: #f3eadb;
-  --texte-2: #cabdaa;
-  --sourdine: #978a7a;
-  --accent: #d6935f;
-  --accent-fort: #ebb183;
-  --sur-accent: #1b120a;
-  --bon: #9ac98f;
-  --mauvais: #ea8f7a;
-  --ombre: 0 18px 40px -18px rgb(0 0 0 / 0.75);
+  --fond: #0b0a09;
+  --haut: #171412;
+  --verre: rgb(255 238 216 / 0.055);
+  --verre-2: rgb(255 238 216 / 0.1);
+  --trait: rgb(255 238 216 / 0.1);
+  --trait-fort: rgb(255 238 216 / 0.2);
+  --texte: #f7f1e8;
+  --texte-2: #c8beb0;
+  --sourdine: #8c8377;
+  --accent: #e3aa6b;
+  --accent-fort: #f4cc9a;
+  --sur-accent: #1b1208;
+  --encre: #f7f1e8;
+  --sur-encre: #15110d;
+  --bon: #a8d59c;
+  --mauvais: #f2917d;
+  --scene: #141210;
+  --scene-halo: 44%;
+  --scene-voile: 22%;
+  --ombre-flacon: drop-shadow(0 16px 18px rgb(0 0 0 / 0.55));
+  --ombre: 0 24px 48px -20px rgb(0 0 0 / 0.8);
 }
 
 :root[data-theme="clair"] {
   color-scheme: light;
-  --fond: #f4ecdf;
-  --surface: #fffaf1;
-  --surface-2: #ede2d1;
-  --trait: #dccfba;
-  --texte: #231a12;
-  --texte-2: #54473a;
-  --sourdine: #7b6e5f;
-  --accent: #a55d34;
-  --accent-fort: #8a4a27;
-  --sur-accent: #fff8ee;
-  --bon: #4a8742;
-  --mauvais: #b5503b;
-  --ombre: 0 18px 36px -20px rgb(70 45 20 / 0.35);
+  --fond: #f6f1e9;
+  --haut: #fffdf9;
+  --verre: rgb(74 50 24 / 0.05);
+  --verre-2: rgb(74 50 24 / 0.09);
+  --trait: rgb(74 50 24 / 0.13);
+  --trait-fort: rgb(74 50 24 / 0.26);
+  --texte: #1d1711;
+  --texte-2: #54493d;
+  --sourdine: #877c6e;
+  --accent: #a9642c;
+  --accent-fort: #8b4d1c;
+  --sur-accent: #fff9f0;
+  --encre: #1d1711;
+  --sur-encre: #f9f4ec;
+  --bon: #3d7d39;
+  --mauvais: #b44a35;
+  --scene: #ece5d9;
+  --scene-halo: 58%;
+  --scene-voile: 30%;
+  --ombre-flacon: drop-shadow(0 14px 14px rgb(60 40 20 / 0.3));
+  --ombre: 0 22px 40px -22px rgb(70 45 20 / 0.4);
 }
 
 @theme inline {
   --color-fond: var(--fond);
-  --color-surface: var(--surface);
-  --color-surface-2: var(--surface-2);
+  --color-haut: var(--haut);
+  --color-surface: var(--verre);
+  --color-surface-2: var(--verre-2);
   --color-trait: var(--trait);
+  --color-trait-fort: var(--trait-fort);
   --color-texte: var(--texte);
   --color-texte-2: var(--texte-2);
   --color-sourdine: var(--sourdine);
   --color-accent: var(--accent);
   --color-accent-fort: var(--accent-fort);
   --color-sur-accent: var(--sur-accent);
+  --color-encre: var(--encre);
+  --color-sur-encre: var(--sur-encre);
   --color-bon: var(--bon);
   --color-mauvais: var(--mauvais);
-  --font-serif: "Cormorant Garamond", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
-  --font-sans: "Inter Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-serif: "Instrument Serif", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --font-sans: "Manrope Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --shadow-carte: var(--ombre);
+  --ease-souple: cubic-bezier(0.22, 0.8, 0.24, 1);
 }
 
-html {
-  background: var(--fond);
-  -webkit-text-size-adjust: 100%;
+/* Les styles de base et les composants vivent dans des couches : une classe utilitaire les surcharge toujours. */
+@layer base {
+  html {
+    background: var(--fond);
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    margin: 0;
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.45;
+    letter-spacing: -0.006em;
+    color: var(--texte);
+    background: var(--fond);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior-y: none;
+    text-rendering: optimizeLegibility;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+  }
+
+  button,
+  a {
+    touch-action: manipulation;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
+
+  ::selection {
+    background: color-mix(in oklab, var(--accent) 40%, transparent);
+  }
 }
 
-body {
-  margin: 0;
-  font-family: var(--font-sans);
-  font-size: 15px;
-  line-height: 1.45;
-  color: var(--texte);
-  background:
-    radial-gradient(90% 38% at 50% -6%, color-mix(in oklab, var(--accent) 16%, transparent), transparent 70%),
-    var(--fond);
-  background-attachment: fixed;
-  -webkit-font-smoothing: antialiased;
-  -webkit-tap-highlight-color: transparent;
-  overscroll-behavior-y: none;
+@layer components {
+  /* ——— Typographie ——— */
+
+  /* Les noms de parfums et les grands titres. */
+  .nom {
+    font-family: var(--font-serif);
+    font-weight: 400;
+    line-height: 1.02;
+    letter-spacing: -0.012em;
+    font-variant-numeric: lining-nums;
+    text-wrap: balance;
+  }
+
+  /* Les retours sur peau : la voix de celui qui porte. */
+  .citation {
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-size: 20px;
+    line-height: 1.28;
+    letter-spacing: -0.005em;
+  }
+
+  .surtitre {
+    font-size: 10.5px;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--sourdine);
+  }
+
+  /* ——— La scène : le flacon, porté par un halo dans la couleur de sa famille ——— */
+
+  .scene {
+    --fam: var(--accent);
+    --marge: 13% 15% 12%;
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    background:
+      radial-gradient(56% 44% at 50% 54%, color-mix(in oklab, var(--fam) var(--scene-halo), transparent), transparent 74%),
+      radial-gradient(130% 92% at 50% 0%, color-mix(in oklab, var(--fam) var(--scene-voile), var(--scene)), var(--scene) 70%);
+  }
+
+  /* Un liseré de lumière, comme l'arête d'une vitrine. */
+  .scene::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 1px var(--trait), inset 0 1px 0 0 var(--trait-fort);
+    pointer-events: none;
+  }
+
+  .scene > img,
+  .scene > svg {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+  }
+
+  .scene > .detoure,
+  .scene > svg {
+    box-sizing: border-box;
+    padding: var(--marge);
+    object-fit: contain;
+    filter: var(--ombre-flacon);
+  }
+
+  .scene > .plein-cadre {
+    object-fit: cover;
+  }
+
+  /* Petite vignette : moins de marge, pas d'ombre lourde. */
+  .scene-vignette {
+    --marge: 11%;
+    --scene-halo: 34%;
+  }
+
+  .scene-vignette > .detoure,
+  .scene-vignette > svg {
+    filter: none;
+  }
+
+  /* Scène sans cadre (haut de fiche) : le halo se fond dans la page. */
+  .scene-nue::before {
+    display: none;
+  }
+
+  /* ——— Surfaces de verre ——— */
+
+  .verre {
+    background: var(--verre);
+  }
+
+  .barre-flottante {
+    background: color-mix(in oklab, var(--haut) 86%, transparent);
+    -webkit-backdrop-filter: blur(26px) saturate(1.7);
+    backdrop-filter: blur(26px) saturate(1.7);
+    box-shadow:
+      inset 0 0 0 1px var(--trait),
+      inset 0 1px 0 0 var(--trait-fort),
+      0 18px 44px -12px rgb(0 0 0 / 0.55);
+  }
+
+  .barre-haut {
+    background: color-mix(in oklab, var(--fond) 90%, transparent);
+    -webkit-backdrop-filter: blur(26px) saturate(1.7);
+    backdrop-filter: blur(26px) saturate(1.7);
+    box-shadow: 0 1px 0 0 var(--trait);
+  }
+
+  .pastille-verre {
+    background: color-mix(in oklab, var(--scene) 72%, transparent);
+    -webkit-backdrop-filter: blur(14px) saturate(1.5);
+    backdrop-filter: blur(14px) saturate(1.5);
+    box-shadow: inset 0 0 0 1px var(--trait);
+  }
+
+  /* Le fondu sous la barre d'onglets : le contenu s'éteint au lieu d'être coupé. */
+  .fondu-bas {
+    background: linear-gradient(to top, var(--fond) 22%, transparent);
+  }
+
+  /* ——— Gestes ——— */
+
+  .presse {
+    transition:
+      transform 160ms var(--ease-souple),
+      opacity 160ms ease;
+  }
+
+  .presse:active {
+    transform: scale(0.965);
+  }
+
+  /* Bandes qui défilent à l'horizontale, sans barre visible. */
+  .defile {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .defile::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Curseur de réglage (température, humidité, vent). */
+  .curseur {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 100%;
+    height: 28px;
+    margin: 0;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  .curseur::-webkit-slider-runnable-track {
+    height: 6px;
+    border-radius: 3px;
+    background: linear-gradient(to right, var(--accent) var(--part, 0%), var(--verre-2) var(--part, 0%));
+  }
+
+  .curseur::-moz-range-track {
+    height: 6px;
+    border-radius: 3px;
+    background: linear-gradient(to right, var(--accent) var(--part, 0%), var(--verre-2) var(--part, 0%));
+  }
+
+  .curseur::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 26px;
+    height: 26px;
+    margin-top: -10px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--encre);
+    box-shadow: 0 3px 10px rgb(0 0 0 / 0.45);
+  }
+
+  .curseur::-moz-range-thumb {
+    width: 26px;
+    height: 26px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--encre);
+    box-shadow: 0 3px 10px rgb(0 0 0 / 0.45);
+  }
 }
 
-button,
-input {
-  font: inherit;
-  color: inherit;
-}
-
-:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-  border-radius: 6px;
-}
-
-/* Les noms de parfums : la serif. */
-.nom {
-  font-family: var(--font-serif);
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  line-height: 1.04;
-  /* Chiffres alignés : les chiffres « elzéviriens » de la serif se lisent mal dans une mesure. */
-  font-variant-numeric: lining-nums;
-}
-
-.citation {
-  font-family: var(--font-serif);
-  font-style: italic;
-  font-weight: 500;
-  font-size: 1.14em;
-  line-height: 1.3;
-}
-
-.surtitre {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--sourdine);
-}
-
-/* L'écrin : la niche éclairée où pose le flacon, teintée par la couleur de sa famille. */
-.ecrin {
-  --fam: #b9a892;
-  position: relative;
-  overflow: hidden;
-  background: radial-gradient(
-    120% 88% at 50% 20%,
-    #fffdf8 0%,
-    color-mix(in oklab, var(--fam) 24%, #f7eddd) 58%,
-    color-mix(in oklab, var(--fam) 46%, #e6d6c0) 100%
-  );
-}
-.ecrin::after {
-  content: "";
-  position: absolute;
-  left: 24%;
-  right: 24%;
-  bottom: 7%;
-  height: 5%;
-  background: radial-gradient(closest-side, rgb(45 28 12 / 0.3), transparent);
-  filter: blur(3px);
-  pointer-events: none;
-}
-.ecrin > img,
-.ecrin > svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  z-index: 1;
-}
-.ecrin > img {
-  object-fit: contain;
-  padding: 11% 11% 10%;
-  mix-blend-mode: multiply;
-}
-/* Photo d'ambiance (fond non blanc) : plein cadre, sans fusion ni ombre au sol. */
-.ecrin-photo > img {
-  object-fit: cover;
-  padding: 0;
-  mix-blend-mode: normal;
-}
-.ecrin-photo::after {
-  display: none;
-}
-
-.defile {
-  overflow-x: auto;
-  scrollbar-width: none;
-  -webkit-overflow-scrolling: touch;
-}
-.defile::-webkit-scrollbar {
-  display: none;
-}
+/* ——— Mouvements : courts, utiles ——— */
 
 @keyframes monte {
   from {
     opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
+    transform: translateY(14px);
   }
 }
-.monte {
-  animation: monte 0.35s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+
+@keyframes apparait {
+  from {
+    opacity: 0;
+  }
 }
+
+@keyframes feuille {
+  from {
+    transform: translateY(100%);
+  }
+}
+
 @keyframes remplit {
   from {
     transform: scaleX(0);
   }
 }
-.remplit {
-  transform-origin: left;
-  animation: remplit 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+
+@keyframes trace {
+  from {
+    stroke-dasharray: 0 400;
+  }
 }
+
 @keyframes tourne {
   to {
     transform: rotate(360deg);
   }
 }
-.tourne {
-  animation: tourne 0.9s linear infinite;
+
+@keyframes flotte {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-1.4%);
+  }
+}
+
+@layer components {
+  .monte {
+    animation: monte 420ms var(--ease-souple) both;
+  }
+
+  .apparait {
+    animation: apparait 260ms ease both;
+  }
+
+  .feuille {
+    animation: feuille 380ms var(--ease-souple) both;
+  }
+
+  .remplit {
+    transform-origin: left;
+    animation: remplit 700ms var(--ease-souple) both;
+  }
+
+  .tourne {
+    animation: tourne 900ms linear infinite;
+  }
+
+  .trace {
+    animation: trace 900ms var(--ease-souple) both;
+  }
+
+  .flotte {
+    animation: flotte 7s ease-in-out infinite;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
-    animation-duration: 0.01ms !important;
+    animation-duration: 1ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    transition-duration: 1ms !important;
     scroll-behavior: auto !important;
   }
 }

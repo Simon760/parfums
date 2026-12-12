@@ -3,7 +3,7 @@
  *
  * Pour chaque parfum : ouvre `image.page_reference`, repère le visuel principal du produit
  * (données structurées de la page, puis balises de partage), le détoure de ses marges,
- * le réduit à 800 px de haut au plus et l'enregistre en WebP dans `public/<image.fichier>`.
+ * le réduit à 800 px au plus et l'enregistre en WebP dans `public/<image.fichier>`.
  *
  * Le script ne juge pas l'image : chaque visuel récupéré doit être regardé. Un visuel
  * douteux s'écarte en l'inscrivant dans `scripts/images-ecartees.json` ({ "<id>": "raison" }) :
@@ -15,10 +15,16 @@
  *   npm run images -- --tout       tout reprendre, même les visuels déjà présents
  *   npm run images -- --depuis <id> <fichier> [adresse d'origine]
  *                                  prendre une image enregistrée à la main (site qui refuse le script)
+ *   npm run images -- --retraiter  refaire le traitement depuis les originaux gardés dans .cache/visuels
+ *
+ * Détourage : les packshots sur fond blanc sont rendus transparents. Si l'outil de segmentation
+ * est installé (`npm i --no-save @imgly/background-removal-node`), il donne un contour net même
+ * sur le verre clair et les étiquettes pâles ; sinon le détourage maison de `detourage.ts` prend
+ * le relais. `scripts/images-detourage.json` force la méthode pour un parfum ({ "<id>": "simple" }).
  *
  * Rapport : `images-manquantes.md` à la racine du dépôt.
  * Registre : `src/domaine/visuels.json` garde, pour chaque visuel en place, sa provenance et la
- * nature de son fond (blanc : le flacon est posé dans son écrin ; photo : affichée plein cadre).
+ * nature de son fond (blanc : le flacon est détouré et flotte sur sa scène ; photo : affichée plein cadre).
  */
 import { existsSync } from "node:fs";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
@@ -27,6 +33,7 @@ import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 import { validerCatalogue } from "../src/domaine/controles";
 import type { Parfum } from "../src/domaine/schema";
+import { detourer } from "./detourage";
 import { candidats } from "./visuels";
 
 const RACINE = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -34,6 +41,8 @@ const PUBLIC = resolve(RACINE, "public");
 const RAPPORT = resolve(RACINE, "images-manquantes.md");
 const ECARTEES = resolve(RACINE, "scripts/images-ecartees.json");
 const REGISTRE = resolve(RACINE, "src/domaine/visuels.json");
+const ORIGINAUX = resolve(RACINE, ".cache/visuels");
+const METHODES = resolve(RACINE, "scripts/images-detourage.json");
 const HAUTEUR_MAX = 800;
 const COTE_MIN = 300;
 
@@ -82,27 +91,104 @@ async function fondDe(aPlat: Buffer): Promise<Fond> {
   return bordsBlancs >= 2 || (coinsBlancs && bordsBlancs >= 1) ? "blanc" : "photo";
 }
 
+type Methode = "fin" | "simple";
+
+/** Détourage par segmentation, si l'outil est installé ; `null` sinon. */
+async function detourageFin(aPlat: Buffer): Promise<Buffer | null> {
+  try {
+    const module = "@imgly/background-removal-node";
+    const { removeBackground } = (await import(module)) as {
+      removeBackground: (image: Blob, options: object) => Promise<Blob>;
+    };
+    const decoupe = await removeBackground(new Blob([new Uint8Array(aPlat)], { type: "image/png" }), {
+      model: "medium",
+      output: { format: "image/png" },
+    });
+    return await sansFrange(Buffer.from(await decoupe.arrayBuffer()));
+  } catch {
+    return null;
+  }
+}
+
 /**
- * Packshot sur fond blanc : marges retirées. Photo d'ambiance : gardée entière.
- * Dans les deux cas : 800 px au plus, WebP.
+ * La segmentation laisse parfois un voile clair au bord du flacon (reste du fond blanc ou de
+ * l'ombre) : un pixel à demi transparent, clair et sans couleur, est estompé.
  */
-async function preparer(octets: Buffer): Promise<{ image: Buffer; largeur: number; hauteur: number; fond: Fond }> {
+async function sansFrange(decoupe: Buffer): Promise<Buffer> {
+  const { data, info } = await sharp(decoupe).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  for (let i = 0; i < data.length; i += 4) {
+    const a = data[i + 3]!;
+    if (a === 0 || a >= 250) continue;
+    const min = Math.min(data[i]!, data[i + 1]!, data[i + 2]!);
+    const max = Math.max(data[i]!, data[i + 1]!, data[i + 2]!);
+    if (min >= 190 && max - min <= 26) data[i + 3] = Math.round(a * 0.15);
+  }
+  return sharp(data, { raw: { width: info.width, height: info.height, channels: 4 } }).png().toBuffer();
+}
+
+/** Détourage maison : marges blanches retirées, puis fond rendu transparent depuis les bords. */
+async function detourageSimple(aPlat: Buffer): Promise<Buffer> {
+  let rogne = aPlat;
+  try {
+    rogne = await sharp(aPlat).trim({ background: "#ffffff", threshold: 14 }).png().toBuffer();
+  } catch {
+    // Image unie ou impossible à rogner : on la garde entière.
+  }
+  const { data, info } = await sharp(rogne).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  const rgba = detourer({ donnees: data, largeur: info.width, hauteur: info.height });
+  return sharp(Buffer.from(rgba), { raw: { width: info.width, height: info.height, channels: 4 } }).png().toBuffer();
+}
+
+/**
+ * Packshot sur fond blanc : détouré (fond transparent), marges retirées.
+ * Photo d'ambiance : gardée entière. Dans les deux cas : 800 px au plus, WebP.
+ */
+async function preparer(
+  octets: Buffer,
+  methode: Methode = "fin",
+): Promise<{ image: Buffer; largeur: number; hauteur: number; fond: Fond; detourage: Methode | null }> {
   const aPlat = await sharp(octets).rotate().flatten({ background: "#ffffff" }).png().toBuffer();
   const fond = await fondDe(aPlat);
-  let cadre = aPlat;
+  let image: Buffer;
+  let detourage: Methode | null = null;
   if (fond === "blanc") {
+    const fin = methode === "fin" ? await detourageFin(aPlat) : null;
+    detourage = fin ? "fin" : "simple";
+    let decoupe = fin ?? (await detourageSimple(aPlat));
     try {
-      cadre = await sharp(aPlat).trim({ background: "#ffffff", threshold: 14 }).png().toBuffer();
+      decoupe = await sharp(decoupe).trim({ threshold: 8 }).png().toBuffer();
     } catch {
-      // Image unie ou impossible à détourer : on la garde entière.
+      // Rien à rogner.
     }
+    image = await sharp(decoupe)
+      .resize({ height: HAUTEUR_MAX, width: HAUTEUR_MAX, fit: "inside", withoutEnlargement: true })
+      .webp({ quality: 88, alphaQuality: 92 })
+      .toBuffer();
+  } else {
+    image = await sharp(aPlat)
+      .resize({ height: HAUTEUR_MAX, width: HAUTEUR_MAX, fit: "inside", withoutEnlargement: true })
+      .webp({ quality: 86 })
+      .toBuffer();
   }
-  const image = await sharp(cadre)
-    .resize({ height: HAUTEUR_MAX, width: HAUTEUR_MAX, fit: "inside", withoutEnlargement: true })
-    .webp({ quality: 86 })
-    .toBuffer();
   const meta = await sharp(image).metadata();
-  return { image, largeur: meta.width ?? 0, hauteur: meta.height ?? 0, fond };
+  return { image, largeur: meta.width ?? 0, hauteur: meta.height ?? 0, fond, detourage };
+}
+
+async function lireMethodes(): Promise<Record<string, Methode>> {
+  try {
+    return JSON.parse(await readFile(METHODES, "utf8")) as Record<string, Methode>;
+  } catch {
+    return {};
+  }
+}
+
+const enClair = (fond: Fond, detourage: Methode | null): string =>
+  fond === "photo" ? "photo d'ambiance" : detourage === "fin" ? "détouré" : "détouré (méthode simple)";
+
+/** Les originaux sont gardés hors dépôt, pour pouvoir refaire le traitement sans retourner sur les sites. */
+async function garderOriginal(id: string, octets: Buffer): Promise<void> {
+  await mkdir(ORIGINAUX, { recursive: true });
+  await writeFile(resolve(ORIGINAUX, id), octets);
 }
 
 /** Le registre des visuels en place : nature du fond (pour l'affichage) et provenance. */
@@ -126,7 +212,7 @@ async function ecrireRegistre(registre: Registre, idsValides: Set<string>): Prom
 
 const aujourdHui = (): string => new Date().toISOString().slice(0, 10);
 
-async function recuperer(parfum: Parfum): Promise<Resultat> {
+async function recuperer(parfum: Parfum, methode: Methode): Promise<Resultat> {
   const page = parfum.image.page_reference;
   if (!page) return { parfum, etat: "echec", detail: "pas de page de référence" };
 
@@ -148,12 +234,12 @@ async function recuperer(parfum: Parfum): Promise<Resultat> {
       const brut = Buffer.from(await reponse.arrayBuffer());
       const meta = await sharp(brut).metadata();
       if ((meta.width ?? 0) < COTE_MIN || (meta.height ?? 0) < COTE_MIN) throw new Error(`trop petite (${meta.width} × ${meta.height})`);
-      const { image, largeur, hauteur, fond } = await preparer(brut);
+      await garderOriginal(parfum.id, brut);
+      const { image, largeur, hauteur, fond, detourage } = await preparer(brut, methode);
       const sortie = resolve(PUBLIC, parfum.image.fichier);
       await mkdir(dirname(sortie), { recursive: true });
       await writeFile(sortie, image);
-      const nature = fond === "blanc" ? "fond blanc" : "photo d'ambiance";
-      return { parfum, etat: "recupere", detail: `${largeur} × ${hauteur} px, ${Math.round(image.length / 1024)} ko, ${nature}`, source: url, fond };
+      return { parfum, etat: "recupere", detail: `${largeur} × ${hauteur} px, ${Math.round(image.length / 1024)} ko, ${enClair(fond, detourage)}`, source: url, fond };
     } catch (e) {
       dernier = (e as Error).message;
     }
@@ -174,7 +260,7 @@ async function ecrireRapport(resultats: Resultat[], huiles: Parfum[], total: num
   const texte = [
     "# Images manquantes",
     "",
-    `Rapport écrit par \`npm run images\`. ${presents.length} visuel(s) en place sur ${total} parfums ; les autres gardent le visuel de remplacement (silhouette dans la couleur de la famille).`,
+    `Rapport écrit par \`npm run images\`. ${presents.length} visuel(s) en place sur ${total} parfums ; les autres gardent le visuel de remplacement (flacon dessiné dans la couleur de la famille), ou la photo prise dans l'app avec « Changer la photo ».`,
     "",
     `## Page inaccessible ou visuel introuvable (${manquants.length})`,
     "",
@@ -211,6 +297,8 @@ async function principal(): Promise<void> {
     process.exit(1);
   }
 
+  const methodes = await lireMethodes();
+
   // Une image enregistrée à la main (site qui refuse le script) passe par le même traitement.
   if (args[0] === "--depuis") {
     const parfum = catalogue.parfums.find((p) => p.id === args[1]);
@@ -218,14 +306,31 @@ async function principal(): Promise<void> {
       console.error("Usage : npm run images -- --depuis <id du parfum> <fichier image> [adresse d'origine]");
       process.exit(1);
     }
-    const { image, largeur, hauteur, fond } = await preparer(await readFile(resolve(args[2])));
+    const original = await readFile(resolve(args[2]));
+    await garderOriginal(parfum.id, original);
+    const { image, largeur, hauteur, fond, detourage } = await preparer(original, methodes[parfum.id]);
     const sortie = resolve(PUBLIC, parfum.image.fichier);
     await mkdir(dirname(sortie), { recursive: true });
     await writeFile(sortie, image);
     const registre = await lireRegistre();
     registre[parfum.id] = { fond, source: args[3] ?? "image enregistrée à la main", le: aujourdHui() };
     await ecrireRegistre(registre, new Set(catalogue.parfums.map((p) => p.id)));
-    console.log(`✓ ${parfum.id} : ${largeur} × ${hauteur} px, ${Math.round(image.length / 1024)} ko`);
+    console.log(`✓ ${parfum.id} : ${largeur} × ${hauteur} px, ${Math.round(image.length / 1024)} ko, ${enClair(fond, detourage)}`);
+    return;
+  }
+
+  // Refaire le traitement (détourage, taille) depuis les originaux déjà téléchargés, sans réseau.
+  if (args[0] === "--retraiter") {
+    const registre = await lireRegistre();
+    for (const parfum of catalogue.parfums) {
+      const original = resolve(ORIGINAUX, parfum.id);
+      if (!registre[parfum.id] || !existsSync(original)) continue;
+      const { image, largeur, hauteur, fond, detourage } = await preparer(await readFile(original), methodes[parfum.id]);
+      await writeFile(resolve(PUBLIC, parfum.image.fichier), image);
+      registre[parfum.id] = { ...registre[parfum.id]!, fond };
+      console.log(`✓ ${parfum.id.padEnd(36)} ${largeur} × ${hauteur} px, ${Math.round(image.length / 1024)} ko, ${enClair(fond, detourage)}`);
+    }
+    await ecrireRegistre(registre, new Set(catalogue.parfums.map((p) => p.id)));
     return;
   }
 
@@ -255,7 +360,7 @@ async function principal(): Promise<void> {
     } else if (demandes.size && !demande) {
       continue;
     } else {
-      r = await recuperer(parfum);
+      r = await recuperer(parfum, methodes[parfum.id] ?? "fin");
     }
     if (r.etat === "recupere" && r.fond && r.source) registre[parfum.id] = { fond: r.fond, source: r.source, le: aujourdHui() };
     resultats.push(r);

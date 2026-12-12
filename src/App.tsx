@@ -21,7 +21,7 @@ function Ecran({ chemin }: { chemin: string }) {
   return <Aujourdhui />;
 }
 
-const COULEUR_BARRE = { sombre: "#120e0b", clair: "#f4ecdf" } as const;
+const COULEUR_BARRE = { sombre: "#0b0a09", clair: "#f6f1e9" } as const;
 
 export function App() {
   const chemin = useChemin();
@@ -40,23 +40,23 @@ export function App() {
 
   return (
     <>
-      <main key={chemin} className="mx-auto min-h-dvh max-w-xl pb-[calc(env(safe-area-inset-bottom)+5.5rem)]">
+      <main key={chemin} className="apparait relative isolate mx-auto min-h-dvh max-w-xl pb-[calc(env(safe-area-inset-bottom)+7rem)]">
         <Ecran chemin={chemin} />
       </main>
 
       {nouvelleVersion && (
         <div
           role="status"
-          className="monte fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+4.6rem)] z-40 mx-auto flex max-w-md items-center gap-3 rounded-2xl border border-trait bg-surface-2 p-3 pl-4 shadow-carte"
+          className="barre-flottante monte fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+5.4rem)] z-40 mx-auto flex max-w-[26rem] items-center gap-2 rounded-[26px] p-2 pl-5"
         >
-          <p className="flex-1 text-[14px] font-medium">Nouvelle version disponible</p>
-          <button type="button" onClick={() => setNouvelleVersion(false)} className="min-h-11 px-2 text-[13.5px] text-sourdine">
+          <p className="min-w-0 flex-1 text-[13.5px] leading-tight font-semibold">Nouvelle version disponible</p>
+          <button type="button" onClick={() => setNouvelleVersion(false)} className="presse min-h-11 shrink-0 px-2 text-[13px] font-semibold text-sourdine">
             Plus tard
           </button>
           <button
             type="button"
             onClick={() => void updateServiceWorker(true)}
-            className="min-h-11 rounded-full bg-accent px-4 text-[13.5px] font-semibold text-sur-accent"
+            className="presse min-h-11 shrink-0 rounded-full bg-encre px-4 text-[13px] font-bold text-sur-encre"
           >
             Mettre à jour
           </button>

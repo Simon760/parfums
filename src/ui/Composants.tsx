@@ -1,31 +1,32 @@
-import type { CSSProperties, ReactNode } from "react";
+import type { ButtonHTMLAttributes, CSSProperties, ReactNode } from "react";
 import { groupeDe } from "../domaine/familles";
 
 export function PastilleFamille({ idParfum, className = "" }: { idParfum: string; className?: string }) {
   const g = groupeDe(idParfum);
   return (
     <span className={`inline-flex items-center gap-1.5 ${className}`}>
-      <span className="size-2 shrink-0 rounded-full" style={{ background: g.couleur }} />
+      <span className="size-[7px] shrink-0 rounded-full" style={{ background: g.couleur, boxShadow: `0 0 10px ${g.couleur}` }} />
       {g.libelle}
     </span>
   );
 }
 
-type Ton = "neutre" | "accent" | "plein" | "bon" | "mauvais" | "pointille";
+type Ton = "neutre" | "accent" | "plein" | "bon" | "mauvais" | "pointille" | "verre";
 
 const TONS: Record<Ton, string> = {
-  neutre: "border border-trait text-texte-2",
-  accent: "bg-accent/15 text-accent-fort",
+  neutre: "bg-surface-2 text-texte-2",
+  accent: "bg-accent/16 text-accent-fort",
   plein: "bg-accent text-sur-accent",
-  bon: "bg-bon/15 text-bon",
-  mauvais: "bg-mauvais/15 text-mauvais",
-  pointille: "border border-dashed border-sourdine/70 text-texte-2",
+  bon: "bg-bon/14 text-bon",
+  mauvais: "bg-mauvais/14 text-mauvais",
+  pointille: "border border-dashed border-trait-fort text-texte-2",
+  verre: "pastille-verre text-texte",
 };
 
 export function Badge({ ton = "neutre", children, className = "" }: { ton?: Ton; children: ReactNode; className?: string }) {
   return (
     <span
-      className={`inline-flex h-6 items-center gap-1 rounded-full px-2.5 text-[11px] font-semibold tracking-wide whitespace-nowrap ${TONS[ton]} ${className}`}
+      className={`inline-flex h-[26px] items-center gap-1 rounded-full px-2.5 text-[11px] font-bold tracking-[0.02em] whitespace-nowrap ${TONS[ton]} ${className}`}
     >
       {children}
     </span>
@@ -48,8 +49,8 @@ export function Puce({
       type="button"
       aria-pressed={actif}
       onClick={onClick}
-      className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border px-4 text-[14px] font-medium transition-colors ${
-        actif ? "border-accent bg-accent text-sur-accent" : "border-trait bg-surface text-texte-2 active:bg-surface-2"
+      className={`presse inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full px-4 text-[14px] font-semibold transition-colors duration-200 ${
+        actif ? "bg-encre text-sur-encre" : "bg-surface text-texte-2"
       } ${className}`}
     >
       {children}
@@ -57,6 +58,7 @@ export function Puce({
   );
 }
 
+/** Sélecteur à segments : la pastille glisse sous le choix courant. */
 export function Segmente<T extends string>({
   valeur,
   options,
@@ -68,8 +70,19 @@ export function Segmente<T extends string>({
   onChange: (v: T) => void;
   libelle: string;
 }) {
+  const rang = Math.max(0, options.findIndex((o) => o.valeur === valeur));
   return (
-    <div role="radiogroup" aria-label={libelle} className="flex rounded-full border border-trait bg-surface p-1">
+    <div
+      role="radiogroup"
+      aria-label={libelle}
+      className="relative grid rounded-full bg-surface p-1"
+      style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}
+    >
+      <span
+        aria-hidden
+        className="absolute top-1 bottom-1 left-1 rounded-full bg-surface-2 shadow-[inset_0_0_0_1px_var(--trait),0_4px_12px_-4px_rgb(0_0_0/0.4)] transition-transform duration-300 ease-souple"
+        style={{ width: `calc((100% - 0.5rem) / ${options.length})`, transform: `translateX(${rang * 100}%)` }}
+      />
       {options.map((o) => {
         const actif = o.valeur === valeur;
         return (
@@ -79,8 +92,8 @@ export function Segmente<T extends string>({
             role="radio"
             aria-checked={actif}
             onClick={() => onChange(o.valeur)}
-            className={`inline-flex min-h-9 flex-1 items-center justify-center gap-1.5 rounded-full px-3 text-[14px] font-medium transition-colors ${
-              actif ? "bg-surface-2 text-texte shadow-[inset_0_0_0_1px_var(--trait)]" : "text-sourdine"
+            className={`relative inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full px-2 text-[13.5px] font-semibold transition-colors duration-200 ${
+              actif ? "text-texte" : "text-sourdine"
             }`}
           >
             {o.libelle}
@@ -92,70 +105,92 @@ export function Segmente<T extends string>({
 }
 
 /** Anneau d'adéquation : le score ramené à un pourcentage. */
-export function Anneau({ valeur, taille = 54 }: { valeur: number; taille?: number }) {
-  const r = 21;
+export function Anneau({ valeur, taille = 52, className = "" }: { valeur: number; taille?: number; className?: string }) {
+  const r = 22;
   const tour = 2 * Math.PI * r;
   return (
-    <div className="relative shrink-0" style={{ width: taille, height: taille }} aria-label={`Adéquation ${valeur} %`}>
+    <div className={`relative shrink-0 ${className}`} style={{ width: taille, height: taille }} role="img" aria-label={`Adéquation ${valeur} %`}>
       <svg viewBox="0 0 50 50" className="size-full -rotate-90">
-        <circle cx="25" cy="25" r={r} fill="none" stroke="var(--trait)" strokeWidth="3.2" />
+        <circle cx="25" cy="25" r={r} fill="none" stroke="var(--trait)" strokeWidth="2.4" />
         <circle
           cx="25"
           cy="25"
           r={r}
           fill="none"
-          stroke="var(--accent)"
-          strokeWidth="3.2"
+          stroke="var(--accent-fort)"
+          strokeWidth="2.4"
           strokeLinecap="round"
           strokeDasharray={`${(valeur / 100) * tour} ${tour}`}
         />
       </svg>
-      <span className="absolute inset-0 flex items-center justify-center text-[14px] font-semibold tabular-nums">
+      <span className={`absolute inset-0 flex items-center justify-center font-bold tabular-nums ${valeur >= 100 ? "text-[12px]" : "text-[14px]"}`}>
         {valeur}
-        <span className="ml-px text-[9px] font-medium text-sourdine">%</span>
+        <span className="ml-px text-[8.5px] font-semibold text-texte-2">%</span>
       </span>
     </div>
   );
 }
 
-/** Les trois natures d'information de la fiche, traitées différemment à l'œil. */
+/**
+ * Les trois natures d'information de la fiche, traitées différemment à l'œil :
+ * un fait sourcé repose sur du verre plein, une recommandation est cernée d'un pointillé,
+ * un retour sur ma peau baigne dans l'ambre.
+ */
 export type Nature = "source" | "reco" | "peau";
 
-const NATURES: Record<Nature, { etiquette: string; ton: Ton; carte: string }> = {
-  source: { etiquette: "Fait sourcé", ton: "neutre", carte: "border border-trait bg-surface" },
-  reco: { etiquette: "Recommandation", ton: "pointille", carte: "border border-dashed border-sourdine/60" },
-  peau: { etiquette: "Ma peau", ton: "plein", carte: "border-l-2 border-accent bg-accent/10" },
+const NATURES: Record<Nature, { etiquette: string; marque: string; panneau: string }> = {
+  source: {
+    etiquette: "Fait sourcé",
+    marque: "text-sourdine before:bg-sourdine",
+    panneau: "bg-surface",
+  },
+  reco: {
+    etiquette: "Recommandation",
+    marque: "text-texte-2 before:border before:border-dashed before:border-texte-2",
+    panneau: "border border-dashed border-trait-fort",
+  },
+  peau: {
+    etiquette: "Ma peau",
+    marque: "text-accent-fort before:bg-accent",
+    panneau: "bg-linear-to-br from-accent/20 to-accent/5 shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--accent)_30%,transparent)]",
+  },
 };
 
 export function EtiquetteNature({ nature }: { nature: Nature }) {
   const n = NATURES[nature];
-  return <Badge ton={n.ton}>{n.etiquette}</Badge>;
+  return (
+    <span
+      className={`inline-flex shrink-0 items-center gap-1.5 text-[10.5px] font-bold tracking-[0.14em] uppercase before:size-[7px] before:rounded-full before:content-[''] ${n.marque}`}
+    >
+      {n.etiquette}
+    </span>
+  );
 }
 
 export function Section({
   titre,
   nature,
   children,
-  sansCarte = false,
+  sansPanneau = false,
 }: {
   titre: string;
   nature?: Nature;
   children: ReactNode;
-  sansCarte?: boolean;
+  sansPanneau?: boolean;
 }) {
   return (
-    <section className="mt-9">
-      <header className="mb-3 flex items-center justify-between gap-3">
-        <h2 className="nom text-[25px]">{titre}</h2>
+    <section className="mt-11">
+      <header className="mb-3.5 flex items-baseline justify-between gap-3">
+        <h2 className="nom text-[31px]">{titre}</h2>
         {nature && <EtiquetteNature nature={nature} />}
       </header>
-      {sansCarte ? children : <div className={`rounded-2xl p-4 ${nature ? NATURES[nature].carte : "border border-trait bg-surface"}`}>{children}</div>}
+      {sansPanneau ? children : <div className={`rounded-[26px] p-[18px] ${nature ? NATURES[nature].panneau : "bg-surface"}`}>{children}</div>}
     </section>
   );
 }
 
 export function Source({ children }: { children: ReactNode }) {
-  return <p className="mt-3 text-[12px] leading-snug text-sourdine">{children}</p>;
+  return <p className="mt-3.5 text-[11.5px] leading-snug text-sourdine">{children}</p>;
 }
 
 export function NonRenseigne({ children = "non renseigné" }: { children?: ReactNode }) {
@@ -165,7 +200,7 @@ export function NonRenseigne({ children = "non renseigné" }: { children?: React
 /** Barre remplie de gauche à droite, de 0 à 1. */
 export function Barre({ part, couleur = "var(--accent)", className = "" }: { part: number; couleur?: string; className?: string }) {
   return (
-    <div className={`h-1.5 overflow-hidden rounded-full bg-trait ${className}`}>
+    <div className={`h-[5px] overflow-hidden rounded-full bg-surface-2 ${className}`}>
       <div
         className="remplit h-full rounded-full"
         style={{ width: `${Math.max(0, Math.min(1, part)) * 100}%`, background: couleur } as CSSProperties}
@@ -174,11 +209,54 @@ export function Barre({ part, couleur = "var(--accent)", className = "" }: { par
   );
 }
 
-export function Titre({ children, sous }: { children: ReactNode; sous?: ReactNode }) {
+/** Grand titre d'écran. */
+export function Titre({ children, sur, sous }: { children: ReactNode; sur?: ReactNode; sous?: ReactNode }) {
   return (
-    <header className="px-5 pt-[calc(env(safe-area-inset-top)+1.25rem)]">
-      <h1 className="nom text-[38px]">{children}</h1>
-      {sous && <p className="mt-1 text-[13px] text-sourdine">{sous}</p>}
+    <header className="px-5 pt-[calc(env(safe-area-inset-top)+1.5rem)]">
+      {sur && <p className="surtitre">{sur}</p>}
+      <h1 className="nom mt-1.5 text-[48px]">{children}</h1>
+      {sous && <p className="mt-2 text-[13.5px] text-sourdine">{sous}</p>}
     </header>
+  );
+}
+
+/** Bouton rond de verre (retour, réglages, photo…). */
+export function BoutonRond({
+  libelle,
+  surImage = false,
+  className = "",
+  children,
+  ...reste
+}: { libelle: string; surImage?: boolean } & ButtonHTMLAttributes<HTMLButtonElement>) {
+  return (
+    <button
+      type="button"
+      aria-label={libelle}
+      className={`presse inline-flex size-11 shrink-0 items-center justify-center rounded-full ${surImage ? "pastille-verre text-texte" : "bg-surface text-texte-2"} ${className}`}
+      {...reste}
+    >
+      {children}
+    </button>
+  );
+}
+
+/** Titre de rubrique dans un écran, avec une mention à droite. */
+export function Rubrique({ children, mention }: { children: ReactNode; mention?: ReactNode }) {
+  return (
+    <div className="flex items-baseline justify-between gap-3 px-5">
+      <h2 className="nom text-[29px]">{children}</h2>
+      {mention && <span className="text-[12.5px] font-medium text-sourdine tabular-nums">{mention}</span>}
+    </div>
+  );
+}
+
+/** État vide : une phrase en serif, une explication, une action. */
+export function Vide({ titre, children, action }: { titre: string; children: ReactNode; action?: ReactNode }) {
+  return (
+    <div className="mx-5 mt-10 rounded-[30px] bg-surface px-7 py-10 text-center">
+      <p className="nom text-[30px]">{titre}</p>
+      <p className="mx-auto mt-3 max-w-[28ch] text-[14px] leading-relaxed text-texte-2">{children}</p>
+      {action && <div className="mt-6">{action}</div>}
+    </div>
   );
 }

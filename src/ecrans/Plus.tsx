@@ -1,7 +1,10 @@
+import type { ReactNode } from "react";
 import { catalogue } from "../domaine/catalogue";
+import { photosPerso } from "../etat/photos";
 import { theme } from "../etat/reglages";
 import { useStock } from "../etat/stock";
-import { Section, Segmente, Titre } from "../ui/Composants";
+import { aUnePhoto } from "../ui/Flacon";
+import { Segmente, Titre } from "../ui/Composants";
 import { IcLune, IcSoleil } from "../ui/Icones";
 import { dateEnClair } from "../ui/outils";
 
@@ -16,82 +19,100 @@ const A_VENIR = [
 
 export function Plus() {
   const t = useStock(theme);
+  const mesPhotos = useStock(photosPerso);
   const meta = catalogue.meta;
+  const avecPhoto = catalogue.parfums.filter((p) => mesPhotos[p.id] || aUnePhoto(p)).length;
   return (
     <>
-      <Titre>Plus</Titre>
+      <Titre sur="Réglages et base">Plus</Titre>
       <div className="px-5">
-        <Section titre="Apparence">
-          <Segmente
-            libelle="Thème"
-            valeur={t}
-            onChange={(v) => theme.ecrire(v)}
-            options={[
-              {
-                valeur: "sombre",
-                libelle: (
-                  <>
-                    <IcLune taille={16} /> Sombre
-                  </>
-                ),
-              },
-              {
-                valeur: "clair",
-                libelle: (
-                  <>
-                    <IcSoleil taille={16} /> Clair
-                  </>
-                ),
-              },
-            ]}
-          />
-        </Section>
+        <Bloc titre="Apparence">
+          <div className="p-2">
+            <Segmente
+              libelle="Thème"
+              valeur={t}
+              onChange={(v) => theme.ecrire(v)}
+              options={[
+                {
+                  valeur: "sombre",
+                  libelle: (
+                    <>
+                      <IcLune taille={16} /> Sombre
+                    </>
+                  ),
+                },
+                {
+                  valeur: "clair",
+                  libelle: (
+                    <>
+                      <IcSoleil taille={16} /> Clair
+                    </>
+                  ),
+                },
+              ]}
+            />
+          </div>
+        </Bloc>
 
-        <Section titre="La base">
-          <dl className="grid grid-cols-1 gap-2 text-[14px]">
-            <div className="flex justify-between gap-3">
-              <dt className="text-sourdine">Version</dt>
-              <dd className="font-medium">{meta.version}</dd>
-            </div>
-            <div className="flex justify-between gap-3">
-              <dt className="text-sourdine">Mise à jour</dt>
-              <dd className="font-medium">{dateEnClair(meta.date)}</dd>
-            </div>
-            <div className="flex justify-between gap-3">
-              <dt className="text-sourdine">Parfums</dt>
-              <dd className="font-medium">{meta.nombre_de_parfums}</dd>
-            </div>
-            <div className="flex justify-between gap-3">
-              <dt className="text-sourdine">Layerings</dt>
-              <dd className="font-medium">{catalogue.layerings.combos.length}</dd>
-            </div>
+        <Bloc titre="La base">
+          <dl>
+            <Rang terme="Version">{meta.version}</Rang>
+            <Rang terme="Mise à jour">{dateEnClair(meta.date)}</Rang>
+            <Rang terme="Parfums">{meta.nombre_de_parfums}</Rang>
+            <Rang terme="Layerings">{catalogue.layerings.combos.length}</Rang>
+            <Rang terme="Flacons avec photo">
+              {avecPhoto} sur {catalogue.parfums.length}
+            </Rang>
           </dl>
-          <h3 className="surtitre mt-5">Méthode</h3>
-          <ul className="mt-2 grid grid-cols-1 gap-2 text-[13.5px] leading-snug text-texte-2">
+        </Bloc>
+        <p className="mt-3 px-1 text-[12.5px] leading-snug text-sourdine">
+          Un flacon sans photo s'affiche dessiné. Pour mettre la tienne : ouvre sa fiche, puis touche l'appareil photo en haut à
+          droite.
+        </p>
+
+        <Bloc titre="Méthode">
+          <ul className="grid grid-cols-1 gap-3 p-[18px] text-[13.5px] leading-snug text-texte-2">
             {meta.methode.map((m) => (
-              <li key={m} className="flex gap-2">
+              <li key={m} className="flex gap-2.5">
                 <span className="mt-[7px] size-1.5 shrink-0 rounded-full bg-accent" />
                 {m}
               </li>
             ))}
           </ul>
-        </Section>
+        </Bloc>
 
-        <Section titre="À venir">
-          <ul className="grid grid-cols-1 gap-2.5 text-[14px] text-texte-2">
+        <Bloc titre="À venir">
+          <ul>
             {A_VENIR.map((x) => (
-              <li key={x} className="flex gap-2">
-                <span className="mt-[7px] size-1.5 shrink-0 rounded-full bg-trait" />
+              <li key={x} className="mx-[18px] border-b border-trait py-3.5 text-[14.5px] text-texte-2 last:border-0">
                 {x}
               </li>
             ))}
           </ul>
-        </Section>
+        </Bloc>
 
-        <p className="mt-8 text-center text-[12px] leading-snug text-sourdine">
+        <p className="mt-9 text-center text-[12px] leading-snug text-sourdine">
           Usage strictement personnel. Les visuels des flacons appartiennent à leurs marques.
         </p>
       </div>
     </>
+  );
+}
+
+function Bloc({ titre, children }: { titre: string; children: ReactNode }) {
+  return (
+    <section className="mt-9">
+      <h2 className="surtitre px-1">{titre}</h2>
+      <div className="mt-3 overflow-hidden rounded-[26px] bg-surface">{children}</div>
+    </section>
+  );
+}
+
+function Rang({ terme, children }: { terme: string; children: ReactNode }) {
+  return (
+    <div className="mx-[18px] flex items-baseline justify-between gap-4 border-b border-trait py-3.5 last:border-0">
+      <dt className="text-[14.5px] text-texte-2">{terme}</dt>
+      <dd className="text-right text-[14.5px] font-bold tabular-nums">{children}</dd>
+    </div>
   );
 }
