@@ -2,15 +2,22 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, 
 import { catalogue } from "../domaine/catalogue";
 import { groupeDe } from "../domaine/familles";
 import { MOMENTS, OCCASIONS } from "../domaine/listes";
-import { recommander, type Contexte, type Facteur, type Proposition } from "../domaine/reco";
-import type { Moment } from "../domaine/schema";
+import { detailEnClair } from "../domaine/explication";
+import { recommander, type Contexte, type DonneesPerso, type Facteur, type Proposition } from "../domaine/reco";
+import { conditionsEnClair, LIBELLE_VENT } from "../domaine/regles";
+import type { Moment, NiveauVent } from "../domaine/schema";
 import { LIBELLE_DOSAGE, LIBELLE_MOMENT, LIBELLE_OCCASION, nombre } from "../domaine/texte";
-import { ajouterAuJournal, historiqueDepuis, journal, retirerDuJournal } from "../etat/journal";
+import { ajouterAuJournal, journal, retirerDuJournal } from "../etat/journal";
+import { donneesPourMoteur, usePerso } from "../etat/perso";
 import {
   choix,
   dateLocale,
+  DUREE_SAISIE,
   momentDeLHeure,
+  niveauVentDe,
   releves,
+  ventChoisiDe,
+  ventDetecteDe,
   villeCourante,
   villes,
   type Releve,
@@ -41,7 +48,6 @@ import {
 import { dosageEnClair, jourLong, quand, useEnLigne } from "../ui/outils";
 
 const UNE_DEMI_HEURE = 30 * 60_000;
-const TROIS_HEURES = 3 * 3_600_000;
 /** Écart entre deux cartes de la bande des trois parfums (gap-3). */
 const ECART = 12;
 
@@ -54,7 +60,8 @@ export function Aujourdhui() {
   const mesChoix = useStock(choix);
   const entrees = useStock(journal);
   const enLigne = useEnLigne();
-  const [feuille, setFeuille] = useState<"ville" | "conditions" | null>(null);
+  const perso = usePerso();
+  const [feuille, setFeuille] = useState<"ville" | "conditions" | "pourquoi" | null>(null);
   const [etatMeteo, setEtatMeteo] = useState<EtatMeteo>("repos");
   const [rang, setRang] = useState(0);
   const bande = useRef<HTMLDivElement>(null);
@@ -67,7 +74,8 @@ export function Aujourdhui() {
     setEtatMeteo("charge");
     try {
       const r = await meteoActuelle(ville);
-      releves.ecrire((avant) => ({ ...avant, [ville.id]: r }));
+      // Le niveau de vent que j'ai choisi à la main survit au relevé : il prime tant qu'il est récent.
+      releves.ecrire((avant) => ({ ...avant, [ville.id]: { ...r, ventChoisi: avant[ville.id]?.ventChoisi ?? null } }));
       setEtatMeteo("repos");
     } catch {
       setEtatMeteo("erreur");
@@ -79,15 +87,24 @@ export function Aujourdhui() {
   useEffect(() => {
     const r = releves.lire()[ville.id];
     const age = r ? Date.now() - Date.parse(r.le) : Infinity;
-    const perime = !r || age > (r.source === "auto" ? UNE_DEMI_HEURE : TROIS_HEURES);
+    const perime = !r || age > (r.source === "auto" ? UNE_DEMI_HEURE : DUREE_SAISIE);
     if (perime && navigator.onLine) void actualiser();
     else setEtatMeteo("repos");
   }, [ville.id, actualiser]);
 
-  const saisir = (partiel: Partial<Pick<Releve, "temperature" | "humidite" | "vent">>) => {
+  const saisir = (partiel: Partial<Pick<Releve, "temperature" | "humidite">>) => {
     releves.ecrire((avant) => {
-      const base: Releve = avant[ville.id] ?? { temperature: 20, humidite: null, vent: null, source: "manuel", le: "" };
+      const base: Releve = avant[ville.id] ?? { temperature: 20, humidite: null, vent: null, rafales: null, source: "manuel", le: "" };
       return { ...avant, [ville.id]: { ...base, ...partiel, source: "manuel", le: new Date().toISOString() } };
+    });
+    setEtatMeteo("repos");
+  };
+  /** Mon ressenti du vent prime sur la météo ; `null` revient au niveau détecté. */
+  const choisirVent = (niveau: NiveauVent | null) => {
+    releves.ecrire((avant) => {
+      const le = new Date().toISOString();
+      const base: Releve = avant[ville.id] ?? { temperature: 20, humidite: null, vent: null, rafales: null, source: "manuel", le };
+      return { ...avant, [ville.id]: { ...base, ventChoisi: niveau ? { niveau, le } : null } };
     });
     setEtatMeteo("repos");
   };
@@ -98,27 +115,24 @@ export function Aujourdhui() {
         ? {
             temperature: releve.temperature,
             humidite: releve.humidite,
-            vent: releve.vent,
+            vent: niveauVentDe(releve),
             moment,
             occasion: mesChoix.occasion,
             dedans: mesChoix.dedans,
-            ville: ville.nom,
           }
         : null,
-    [releve, moment, mesChoix.occasion, mesChoix.dedans, ville.nom],
+    [releve, moment, mesChoix.occasion, mesChoix.dedans],
   );
-  const resultat = useMemo(
-    () => (contexte ? recommander(catalogue, contexte, historiqueDepuis(entrees)) : null),
-    [contexte, entrees],
-  );
+  const donnees = useMemo(() => donneesPourMoteur(perso, entrees), [perso, entrees]);
+  const resultat = useMemo(() => (contexte ? recommander(catalogue, contexte, donnees) : null), [contexte, donnees]);
 
   const porter = (p: Proposition) => {
-    if (!contexte) return;
+    if (!contexte || !releve) return;
     ajouterAuJournal({
       parfumId: p.parfum.id,
       comboId: null,
       ville: ville.nom,
-      meteo: { temperature: contexte.temperature, humidite: contexte.humidite, vent: contexte.vent },
+      meteo: { temperature: contexte.temperature, humidite: contexte.humidite, vent: releve.vent, rafales: releve.rafales ?? null, niveauVent: contexte.vent },
       moment: contexte.moment,
       occasion: contexte.occasion,
       dedans: contexte.dedans,
@@ -246,6 +260,19 @@ export function Aujourdhui() {
           ]}
         />
       </div>
+      {releve && (
+        <div className="mt-2 px-5">
+          <ChoixVent releve={releve} onChange={choisirVent} />
+          <p className="mt-2 flex flex-wrap items-center gap-x-2 text-[12.5px] leading-snug text-sourdine">
+            <LegendeVent releve={releve} />
+            {ventChoisiDe(releve) && (
+              <button type="button" onClick={() => choisirVent(null)} className="-my-2 min-h-11 font-semibold text-texte-2 underline decoration-trait-fort underline-offset-4">
+                Revenir à la météo
+              </button>
+            )}
+          </p>
+        </div>
+      )}
       <div className="defile mt-2 flex gap-2 px-5" role="group" aria-label="Occasion (facultative)">
         {OCCASIONS.map((o) => (
           <Puce
@@ -317,7 +344,19 @@ export function Aujourdhui() {
             p={choisie}
             porte={porteAujourdHui(choisie.parfum.id)?.id ?? null}
             onPorter={() => porter(choisie)}
+            onPourquoi={() => setFeuille("pourquoi")}
           />
+
+          {!perso.gouts?.valideLe && (
+            <Lien vers="/plus/gouts" className="presse mx-5 mt-6 flex items-center gap-3 rounded-[22px] border border-dashed border-trait-fort px-4 py-3.5 text-[13px] leading-snug text-texte-2">
+              <span className="min-w-0 flex-1">
+                Ta grille de goûts attend ta validation : elle compte dans chaque classement.
+              </span>
+              <span className="inline-flex shrink-0 items-center gap-1 font-bold text-texte">
+                Mes goûts <IcDroite taille={14} />
+              </span>
+            </Lien>
+          )}
 
           {resultat.autres.length > 0 && (
             <>
@@ -336,12 +375,29 @@ export function Aujourdhui() {
             </>
           )}
 
-          {resultat.aEviter.length > 0 && (
+          {(resultat.ecartes.length > 0 || resultat.aEviter.length > 0) && (
             <>
               <div className="mt-12">
                 <Rubrique>À éviter aujourd'hui</Rubrique>
               </div>
               <ul className="mt-2 px-5">
+                {/* D'abord ceux qu'une de mes règles écarte, avec la raison ; ensuite les plus mal classés. */}
+                {resultat.ecartes.map((x) => (
+                  <li key={x.parfum.id} className="border-b border-trait last:border-0">
+                    <Lien vers={`/parfum/${x.parfum.id}`} className="presse flex items-center gap-4 py-3.5">
+                      <Flacon parfum={x.parfum} vignette className="size-[60px] shrink-0 rounded-[18px] opacity-70 saturate-50" />
+                      <div className="min-w-0 flex-1">
+                        <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                          <span className="nom text-[16px]">{x.parfum.nom}</span>
+                          <Badge ton="accent">Écarté par ma règle</Badge>
+                        </p>
+                        <p className="mt-1.5 text-[12.5px] leading-snug text-accent-fort">{x.raison}</p>
+                        <p className="mt-0.5 text-[12px] leading-snug text-sourdine first-letter:uppercase">{conditionsEnClair(x.regle.si)}</p>
+                      </div>
+                      <IcDroite taille={16} className="shrink-0 text-sourdine" />
+                    </Lien>
+                  </li>
+                ))}
                 {resultat.aEviter.map((p) => (
                   <li key={p.parfum.id} className="border-b border-trait last:border-0">
                     <Lien vers={`/parfum/${p.parfum.id}`} className="presse flex items-center gap-4 py-3.5">
@@ -368,11 +424,54 @@ export function Aujourdhui() {
           etat={etatMeteo}
           enLigne={enLigne}
           saisir={saisir}
+          choisirVent={choisirVent}
           actualiser={() => void actualiser()}
           onFermer={() => setFeuille(null)}
         />
       )}
+      {feuille === "pourquoi" && choisie && contexte && (
+        <FeuillePourquoi p={choisie} contexte={contexte} donnees={donnees} onFermer={() => setFeuille(null)} />
+      )}
     </div>
+  );
+}
+
+/** Les trois boutons de vent : le niveau retenu est coché ; un appui le corrige. */
+function ChoixVent({ releve, onChange }: { releve: Releve | null; onChange: (niveau: NiveauVent) => void }) {
+  const deuxLignes = (haut: string) => (
+    <span>
+      {haut}
+      <br />
+      de vent
+    </span>
+  );
+  return (
+    <Segmente<NiveauVent>
+      libelle="Vent"
+      valeur={niveauVentDe(releve)}
+      onChange={onChange}
+      options={[
+        { valeur: "calme", libelle: deuxLignes("Pas") },
+        { valeur: "sensible", libelle: deuxLignes("Un peu") },
+        { valeur: "fort", libelle: deuxLignes("Beaucoup") },
+      ]}
+    />
+  );
+}
+
+/** D'où vient le niveau de vent affiché : de la météo (vent moyen et rafales) ou de mon choix. */
+function LegendeVent({ releve }: { releve: Releve }) {
+  const detecte = ventDetecteDe(releve);
+  const mesures = [releve.vent != null && `${releve.vent} km/h`, releve.rafales != null && `rafales ${releve.rafales} km/h`].filter(Boolean).join(", ");
+  const meteo = detecte ? `${LIBELLE_VENT[detecte].toLowerCase()}${mesures ? ` (${mesures})` : ""}` : null;
+  if (ventChoisiDe(releve)) {
+    return <span>Vent choisi à la main{meteo ? ` · la météo indique : ${meteo}` : ""}.</span>;
+  }
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      <IcVent taille={14} className="shrink-0" />
+      {meteo ? `Vent détecté : ${meteo}.` : "Pas de relevé de vent : choisis le niveau."}
+    </span>
   );
 }
 
@@ -437,19 +536,27 @@ function Raison({ f }: { f: Facteur }) {
 }
 
 /** Le détail de la proposition affichée : le geste, les raisons, le dosage, le layering. */
-function Detail({ p, porte, onPorter }: { p: Proposition; porte: string | null; onPorter: () => void }) {
+function Detail({ p, porte, onPorter, onPourquoi }: { p: Proposition; porte: string | null; onPorter: () => void; onPourquoi: () => void }) {
   const { parfum } = p;
   return (
     <div className="apparait mt-3 px-5">
       {porte ? (
-        <div className="flex min-h-14 items-center justify-between rounded-full bg-bon/14 pr-2 pl-5 text-[15px] font-bold text-bon">
-          <span className="flex items-center gap-2.5">
-            <IcCoche taille={18} strokeWidth={2.4} /> Porté aujourd'hui
-          </span>
-          <button type="button" onClick={() => retirerDuJournal(porte)} className="presse min-h-10 rounded-full px-4 text-[13px] font-semibold text-texte-2">
-            Annuler
-          </button>
-        </div>
+        <>
+          <div className="flex min-h-14 items-center justify-between rounded-full bg-bon/14 pr-2 pl-5 text-[15px] font-bold text-bon">
+            <span className="flex items-center gap-2.5">
+              <IcCoche taille={18} strokeWidth={2.4} /> Porté aujourd'hui
+            </span>
+            <button type="button" onClick={() => retirerDuJournal(porte)} className="presse min-h-10 rounded-full px-4 text-[13px] font-semibold text-texte-2">
+              Annuler
+            </button>
+          </div>
+          <p className="mt-2 text-center text-[12.5px] text-sourdine">
+            Plus tard, dis-moi comment c'était :{" "}
+            <Lien vers="/journal" className="inline-flex min-h-11 items-center font-semibold text-texte-2 underline decoration-trait-fort underline-offset-4">
+              ouvrir le Journal
+            </Lien>
+          </p>
+        </>
       ) : (
         <button
           type="button"
@@ -466,11 +573,23 @@ function Detail({ p, porte, onPorter }: { p: Proposition; porte: string | null; 
           <Raison key={f.cle + f.texte} f={f} />
         ))}
       </ul>
+      <button
+        type="button"
+        onClick={onPourquoi}
+        className="presse mt-4 flex min-h-12 w-full items-center justify-between gap-3 rounded-full bg-surface pr-4 pl-5 text-[14px] font-bold"
+      >
+        <span>Pourquoi ?</span>
+        <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-sourdine tabular-nums">
+          {nombre(p.score)} points <IcDroite taille={15} />
+        </span>
+      </button>
 
       <dl className="mt-7 grid grid-cols-2 gap-2.5">
         <Fait terme="Dosage">
           <span className="nom block text-[20px]">{dosageEnClair(p.dosage.sprays)}</span>
-          <span className="mt-1.5 block text-[12px] leading-snug text-sourdine">{LIBELLE_DOSAGE[p.dosage.contexte]}</span>
+          <span className={`mt-1.5 block text-[12px] leading-snug ${p.dosage.regle ? "text-accent-fort" : "text-sourdine"}`}>
+            {p.dosage.regle ? `Ma règle : ${p.dosage.regle.raison}` : LIBELLE_DOSAGE[p.dosage.contexte]}
+          </span>
         </Fait>
         <Fait terme="Zones">
           <span className="block text-[14px] leading-snug text-texte-2 first-letter:uppercase">{parfum.usage.zones}</span>
@@ -481,7 +600,18 @@ function Detail({ p, porte, onPorter }: { p: Proposition; porte: string | null; 
         {parfum.usage.conseil_climat}
       </p>
 
-      {p.retourPeau && <p className="citation mt-6 border-l-2 border-accent pl-4 text-accent-fort">« {p.retourPeau} »</p>}
+      {p.retoursPeau.length > 0 && (
+        <div className="mt-6 border-l-2 border-accent pl-4">
+          <p className="surtitre text-accent-fort!">Sur ma peau</p>
+          <ul className="mt-2 grid grid-cols-1 gap-2">
+            {p.retoursPeau.map((r) => (
+              <li key={r} className="citation text-accent-fort">
+                « {r} »
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {p.layering && (
         <div className="mt-6 rounded-[26px] bg-surface p-4">
@@ -510,6 +640,57 @@ function Detail({ p, porte, onPorter }: { p: Proposition; porte: string | null; 
         </div>
       )}
     </div>
+  );
+}
+
+/** « Pourquoi ? » : chaque terme du score, en clair, et leur total. */
+function FeuillePourquoi({ p, contexte, donnees, onFermer }: { p: Proposition; contexte: Contexte; donnees: DonneesPerso; onFermer: () => void }) {
+  const lignes = detailEnClair(catalogue, p, contexte, donnees);
+  const points = (n: number) => (n > 0 ? `+${nombre(n)}` : nombre(n));
+  return (
+    <Feuille titre="Pourquoi ?" onFermer={onFermer}>
+      <p className="text-[13.5px] leading-snug text-texte-2">
+        <span className="font-bold text-texte">{p.parfum.nom}</span> : le détail de ses points dans les conditions du moment.
+      </p>
+      <dl className="mt-4 grid grid-cols-1 divide-y divide-trait">
+        {lignes.map((l, i) => (
+          <div key={l.rubrique + i} className="flex items-start justify-between gap-4 py-3">
+            <dt className="min-w-0">
+              <span className={`surtitre block ${l.perso ? "text-accent-fort!" : ""}`}>{l.rubrique}</span>
+              <span className={`mt-1 block text-[14px] leading-snug ${l.perso ? "text-accent-fort" : "text-texte-2"}`}>{l.texte}</span>
+              {l.precision && <span className="mt-1 block text-[12px] leading-snug text-sourdine">{l.precision}</span>}
+            </dt>
+            <dd className={`shrink-0 pt-4 text-[16px] font-bold tabular-nums ${i === 0 || l.points === 0 ? "text-sourdine" : l.points > 0 ? "text-bon" : "text-mauvais"}`}>
+              {i === 0 ? nombre(l.points) : points(l.points)}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <div className="mt-1 flex items-baseline justify-between gap-4 border-t-2 border-trait-fort py-4">
+        <p className="nom text-[19px]">Total</p>
+        <p className="nom text-[24px] tabular-nums">{nombre(p.score)} points</p>
+      </div>
+      <p className="text-[12.5px] leading-snug text-sourdine">
+        Adéquation {p.adequation} % : ce total rapporté au meilleur score possible dans ces conditions.
+      </p>
+      {p.dosage.regle && (
+        <p className="mt-4 rounded-[22px] bg-accent/12 p-4 text-[13.5px] leading-snug text-accent-fort">
+          Dosage : {dosageEnClair(p.dosage.sprays)}, d'après ma règle. {p.dosage.regle.raison}
+        </p>
+      )}
+      {p.retoursPeau.length > 0 && (
+        <div className="mt-5">
+          <p className="surtitre">Mes retours sur ma peau</p>
+          <ul className="mt-2.5 grid grid-cols-1 gap-2">
+            {p.retoursPeau.map((r) => (
+              <li key={r} className="citation text-[14.5px] text-texte-2">
+                « {r} »
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </Feuille>
   );
 }
 
@@ -580,6 +761,7 @@ function FeuilleConditions({
   etat,
   enLigne,
   saisir,
+  choisirVent,
   actualiser,
   onFermer,
 }: {
@@ -587,7 +769,8 @@ function FeuilleConditions({
   releve: Releve | null;
   etat: EtatMeteo;
   enLigne: boolean;
-  saisir: (partiel: Partial<Pick<Releve, "temperature" | "humidite" | "vent">>) => void;
+  saisir: (partiel: Partial<Pick<Releve, "temperature" | "humidite">>) => void;
+  choisirVent: (niveau: NiveauVent | null) => void;
   actualiser: () => void;
   onFermer: () => void;
 }) {
@@ -642,22 +825,26 @@ function FeuilleConditions({
         onChange={(humidite) => saisir({ humidite })}
         effacable
       />
-      <Reglage
-        libelle="Vent"
-        icone={<IcVent taille={16} className="text-sourdine" />}
-        unite="km/h"
-        valeur={releve?.vent ?? null}
-        min={0}
-        max={90}
-        onChange={(vent) => saisir({ vent })}
-        effacable
-      />
+      <div className="mt-7">
+        <p className="flex items-center gap-2 text-[14px] font-semibold text-texte-2">
+          <IcVent taille={16} className="text-sourdine" />
+          Vent
+        </p>
+        <div className="mt-3">
+          <ChoixVent releve={releve} onChange={choisirVent} />
+        </div>
+        {releve && (
+          <p className="mt-2 text-[12.5px] leading-snug text-sourdine">
+            <LegendeVent releve={releve} />
+          </p>
+        )}
+      </div>
 
       <p className="mt-6 text-[12.5px] leading-snug text-sourdine">
-        Une saisie à la main est gardée trois heures ; ensuite la météo relevée reprend la main.
+        Une saisie à la main, vent compris, est gardée trois heures ; ensuite la météo relevée reprend la main.
       </p>
 
-      <div className="sticky bottom-0 -mx-5 mt-5 flex gap-2.5 bg-haut px-5 pt-3">
+      <div className="pied-feuille -mx-5 mt-5 flex gap-2.5 bg-haut px-5 pt-3">
         <button
           type="button"
           onClick={actualiser}

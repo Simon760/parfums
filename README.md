@@ -3,8 +3,10 @@
 Application personnelle (PWA installable sur iPhone) pour gérer une collection de parfums :
 « Que porter ? » selon la météo et le moment, layering, journal de port.
 
-Le cahier des charges est dans [`docs/brief.md`](docs/brief.md). La base est le fichier
-[`data/olfactotheque_db.json`](data/olfactotheque_db.json) : c'est la seule source des fiches.
+Le cahier des charges est dans [`docs/brief.md`](docs/brief.md), la mise à jour 1.2 dans
+[`docs/maj-1.2.md`](docs/maj-1.2.md). La base est le fichier
+[`data/olfactotheque_db.json`](data/olfactotheque_db.json) (version 1.2.0) : c'est la seule source des fiches.
+Le schéma et les procédures (ajouter un parfum, noter un retour peau…) sont dans [`CLAUDE.md`](CLAUDE.md).
 
 ## Commandes
 
@@ -12,6 +14,7 @@ Le cahier des charges est dans [`docs/brief.md`](docs/brief.md). La base est le 
 | --- | --- |
 | `npm run dev` | Lance l'app en local |
 | `npm run valider` | Vérifie la base (schéma, identifiants, échelles, cohérences) |
+| `npm run maj -- <fichier>` | Applique un fichier de mise à jour à la base (`--essai` pour voir sans écrire, `--detail` pour les valeurs avant et après) |
 | `npm test` | Tests des moteurs et de la validation |
 | `npm run build` | Valide la base, vérifie les types, construit le site dans `dist/` |
 | `npm run images` | Récupère les visuels des flacons, les détoure, écrit `images-manquantes.md` |
@@ -19,13 +22,36 @@ Le cahier des charges est dans [`docs/brief.md`](docs/brief.md). La base est le 
 
 ## Organisation
 
-- `data/` : la base. Elle n'est jamais modifiée par l'app.
-- `src/domaine/` : schéma, contrôles, moteur de recommandation. Sans interface ni réseau.
+- `data/` : la base, et dans `data/maj/` les fichiers de mise à jour appliqués. Elle n'est jamais modifiée par l'app.
+- `src/domaine/` : schéma, contrôles, moteur de recommandation, priorité des notes, règles peau. Sans interface ni réseau.
 - `src/ecrans/`, `src/ui/` : l'interface.
-- `src/etat/` : ce qui est propre à l'usage (journal, villes, réglages, mes photos de flacons).
-- `src/nuage/` : la liaison avec la base en ligne (connexion, synchronisation du journal et des réglages).
-- `scripts/` : validation, photos, icônes.
-- `tests/` : tests des moteurs.
+- `src/etat/` : ce qui est propre à l'usage (journal, appréciations, impressions sur ma peau, règles,
+  goûts, villes, réglages, mes photos de flacons), et l'export / import.
+- `src/nuage/` : la liaison avec la base en ligne (connexion, synchronisation).
+- `scripts/` : validation, mise à jour de la base, photos, icônes.
+- `tests/` : moteur, règles, données personnelles, synchronisation, validation.
+
+## « Que porter ? » (moteur v2)
+
+Le barème est dans la base (`regles_reco.score`), le code dans `src/domaine/reco.ts`. Dans l'ordre :
+mes règles peau d'abord (une règle qui écarte sort le parfum, quel que soit son score), puis température,
+vent et climat, occasion, moment, puissance, mes goûts, mon appréciation, layering, journal. Chaque
+proposition détaille ses points derrière « Pourquoi ? ».
+
+- **Vent** : trois niveaux (pas de vent, un peu, beaucoup), d'après le vent moyen et les rafales
+  d'Open-Meteo. Un appui sur l'écran d'accueil remplace le niveau détecté pendant trois heures.
+- **Notes de tenue et de sillage**, critère par critère : mon impression sur ma peau, sinon la note d'un
+  site avec ses votes, sinon la note globale (synthèse d'avis, marquée « ≈ » avec sa confiance), sinon rien.
+- **Mes goûts** (Plus → Mes goûts) : huit familles, cinq bandes de température, de −2 à +2.
+- **Mes règles** : le Journal demande « C'était comment ? » et propose une règle, jamais créée sans accord.
+
+## Mes données
+
+Tout ce que je saisis dans l'app (journal, appréciations, impressions, règles, goûts, villes) passe
+devant la valeur de la base, sans jamais la modifier. Plus → « Exporter mes données » en fait un seul
+fichier ; « Importer un fichier » le relit sans rien effacer (pour une même fiche, la plus récente
+l'emporte). Les photos des flacons n'y sont pas. Le bloc `pour_la_base` du fichier sert à reporter mes
+règles et mes notes dans la base (procédure `importer-verdicts`).
 
 ## Photos des flacons
 
@@ -68,16 +94,19 @@ Settings → Pages → Source : « GitHub Actions ».
 
 ## Synchronisation
 
-Le brief demandait une app sans compte ni base serveur ; ce choix a été revu : le journal et les
-réglages sont aussi recopiés dans Firestore (Firebase), pour les retrouver d'un appareil à l'autre.
+Le brief demandait une app sans compte ni base serveur ; ce choix a été revu : le journal, mes données
+personnelles et les réglages sont aussi recopiés dans Firestore (Firebase), pour les retrouver d'un
+appareil à l'autre.
 
 - L'app reste « appareil d'abord » : tout se lit et s'écrit sur le téléphone, connecté ou non. Hors
   ligne, les changements attendent et partent au retour du réseau.
 - Connexion par e-mail et mot de passe, depuis l'onglet Plus. Un seul compte, créé dans la console
   Firebase ; la création de compte depuis l'app est désactivée côté Firebase.
-- Données sous `users/{uid}/journal/{id}` et `users/{uid}/reglages/app`. Les règles (`firestore.rules`,
-  à coller dans la console) n'ouvrent à chaque compte que son propre dossier.
-- Un port retiré laisse une trace (`supprime: true`) : c'est elle qui le retire sur les autres appareils.
+- Données sous `users/{uid}/journal/{id}`, `users/{uid}/perso/{id}` (appréciations, impressions, règles,
+  goûts) et `users/{uid}/reglages/app`. Les règles (`firestore.rules`, à coller dans la console)
+  n'ouvrent à chaque compte que son propre dossier.
+- Un port ou une fiche retirés laissent une trace (`supprime: true`) : c'est elle qui les retire sur les
+  autres appareils.
 - Réglages : les plus récents l'emportent ; à la première connexion d'un appareil, ceux de la base.
 - Les photos de flacons prises dans l'app restent sur l'appareil.
 - Aucune statistique d'usage : ni Analytics, ni script Google en dehors de la connexion et de Firestore.
@@ -90,5 +119,6 @@ vaut `null`, l'app ne contacte aucune base.
 - Rien n'est inventé : une donnée absente vaut `null` et s'affiche « non renseigné ».
 - Un champ sourcé ne change pas sans nouvelle source.
 - Les parfums s'ajoutent en modifiant la base, pas depuis l'app.
+- Une donnée saisie dans l'app n'est jamais écrasée, ni par une mise à jour de la base ni par un import.
 
 Usage strictement personnel. Les visuels des flacons appartiennent à leurs marques.

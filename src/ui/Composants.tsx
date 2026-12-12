@@ -92,7 +92,7 @@ export function Segmente<T extends string>({
             role="radio"
             aria-checked={actif}
             onClick={() => onChange(o.valeur)}
-            className={`relative inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full px-2 text-[13.5px] font-semibold transition-colors duration-200 ${
+            className={`relative inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full px-2 text-center text-[13.5px] leading-[1.15] font-semibold transition-colors duration-200 ${
               actif ? "text-texte" : "text-sourdine"
             }`}
           >
@@ -257,6 +257,59 @@ export function Vide({ titre, children, action }: { titre: string; children: Rea
       <p className="nom text-[23px]">{titre}</p>
       <p className="mx-auto mt-3 max-w-[28ch] text-[14px] leading-relaxed text-texte-2">{children}</p>
       {action && <div className="mt-6">{action}</div>}
+    </div>
+  );
+}
+
+/** Interrupteur : un réglage qui s'allume ou se coupe. */
+export function Interrupteur({ actif, onChange, libelle }: { actif: boolean; onChange: (v: boolean) => void; libelle: string }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={actif}
+      aria-label={libelle}
+      onClick={() => onChange(!actif)}
+      className={`presse relative inline-flex h-[31px] w-[52px] shrink-0 items-center rounded-full transition-colors duration-200 ${actif ? "bg-accent" : "bg-surface-2 shadow-[inset_0_0_0_1px_var(--trait-fort)]"}`}
+    >
+      <span
+        aria-hidden
+        className={`absolute left-[3px] size-[25px] rounded-full bg-white shadow-[0_2px_6px_rgb(0_0_0/0.35)] transition-transform duration-200 ease-souple ${actif ? "translate-x-[21px]" : ""}`}
+      />
+    </button>
+  );
+}
+
+/** Compteur à deux boutons : une valeur entière qu'on monte ou descend d'un cran. */
+export function Compteur({
+  valeur,
+  onChange,
+  min,
+  max,
+  pas = 1,
+  libelle,
+  children,
+}: {
+  valeur: number;
+  onChange: (v: number) => void;
+  min: number;
+  max: number;
+  pas?: number;
+  libelle: string;
+  children: ReactNode;
+}) {
+  const bouton = "presse inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-surface-2 text-[20px] font-semibold disabled:opacity-35";
+  return (
+    <div className="flex items-center justify-between gap-3" role="group" aria-label={libelle}>
+      <button type="button" aria-label="Moins" disabled={valeur - pas < min} onClick={() => onChange(valeur - pas)} className={bouton}>
+        −
+      </button>
+      <p className="nom text-[22px] tabular-nums" aria-live="polite">
+        {children}
+      </p>
+      <button type="button" aria-label="Plus" disabled={valeur + pas > max} onClick={() => onChange(valeur + pas)} className={bouton}>
+        +
+      </button>
     </div>
   );
 }

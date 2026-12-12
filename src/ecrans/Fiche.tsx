@@ -2,8 +2,11 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { catalogue, combosDe, parfumParId, parfumParLibelle } from "../domaine/catalogue";
 import { groupeDe } from "../domaine/familles";
 import { CONTEXTES_DOSAGE, FACTEURS_CLIMAT, MOMENTS, OCCASIONS, SAISONS } from "../domaine/listes";
-import type { Ajustement, Combo, EffetClimat, FacteurClimat, Parfum } from "../domaine/schema";
+import { ecartAvecLesAvis, noteDesAvis, noteRetenue, notesPeauDe, puissanceUtilisee, type Critere, type NotesPeau } from "../domaine/notes";
+import { conditionsEnClair, effetEnClair } from "../domaine/regles";
+import type { Appreciation, Combo, EffetClimat, FacteurClimat, Parfum, ReglePeau } from "../domaine/schema";
 import {
+  demiPoint,
   LIBELLE_DOSAGE,
   LIBELLE_EFFET,
   LIBELLE_FACTEUR,
@@ -13,21 +16,36 @@ import {
   nombre,
   plage,
 } from "../domaine/texte";
+import { ajouterRegle, modifierRegle, noterAppreciation, retirerImpression, retirerRegle, usePerso, type FicheImpression, type FicheRegle } from "../etat/perso";
 import { changerPhoto, photosPerso, retirerPhoto } from "../etat/photos";
-import { releves, villeCourante } from "../etat/reglages";
+import { dateLocale, releves, villeCourante, villes } from "../etat/reglages";
 import { useStock } from "../etat/stock";
 import { Lien, retour } from "../routeur";
-import { Badge, BoutonRond, NonRenseigne, PastilleFamille, Section, Source } from "../ui/Composants";
+import { Badge, BoutonRond, EtiquetteNature, NonRenseigne, PastilleFamille, Section, Source } from "../ui/Composants";
 import { Feuille } from "../ui/Feuille";
 import { aUnePhoto, Flacon } from "../ui/Flacon";
-import { IcAppareil, IcDroite, IcExterne, IcFlocon, IcGauche, IcGoutte, IcInfo, IcSoleil, IcVent } from "../ui/Icones";
+import { IcAppareil, IcDroite, IcExterne, IcFlocon, IcGauche, IcGoutte, IcInfo, IcPlus, IcSoleil, IcVent } from "../ui/Icones";
 import { dateEnClair, dosageEnClair, milliers } from "../ui/outils";
+import { ChoixAppreciation, FeuilleImpression, FeuilleRegle, libelleAppreciation, type JourImpression } from "../ui/Perso";
+
+/** La ville du moment, et sa température si elle a été relevée aujourd'hui : le contexte d'une impression notée depuis la fiche. */
+function useJourCourant(): JourImpression {
+  const idVille = useStock(villeCourante);
+  const ville = useStock(villes).find((v) => v.id === idVille);
+  const releve = useStock(releves)[idVille];
+  const duJour = releve && dateLocale(new Date(releve.le)) === dateLocale();
+  return { ville: ville?.nom ?? null, temperature: duJour ? releve.temperature : null };
+}
 
 export function Fiche({ id }: { id: string }) {
   const p = parfumParId(id);
   const maPhoto = useStock(photosPerso)[id];
   const [feuillePhoto, setFeuillePhoto] = useState(false);
+  const [feuilleImpression, setFeuilleImpression] = useState(false);
+  const [feuilleGlobale, setFeuilleGlobale] = useState(false);
   const [defile, setDefile] = useState(false);
+  const vue = usePerso();
+  const jour = useJourCourant();
 
   // La barre du haut se voile et porte le nom une fois le flacon passé.
   useEffect(() => {
@@ -51,6 +69,12 @@ export function Fiche({ id }: { id: string }) {
   const groupe = groupeDe(p.id);
   const e = catalogue.echelles;
   const perf = p.performance;
+  // Mes notes passent devant celles des avis, critère par critère.
+  const peau = notesPeauDe(p, vue.notes[p.id]);
+  const puissance = puissanceUtilisee(p, peau);
+  const mienne = vue.appreciation[p.id] ?? null;
+  const appreciation = mienne ?? p.perso.appreciation;
+  const noter = () => setFeuilleImpression(true);
 
   return (
     <article className="pb-8">
@@ -100,21 +124,39 @@ export function Fiche({ id }: { id: string }) {
 
           <div className="mt-5 flex flex-wrap gap-1.5">
             {p.perso.statut === "dupe" && <Badge ton="plein">Dupe</Badge>}
-            {p.perso.favori && <Badge ton="accent">Favori</Badge>}
+            {appreciation === 5 && <Badge ton="accent">Coup de cœur</Badge>}
             {p.format === "huile" && <Badge ton="accent">Huile, base de layering</Badge>}
             {p.perso.reco === "en_pause" && <Badge ton="mauvais">En pause</Badge>}
-            {p.perso.reco === "rare" && <Badge ton="neutre">Porté rarement</Badge>}
             <Badge ton={p.fiabilite.niveau === "haute" ? "bon" : p.fiabilite.niveau === "faible" ? "mauvais" : "neutre"}>
               Fiabilité {p.fiabilite.niveau}
             </Badge>
           </div>
         </header>
 
+        {/* Mon appréciation, de 1 à 5 : elle remplace l'ancien « favori ». */}
+        <section className="mt-7" aria-label="Mon appréciation">
+          <div className="mb-3 flex items-baseline justify-between gap-3">
+            <h2 className="surtitre">Mon appréciation</h2>
+            <p className={`text-[13.5px] font-bold ${appreciation ? "text-accent-fort" : "font-medium text-sourdine italic"}`}>
+              {appreciation ? libelleAppreciation(appreciation) : "pas encore donnée"}
+            </p>
+          </div>
+          <ChoixAppreciation valeur={appreciation} onChange={(n: Appreciation) => noterAppreciation(p.id, n === mienne ? null : n)} />
+          {mienne === null && p.perso.appreciation !== null && (
+            <p className="mt-2.5 text-[12px] leading-snug text-sourdine">
+              Valeur de la base{p.perso.appreciation_source ? `, d'après : ${p.perso.appreciation_source.replace(/\.$/, "")}` : ""}. Touche une note pour donner la tienne.
+            </p>
+          )}
+        </section>
+
+        {/* Mon impression sur ma peau : avant les notes des sites. */}
+        <MonImpression p={p} peau={peau} impressions={vue.impressions[p.id] ?? []} onNoter={noter} />
+
         {/* L'essentiel en un coup d'œil : les mêmes chiffres que la rubrique Performance, plus bas. */}
-        <dl className="mt-7 grid grid-cols-4 divide-x divide-trait rounded-[26px] bg-surface py-4 text-center">
-          <Chiffre terme="Tenue" valeur={perf.tenue ? nombre(perf.tenue.note_sur_10, 1) : null} unite="/ 10" />
-          <Chiffre terme="Sillage" valeur={perf.sillage ? nombre(perf.sillage.note_sur_10, 1) : null} unite="/ 10" />
-          <Chiffre terme="Puissance" valeur={String(perf.puissance)} unite="/ 4" />
+        <dl className="mt-3 grid grid-cols-4 divide-x divide-trait rounded-[26px] bg-surface py-4 text-center">
+          <ChiffreNote terme="Tenue" p={p} critere="tenue" peau={peau} />
+          <ChiffreNote terme="Sillage" p={p} critere="sillage" peau={peau} />
+          <Chiffre terme="Puissance" valeur={String(puissance)} unite={puissance !== perf.puissance ? "sur ma peau" : "/ 4"} />
           <Chiffre
             terme="Durée"
             valeur={
@@ -189,9 +231,39 @@ export function Fiche({ id }: { id: string }) {
         {/* 5. Performance */}
         <Section titre="Performance" nature="source">
           <div className="grid grid-cols-2 gap-3">
-            <Cadran titre="Tenue" note={perf.tenue} />
-            <Cadran titre="Sillage" note={perf.sillage} />
+            <Cadran titre="Tenue" p={p} critere="tenue" peau={peau} />
+            <Cadran titre="Sillage" p={p} critere="sillage" peau={peau} />
           </div>
+          {perf.note_globale && (
+            <button
+              type="button"
+              onClick={() => setFeuilleGlobale(true)}
+              className="presse mt-3 flex w-full items-center gap-3 rounded-[22px] border border-dashed border-trait-fort px-4 py-3.5 text-left"
+            >
+              <span className="min-w-0 flex-1">
+                <span className="block text-[14px] leading-snug font-bold">
+                  Note globale · synthèse de {perf.note_globale.avis_pris_en_compte} avis
+                </span>
+                <span className="mt-1 block text-[12.5px] leading-snug text-texte-2">
+                  Confiance {perf.note_globale.confiance}
+                  {perf.note_globale.confiance === "faible" && " · à confirmer sur ta peau"}
+                </span>
+                <span className="mt-1 block text-[12px] leading-snug text-sourdine">Ce n'est pas la note d'un site. Touche pour lire le résumé et les sources.</span>
+              </span>
+              <IcDroite taille={16} className="shrink-0 text-sourdine" />
+            </button>
+          )}
+          {!noteDesAvis(p, "tenue") && !noteDesAvis(p, "sillage") && (
+            <div className="mt-3 rounded-[22px] border border-dashed border-trait-fort px-4 py-3.5">
+              <p className="text-[14px] font-bold">Aucun avis trouvé</p>
+              <p className="mt-1 text-[12.5px] leading-snug text-texte-2">
+                Aucune note n'est inventée. Donne ton impression : c'est elle qui comptera, à l'écran comme dans les propositions.
+              </p>
+              <button type="button" onClick={noter} className="presse mt-3 min-h-11 rounded-full bg-encre px-5 text-[13.5px] font-bold text-sur-encre">
+                Donner mon impression
+              </button>
+            </div>
+          )}
           <dl className="mt-5 grid grid-cols-1 divide-y divide-trait border-t border-trait text-[14px]">
             <Ligne terme="Durée">
               {perf.tenue_heures ? (
@@ -205,17 +277,29 @@ export function Fiche({ id }: { id: string }) {
                 <NonRenseigne />
               )}
             </Ligne>
-            <Ligne terme="Projection">{perf.projection}</Ligne>
+            <Ligne terme="Projection">
+              {perf.projection}
+              {peau?.projection != null && (
+                <span className="mt-1 block font-bold text-accent-fort">
+                  {demiPoint(peau.projection)} / 10 <span className="font-medium">sur ma peau</span>
+                </span>
+              )}
+            </Ligne>
             <Ligne terme="Puissance">
               <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
-                <span className="flex gap-1" role="img" aria-label={`Puissance ${perf.puissance} sur 4`}>
+                <span className="flex gap-1" role="img" aria-label={`Puissance ${puissance} sur 4`}>
                   {[1, 2, 3, 4].map((n) => (
-                    <span key={n} className={`size-2.5 rounded-full ${n <= perf.puissance ? "bg-accent-fort" : "bg-surface-2"}`} />
+                    <span key={n} className={`size-2.5 rounded-full ${n <= puissance ? "bg-accent-fort" : "bg-surface-2"}`} />
                   ))}
                 </span>
-                <span>{e.puissance[String(perf.puissance) as "1" | "2" | "3" | "4"]}</span>
-                {perf.niveau_preuve === "estimation" && <Badge ton="pointille">À confirmer sur peau</Badge>}
+                <span>{e.puissance[String(puissance) as "1" | "2" | "3" | "4"]}</span>
+                {perf.niveau_preuve === "estimation" && puissance === perf.puissance && <Badge ton="pointille">À confirmer sur peau</Badge>}
               </span>
+              {puissance !== perf.puissance && (
+                <span className="mt-1.5 block text-[12.5px] leading-snug text-accent-fort">
+                  Recalculée d'après mon sillage et ma projection. Sur la fiche : {perf.puissance} sur 4.
+                </span>
+              )}
             </Ligne>
           </dl>
           {perf.commentaire && <p className="mt-3 text-[13px] leading-snug text-texte-2">{perf.commentaire}</p>}
@@ -270,41 +354,8 @@ export function Fiche({ id }: { id: string }) {
           <p className="mt-2 text-[14px] text-texte-2 first-letter:uppercase">{p.usage.zones}</p>
         </Section>
 
-        {/* 7. Sur ma peau */}
-        <Section titre="Sur ma peau" nature="peau">
-          {p.perso.retour_peau.length === 0 && !p.perso.note ? (
-            <p className="text-[14px] text-texte-2">Aucun retour pour l'instant.</p>
-          ) : (
-            <ul className="grid grid-cols-1 gap-3.5">
-              {p.perso.retour_peau.map((r) => (
-                <li key={r} className="citation text-texte">
-                  « {r} »
-                </li>
-              ))}
-            </ul>
-          )}
-          {p.perso.note && <p className="mt-4 text-[13.5px] leading-snug text-texte-2">{p.perso.note}</p>}
-          {p.perso.ajustements.map((a) => (
-            <p key={a.raison} className="mt-4 rounded-2xl bg-fond/45 p-3.5 text-[13px] leading-snug text-texte-2">
-              <span className="font-bold text-accent-fort">
-                {a.points > 0 ? "+" : "−"}
-                {Math.abs(a.points)} points
-              </span>{" "}
-              {conditionsEnClair(a)}. {a.raison}
-            </p>
-          ))}
-          {(p.perso.lieu_achat || p.perso.ajoute || p.contenance) && (
-            <p className="mt-4 text-[12px] text-sourdine">
-              {[
-                p.contenance && `Flacon : ${p.contenance}`,
-                p.perso.lieu_achat && `acheté à ${p.perso.lieu_achat}`,
-                p.perso.ajoute && `ajouté en ${dateEnClair(p.perso.ajoute).replace(/^\d+ /, "")}`,
-              ]
-                .filter(Boolean)
-                .join(" · ")}
-            </p>
-          )}
-        </Section>
+        {/* 7. Mes règles */}
+        <MesRegles p={p} regles={vue.regles[p.id] ?? []} temperatureDuJour={jour.temperature} />
 
         {/* 8. Layering */}
         <Layerings parfum={p} />
@@ -385,6 +436,8 @@ export function Fiche({ id }: { id: string }) {
       </div>
 
       {feuillePhoto && <FeuillePhoto parfum={p} onFermer={() => setFeuillePhoto(false)} />}
+      {feuilleImpression && <FeuilleImpression parfum={p} jour={jour} onFermer={() => setFeuilleImpression(false)} />}
+      {feuilleGlobale && <FeuilleNoteGlobale parfum={p} onFermer={() => setFeuilleGlobale(false)} />}
     </article>
   );
 }
@@ -445,13 +498,13 @@ function FeuillePhoto({ parfum, onFermer }: { parfum: Parfum; onFermer: () => vo
   );
 }
 
-function Chiffre({ terme, valeur, unite }: { terme: string; valeur: string | null; unite: string }) {
+function Chiffre({ terme, valeur, unite, vide = "non renseigné" }: { terme: string; valeur: string | null; unite: string; vide?: string }) {
   return (
     <div className="min-w-0 px-1">
       <dt className="surtitre text-[9.5px]!">{terme}</dt>
       <dd className="mt-2">
         <span className={`nom block text-[20px] tabular-nums ${valeur === null ? "text-sourdine" : ""}`}>{valeur ?? "–"}</span>
-        <span className="mt-1 block text-[10.5px] font-medium text-sourdine">{valeur === null ? "non renseigné" : unite}</span>
+        <span className="mt-1 block text-[10.5px] font-medium text-sourdine">{valeur === null ? vide : unite}</span>
       </dd>
     </div>
   );
@@ -484,43 +537,348 @@ function Etage({ nom, notes, largeur, couleur, force }: { nom: string; notes: st
   );
 }
 
-/** Cadran en demi-cercle : la note sur 10, le nombre de votes et la source. */
-function Cadran({ titre, note }: { titre: string; note: Parfum["performance"]["tenue"] }) {
-  const longueur = Math.PI * 46;
+/** Un chiffre de la bande du haut, pour la tenue ou le sillage : la note retenue et d'où elle vient. */
+function ChiffreNote({ terme, p, critere, peau }: { terme: string; p: Parfum; critere: Critere; peau: NotesPeau | null }) {
+  const note = noteRetenue(p, critere, peau);
+  if (!note) return <Chiffre terme={terme} valeur={null} unite="" vide="aucun avis" />;
+  if (note.origine === "peau") return <Chiffre terme={terme} valeur={demiPoint(note.valeur)} unite="sur ma peau" />;
+  if (note.origine === "globale") return <Chiffre terme={terme} valeur={`≈ ${demiPoint(note.valeur)}`} unite="note globale" />;
+  return <Chiffre terme={terme} valeur={nombre(note.valeur, 1)} unite="/ 10" />;
+}
+
+/** Ce que disent les avis, en une ligne : « 7,4 · Parfumo · 164 votes », « ≈ 7 · note globale », ou rien. */
+function avisEnClair(p: Parfum, critere: Critere): string {
+  const avis = noteDesAvis(p, critere);
+  if (!avis) return "Aucun avis trouvé";
+  if (avis.origine === "globale") return `Note globale : ≈ ${demiPoint(avis.valeur)}`;
+  return `Avis : ${nombre(avis.valeur, 1)} · ${avis.source} · ${milliers(avis.votes ?? 0)} votes`;
+}
+
+const LONGUEUR_ARC = Math.PI * 46;
+/** Vingt et un points le long du demi-cercle, un par demi-point : le tracé d'une note globale. */
+const POINTS_ARC = Array.from({ length: 21 }, (_, i) => {
+  const angle = Math.PI * (1 - i / 20);
+  return { valeur: i / 2, x: 60 + 46 * Math.cos(angle), y: 60 - 46 * Math.sin(angle) };
+});
+
+/**
+ * Cadran en demi-cercle d'une note de tenue ou de sillage. Trois tracés, pour ne jamais les confondre :
+ * ma note sur ma peau (arc plein, ambre), la note d'un site (arc plein, clair) et la note globale,
+ * synthèse d'avis (arc en pointillé, précédée de « ≈ »).
+ */
+function Cadran({ titre, p, critere, peau }: { titre: string; p: Parfum; critere: Critere; peau: NotesPeau | null }) {
+  const note = noteRetenue(p, critere, peau);
+  const origine = note?.origine;
   return (
     <div className="rounded-[22px] bg-fond/35 px-3 pt-4 pb-3.5 text-center">
       <div className="relative mx-auto w-full max-w-[150px]">
         <svg viewBox="0 0 120 66" className="block w-full" aria-hidden>
-          <path d="M14 60a46 46 0 0 1 92 0" fill="none" stroke="var(--verre-2)" strokeWidth="6" strokeLinecap="round" />
-          {note && (
-            <path
-              d="M14 60a46 46 0 0 1 92 0"
-              fill="none"
-              stroke="var(--accent-fort)"
-              strokeWidth="6"
-              strokeLinecap="round"
-              strokeDasharray={`${(note.note_sur_10 / 10) * longueur} ${longueur}`}
-              className="trace"
-              style={{ "--longueur": longueur } as CSSProperties}
-            />
+          {origine === "globale" ? (
+            POINTS_ARC.map((pt) => (
+              <circle key={pt.valeur} cx={pt.x} cy={pt.y} r={pt.valeur <= note!.valeur ? 2.6 : 1.6} fill={pt.valeur <= note!.valeur ? "var(--texte-2)" : "var(--verre-2)"} />
+            ))
+          ) : (
+            <>
+              <path d="M14 60a46 46 0 0 1 92 0" fill="none" stroke="var(--verre-2)" strokeWidth="6" strokeLinecap="round" />
+              {note && (
+                <path
+                  d="M14 60a46 46 0 0 1 92 0"
+                  fill="none"
+                  stroke={origine === "peau" ? "var(--accent)" : "var(--accent-fort)"}
+                  strokeWidth="6"
+                  strokeLinecap="round"
+                  strokeDasharray={`${(note.valeur / 10) * LONGUEUR_ARC} ${LONGUEUR_ARC}`}
+                  className="trace"
+                  style={{ "--longueur": LONGUEUR_ARC } as CSSProperties}
+                />
+              )}
+            </>
           )}
         </svg>
         <p className={`nom absolute inset-x-0 bottom-0 text-[26px] tabular-nums ${note ? "" : "text-sourdine"}`}>
-          {note ? nombre(note.note_sur_10, 1) : "–"}
+          {!note ? "–" : origine === "site" ? nombre(note.valeur, 1) : origine === "globale" ? `≈ ${demiPoint(note.valeur)}` : demiPoint(note.valeur)}
         </p>
       </div>
       <p className="surtitre mt-2.5">{titre}</p>
       <p className="mt-1.5 text-[11.5px] leading-snug text-sourdine">
-        {note ? (
+        {!note ? (
+          "Aucun avis trouvé"
+        ) : origine === "peau" ? (
           <>
-            sur 10 · {milliers(note.votes)} votes
-            <span className="block">{note.source}</span>
+            <span className="font-bold text-accent-fort">sur ma peau</span>
+            <span className="mt-1 block">{avisEnClair(p, critere)}</span>
+          </>
+        ) : origine === "globale" ? (
+          <>
+            sur 10 · note globale
+            <span className="block">synthèse d'avis, pas la note d'un site</span>
           </>
         ) : (
-          "Pas de note communautaire"
+          <>
+            sur 10 · {milliers(note.votes ?? 0)} votes
+            <span className="block">{note.source}</span>
+          </>
         )}
       </p>
     </div>
+  );
+}
+
+/** Le résumé et les sources d'une note globale : une synthèse d'avis, jamais la note d'un site. */
+function FeuilleNoteGlobale({ parfum, onFermer }: { parfum: Parfum; onFermer: () => void }) {
+  const g = parfum.performance.note_globale;
+  const echelle = catalogue.echelles.note_globale;
+  if (!g) return null;
+  return (
+    <Feuille titre="Note globale" onFermer={onFermer}>
+      <p className="text-[13.5px] leading-snug text-texte-2">
+        <span className="font-bold text-texte">{parfum.nom}.</span> Aucun site ne publie de note pour ce parfum. Celle-ci est une synthèse de{" "}
+        {g.avis_pris_en_compte} avis, calculée le {dateEnClair(g.calculee_le)} : ce n'est pas la note officielle d'un site.
+      </p>
+      <dl className="mt-5 grid grid-cols-2 gap-2.5 text-center">
+        {(["tenue", "sillage"] as const).map((c) => (
+          <div key={c} className="rounded-[22px] border border-dashed border-trait-fort p-4">
+            <dt className="surtitre">{c === "tenue" ? "Tenue" : "Sillage"}</dt>
+            <dd className="nom mt-2 text-[26px] tabular-nums">
+              ≈ {demiPoint(c === "tenue" ? g.tenue_sur_10 : g.sillage_sur_10)}
+              <span className="ml-1 text-[13px] font-medium text-sourdine">/ 10</span>
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <p className="mt-5 flex flex-wrap items-center gap-2">
+        <Badge ton={g.confiance === "faible" ? "mauvais" : "neutre"}>Confiance {g.confiance}</Badge>
+        {g.confiance === "faible" && <Badge ton="pointille">À confirmer sur ta peau</Badge>}
+      </p>
+      <p className="mt-2.5 text-[12.5px] leading-snug text-sourdine">{echelle.confiance[g.confiance]}</p>
+
+      <h3 className="surtitre mt-7">Ce que disent les avis</h3>
+      <p className="mt-2.5 text-[15px] leading-[1.55] text-texte-2">{g.resume}</p>
+
+      <h3 className="surtitre mt-7">Sources</h3>
+      <ul className="mt-1 grid grid-cols-1 divide-y divide-trait">
+        {g.sources.map((src, i) => (
+          <li key={src + i}>
+            <a href={src} target="_blank" rel="noreferrer noopener" className="presse flex min-h-12 items-center justify-between gap-3 text-[14.5px] font-semibold">
+              <span className="truncate">{new URL(src).hostname.replace(/^www\d?\./, "")}</span>
+              <IcExterne taille={16} className="shrink-0 text-sourdine" />
+            </a>
+          </li>
+        ))}
+      </ul>
+
+      <h3 className="surtitre mt-7">Comment elle est calculée</h3>
+      <ul className="mt-2.5 grid grid-cols-1 gap-2 text-[13px] leading-snug text-texte-2">
+        {echelle.methode.map((m) => (
+          <li key={m} className="flex gap-2.5">
+            <span className="mt-[7px] size-1.5 shrink-0 rounded-full bg-sourdine" />
+            {m}
+          </li>
+        ))}
+      </ul>
+    </Feuille>
+  );
+}
+
+const ECARTS: Record<Critere, { moins: string; plus: string }> = {
+  sillage: { moins: "Bien moins puissant sur toi que dans les avis", plus: "Bien plus puissant sur toi que dans les avis" },
+  tenue: { moins: "Tient bien moins longtemps sur toi que dans les avis", plus: "Tient bien plus longtemps sur toi que dans les avis" },
+};
+
+function contexteDe(f: FicheImpression): string {
+  return [dateEnClair(f.noteeLe), f.ville, f.temperature !== null && `${nombre(Math.round(f.temperature))} °C`].filter(Boolean).join(" · ");
+}
+
+function notesEnClair(n: NotesPeau): string {
+  const une = (libelle: string, v: number | null) => (v === null ? null : `${libelle} ${demiPoint(v)}`);
+  return [une("Tenue", n.tenue), une("Projection", n.projection), une("Sillage", n.sillage)].filter(Boolean).join(" · ");
+}
+
+/**
+ * « Mon impression » : mes trois notes, mes retours écrits, ce que ça donne sur moi, et mes impressions précédentes.
+ * Rien n'est converti en chiffres à ma place : une note reste vide tant que je ne l'ai pas donnée.
+ */
+function MonImpression({ p, peau, impressions, onNoter }: { p: Parfum; peau: NotesPeau | null; impressions: FicheImpression[]; onNoter: () => void }) {
+  const [precedentes, setPrecedentes] = useState(false);
+  const derniere = impressions[0] ?? null;
+  const base = impressions.length === 0 ? p.perso.impression_peau : null;
+  const note = peau !== null && (peau.tenue !== null || peau.projection !== null || peau.sillage !== null);
+  const ecarts = (["sillage", "tenue"] as const).flatMap((c) => {
+    const e = ecartAvecLesAvis(p, c, peau);
+    const avis = noteDesAvis(p, c);
+    if (e === null || !avis) return [];
+    return [`${e < 0 ? ECARTS[c].moins : ECARTS[c].plus} (${demiPoint(peau![c]!)} contre ${avis.origine === "site" ? nombre(avis.valeur, 1) : `≈ ${demiPoint(avis.valeur)}`}).`];
+  });
+  const commentaire = derniere?.commentaire || base?.commentaire || null;
+  const origine = [
+    p.contenance && `Flacon : ${p.contenance}`,
+    p.perso.lieu_achat && `acheté à ${p.perso.lieu_achat}`,
+    p.perso.ajoute && `ajouté en ${dateEnClair(p.perso.ajoute).replace(/^\d+ /, "")}`,
+  ].filter(Boolean);
+
+  return (
+    <section className="mt-7" aria-label="Mon impression sur ma peau">
+      <header className="mb-3 flex items-baseline justify-between gap-3">
+        <h2 className="nom text-[24px]">Mon impression</h2>
+        <EtiquetteNature nature="peau" />
+      </header>
+      <div className="rounded-[26px] bg-linear-to-br from-accent/20 to-accent/5 p-[18px] shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--accent)_30%,transparent)]">
+        <button type="button" onClick={onNoter} aria-label="Noter mon impression" className="presse grid w-full grid-cols-3 divide-x divide-accent/25 text-center">
+          {(
+            [
+              ["Tenue", peau?.tenue ?? null],
+              ["Projection", peau?.projection ?? null],
+              ["Sillage", peau?.sillage ?? null],
+            ] as const
+          ).map(([libelle, v]) => (
+            <span key={libelle} className="block min-w-0 px-1">
+              <span className="surtitre block text-[9.5px]!">{libelle}</span>
+              <span className={`nom mt-2 block text-[24px] tabular-nums ${v === null ? "text-sourdine" : ""}`}>{v === null ? "–" : demiPoint(v)}</span>
+              <span className="mt-1 block text-[10.5px] font-medium text-sourdine">{v === null ? "pas noté" : "sur 10"}</span>
+            </span>
+          ))}
+        </button>
+        {note && (derniere || base) && (
+          <p className="mt-3 text-center text-[12px] text-sourdine">
+            {derniere ? `Notée le ${contexteDe(derniere)}` : `Valeur de la base, notée le ${dateEnClair(base!.notee_le)}`}
+          </p>
+        )}
+        {ecarts.map((x) => (
+          <p key={x} className="mt-3 rounded-2xl bg-fond/45 p-3.5 text-[13.5px] leading-snug font-semibold text-accent-fort">
+            {x}
+          </p>
+        ))}
+
+        {p.perso.retour_peau.length > 0 && (
+          <ul className="mt-5 grid grid-cols-1 gap-3.5 border-t border-accent/25 pt-5">
+            {p.perso.retour_peau.map((r) => (
+              <li key={r} className="citation text-texte">
+                « {r} »
+              </li>
+            ))}
+          </ul>
+        )}
+        {commentaire && (
+          <div className="mt-5 border-t border-accent/25 pt-5">
+            <p className="surtitre">Ce que ça donne sur moi</p>
+            <p className="mt-2 text-[15px] leading-snug text-texte">{commentaire}</p>
+          </div>
+        )}
+        {p.perso.note && <p className="mt-4 text-[13.5px] leading-snug text-texte-2">{p.perso.note}</p>}
+
+        <button type="button" onClick={onNoter} className="presse mt-5 min-h-[52px] w-full rounded-full bg-encre text-[14.5px] font-bold text-sur-encre">
+          {note || commentaire ? "Modifier mon impression" : "Noter mon impression"}
+        </button>
+
+        {impressions.length > 0 && (
+          <div className="mt-4">
+            <button
+              type="button"
+              aria-expanded={precedentes}
+              onClick={() => setPrecedentes((v) => !v)}
+              className="min-h-11 w-full text-center text-[13px] font-semibold text-texte-2 underline decoration-trait-fort underline-offset-4"
+            >
+              {precedentes ? "Masquer mes impressions" : `Voir mes impressions (${impressions.length})`}
+            </button>
+            {precedentes && (
+              <ul className="mt-1 grid grid-cols-1 divide-y divide-accent/20">
+                {impressions.map((f) => (
+                  <li key={f.id} className="flex items-start gap-3 py-3">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[12.5px] font-semibold text-texte-2">{contexteDe(f)}</p>
+                      {notesEnClair(f) && <p className="mt-1 text-[14px] font-bold tabular-nums">{notesEnClair(f)}</p>}
+                      {f.commentaire && <p className="mt-1 text-[13.5px] leading-snug text-texte-2">{f.commentaire}</p>}
+                    </div>
+                    <button type="button" onClick={() => retirerImpression(f.id)} className="-my-1 min-h-11 shrink-0 text-[12.5px] font-semibold text-sourdine underline decoration-trait-fort underline-offset-4">
+                      Retirer
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+        {origine.length > 0 && <p className="mt-4 text-[12px] text-sourdine">{origine.join(" · ")}</p>}
+      </div>
+    </section>
+  );
+}
+
+function Regle({ regle, mention }: { regle: ReglePeau; mention: string }) {
+  return (
+    <span className="min-w-0 flex-1">
+      <span className="block text-[14.5px] leading-snug font-bold text-accent-fort">{effetEnClair(regle)}</span>
+      <span className="mt-0.5 block text-[13.5px] leading-snug text-texte first-letter:uppercase">{conditionsEnClair(regle.si)}</span>
+      <span className="mt-1.5 block text-[13px] leading-snug text-texte-2">{regle.raison}</span>
+      <span className="mt-1.5 block text-[11.5px] text-sourdine">{mention}</span>
+    </span>
+  );
+}
+
+/** « Mes règles » : celles de la base, tirées de mes retours, et celles que j'ai acceptées dans l'app. */
+function MesRegles({ p, regles, temperatureDuJour }: { p: Parfum; regles: FicheRegle[]; temperatureDuJour: number | null }) {
+  const [ouverte, setOuverte] = useState<FicheRegle | "nouvelle" | null>(null);
+  const aucune = p.perso.regles_peau.length === 0 && regles.length === 0;
+  return (
+    <Section titre="Mes règles" nature="peau">
+      {aucune ? (
+        <p className="text-[14px] leading-snug text-texte-2">
+          Aucune règle pour ce parfum. Après un port, réponds à « C'était comment ? » dans le Journal : l'app t'en proposera une, que tu acceptes ou non.
+        </p>
+      ) : (
+        <ul className="grid grid-cols-1 divide-y divide-accent/20">
+          {p.perso.regles_peau.map((r, i) => (
+            <li key={`base-${i}`} className="flex items-start gap-3 py-3.5 first:pt-0">
+              <Regle regle={r} mention="Dans la base, tirée de mes retours" />
+            </li>
+          ))}
+          {regles.map((f) => (
+            <li key={f.id} className="py-3.5 first:pt-0">
+              <button type="button" onClick={() => setOuverte(f)} aria-label="Modifier cette règle" className="presse flex w-full items-start gap-3 text-left">
+                <Regle regle={f.regle} mention={`Acceptée le ${dateEnClair(f.creeLe)} · toucher pour modifier ou supprimer`} />
+                <IcDroite taille={16} className="mt-1 shrink-0 text-sourdine" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <button
+        type="button"
+        onClick={() => setOuverte("nouvelle")}
+        className="presse mt-4 inline-flex min-h-11 items-center gap-2 rounded-full bg-fond/45 px-4 text-[13.5px] font-bold"
+      >
+        <IcPlus taille={15} /> Ajouter une règle
+      </button>
+      {p.perso.regles_peau.length > 0 && (
+        <p className="mt-3 text-[11.5px] leading-snug text-sourdine">Une règle de la base se change dans la base, avec la procédure « retour-peau ».</p>
+      )}
+
+      {ouverte === "nouvelle" && (
+        <FeuilleRegle
+          parfum={p}
+          titre="Nouvelle règle"
+          intro="Une règle passe avant tout le reste du calcul."
+          depart={{ si: {}, effet: "ecarter", raison: "" }}
+          mode="edition"
+          temperatureDuJour={temperatureDuJour}
+          onValider={(regle) => ajouterRegle(p.id, regle)}
+          onFermer={() => setOuverte(null)}
+        />
+      )}
+      {ouverte && ouverte !== "nouvelle" && (
+        <FeuilleRegle
+          parfum={p}
+          titre="Ma règle"
+          intro={`Acceptée le ${dateEnClair(ouverte.creeLe)}.`}
+          depart={ouverte.regle}
+          mode="edition"
+          temperatureDuJour={temperatureDuJour}
+          onValider={(regle) => modifierRegle(ouverte.id, regle)}
+          onSupprimer={() => retirerRegle(ouverte.id)}
+          onFermer={() => setOuverte(null)}
+        />
+      )}
+    </Section>
   );
 }
 
@@ -608,19 +966,6 @@ function Picto({ facteur, effet }: { facteur: FacteurClimat; effet: EffetClimat 
       <span className="block text-[11px] text-sourdine">{LIBELLE_EFFET[effet]}</span>
     </li>
   );
-}
-
-function conditionsEnClair(a: Ajustement): string {
-  const si = a.si;
-  const c: string[] = [];
-  if (si.dehors === true) c.push("dehors");
-  if (si.dehors === false) c.push("dedans");
-  if (si.vent_min_kmh !== undefined) c.push(`vent d'au moins ${si.vent_min_kmh} km/h`);
-  if (si.vent_max_kmh !== undefined) c.push(`vent de ${si.vent_max_kmh} km/h au plus`);
-  if (si.temperature_min_c !== undefined) c.push(`${nombre(si.temperature_min_c)} °C ou plus`);
-  if (si.temperature_max_c !== undefined) c.push(`${nombre(si.temperature_max_c)} °C ou moins`);
-  if (si.humidite_min_pct !== undefined) c.push(`humidité d'au moins ${si.humidite_min_pct} %`);
-  return c.length ? `quand : ${c.join(", ")}` : "dans tous les cas";
 }
 
 const ORDRE_STATUT: Record<Combo["statut"], number> = { valide: 0, a_tester: 1, a_eviter: 2 };

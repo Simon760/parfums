@@ -1,4 +1,6 @@
-import type { Moment, Occasion } from "../domaine/schema";
+import { catalogue } from "../domaine/catalogue";
+import { niveauDeVent } from "../domaine/reco";
+import type { Moment, NiveauVent, Occasion } from "../domaine/schema";
 import { creerStock } from "./stock";
 
 export interface Ville {
@@ -18,11 +20,35 @@ export const VILLES_PREREGLEES: Ville[] = [
 export interface Releve {
   temperature: number;
   humidite: number | null;
+  /** Vent moyen, en km/h. */
   vent: number | null;
+  /** Rafales, en km/h. Absent des relevés d'avant la version 1.2. */
+  rafales?: number | null;
+  /** Le niveau de vent que j'ai choisi à la main : il prime sur la météo tant qu'il est récent. */
+  ventChoisi?: { niveau: NiveauVent; le: string } | null;
   /** « auto » : relevé par la météo ; « manuel » : saisi à la main, prioritaire. */
   source: "auto" | "manuel";
   /** Date et heure ISO du relevé ou de la saisie. */
   le: string;
+}
+
+/** Durée pendant laquelle une saisie à la main (température ou vent) prime sur la météo relevée. */
+export const DUREE_SAISIE = 3 * 3_600_000;
+
+/** Le niveau de vent que j'ai choisi, s'il est encore valable. */
+export function ventChoisiDe(releve: Releve | null, maintenant = Date.now()): NiveauVent | null {
+  const c = releve?.ventChoisi;
+  return c && maintenant - Date.parse(c.le) < DUREE_SAISIE ? c.niveau : null;
+}
+
+/** Le niveau de vent détecté par la météo (vent moyen et rafales) ; null sans relevé de vent. */
+export function ventDetecteDe(releve: Releve | null): NiveauVent | null {
+  return releve ? niveauDeVent(catalogue, releve.vent, releve.rafales ?? null) : null;
+}
+
+/** Le niveau de vent retenu : mon choix d'abord, sinon la météo, sinon « calme ». */
+export function niveauVentDe(releve: Releve | null, maintenant = Date.now()): NiveauVent {
+  return ventChoisiDe(releve, maintenant) ?? ventDetecteDe(releve) ?? "calme";
 }
 
 export const villes = creerStock<Ville[]>(VILLES_PREREGLEES, "olfacto.villes");

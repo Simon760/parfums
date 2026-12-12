@@ -16,6 +16,8 @@ import {
   RECOS,
   STATUTS_COMBO,
   CONTEXTES_DOSAGE,
+  NIVEAUX_VENT,
+  CONFIANCES,
 } from "./listes";
 
 export * from "./listes";
@@ -32,19 +34,52 @@ const noteCommunautaire = z.strictObject({
   source: texte,
 });
 
-export const conditionsAjustement = z.strictObject({
+/** Note sur 10, par demi-point. */
+const demiPoint = z
+  .number()
+  .min(0)
+  .max(10)
+  .refine((n) => Number.isInteger(n * 2), "note attendue par demi-point");
+
+/** Note globale : tenue et sillage estimés à partir des avis de plusieurs plateformes. */
+export const noteGlobaleSchema = z.strictObject({
+  tenue_sur_10: demiPoint,
+  sillage_sur_10: demiPoint,
+  confiance: z.enum(CONFIANCES),
+  avis_pris_en_compte: z.number().int().positive(),
+  resume: texte,
+  sources: z.array(urlHttps).min(1),
+  calculee_le: jour,
+});
+
+/** Conditions d'une règle peau ou d'un modificateur de goûts : toutes facultatives, et cumulées. */
+export const conditionsSchema = z.strictObject({
   dehors: z.boolean().optional(),
-  vent_min_kmh: z.number().optional(),
-  vent_max_kmh: z.number().optional(),
+  vent_min: z.enum(["sensible", "fort"]).optional(),
+  /** Température extérieure, pas la ressentie. */
   temperature_min_c: z.number().optional(),
   temperature_max_c: z.number().optional(),
   humidite_min_pct: z.number().optional(),
+  moment: z.array(z.enum(MOMENTS)).min(1).optional(),
+  occasion: z.array(z.enum(OCCASIONS)).min(1).optional(),
 });
 
-export const ajustementSchema = z.strictObject({
-  si: conditionsAjustement,
-  points: z.number().int(),
-  raison: texte,
+/** Règle tirée d'un retour peau. Selon l'effet : rien de plus, des points (négatifs) ou un dosage. */
+export const reglePeauSchema = z.discriminatedUnion("effet", [
+  z.strictObject({ si: conditionsSchema, effet: z.literal("ecarter"), raison: texte }),
+  z.strictObject({ si: conditionsSchema, effet: z.literal("malus"), points: z.number().int().negative(), raison: texte }),
+  z.strictObject({ si: conditionsSchema, effet: z.literal("dosage"), dosage: texte, raison: texte }),
+]);
+
+/** Ce que le parfum donne sur la peau de Simon. Chaque note peut rester vide. */
+export const impressionPeauSchema = z.strictObject({
+  tenue_sur_10: demiPoint.nullable(),
+  sillage_sur_10: demiPoint.nullable(),
+  projection_sur_10: demiPoint.nullable(),
+  commentaire: z.string().nullable(),
+  notee_le: jour,
+  ville: texte.nullable().optional(),
+  temperature_c: z.number().nullable().optional(),
 });
 
 export const parfumSchema = z.strictObject({
@@ -85,6 +120,7 @@ export const parfumSchema = z.strictObject({
     puissance: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]),
     niveau_preuve: z.enum(NIVEAUX_PREUVE),
     commentaire: z.string(),
+    note_globale: noteGlobaleSchema.nullable(),
   }),
   usage: z.strictObject({
     saisons: z.array(z.enum(SAISONS)).min(1),
@@ -120,8 +156,11 @@ export const parfumSchema = z.strictObject({
     retour_peau: z.array(texte),
     note: texte.nullable(),
     reco: z.enum(RECOS),
-    favori: z.boolean(),
-    ajustements: z.array(ajustementSchema),
+    /** Note de Simon, de 1 à 5 ; null tant qu'il ne l'a pas donnée. */
+    appreciation: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5)]).nullable(),
+    appreciation_source: texte.nullable(),
+    regles_peau: z.array(reglePeauSchema),
+    impression_peau: impressionPeauSchema.nullable(),
   }),
   image: z.strictObject({
     fichier: z.string().regex(/^images\/[a-z0-9-]+\.webp$/, "chemin attendu : images/<id>.webp"),
@@ -149,61 +188,113 @@ export const comboSchema = z.strictObject({
   statut: z.enum(STATUTS_COMBO),
 });
 
+/** Barème du moteur v2 (`regles_reco.score`). */
 const baremeSchema = z.strictObject({
   description: texte,
-  base: z.number(),
+  arrondis: texte,
+  puissance_utilisee: texte,
+  exclusions: z.array(texte),
+  base: z.number().int(),
   temperature_ressentie: texte,
   temperature: z.strictObject({
-    dans_plage: z.number(),
+    dans_plage: z.number().int(),
     malus_par_degre_hors_plage: z.number(),
     malus_max: z.number(),
     centrage: texte,
+    malus_hors_plage: texte,
   }),
   climat: z.strictObject({
-    favorable: z.number(),
-    neutre: z.number(),
-    defavorable: z.number(),
+    favorable: z.number().int(),
+    neutre: z.number().int(),
+    defavorable: z.number().int(),
     facteurs_actifs: texte,
+    vent: texte,
   }),
   occasion: z.strictObject({
-    correspond: z.number(),
-    ne_correspond_pas: z.number(),
-    non_renseignee: z.number(),
+    correspond: z.number().int(),
+    ne_correspond_pas: z.number().int(),
+    non_renseignee: z.number().int(),
   }),
   moment: z.strictObject({
-    correspond: z.number(),
-    ne_correspond_pas: z.number(),
-    specialiste: z.number(),
+    correspond: z.number().int(),
+    ne_correspond_pas: z.number().int(),
+    specialiste: z.number().int(),
     specialiste_regle: texte,
   }),
   puissance: z.strictObject({
-    interieur_ou_bureau_avec_puissance_4: z.number(),
-    exterieur_vente_avec_puissance_1: z.number(),
+    interieur_ou_bureau_avec_puissance_4: z.number().int(),
+    exterieur_vent_fort_avec_puissance_1: z.number().int(),
+    exterieur_vent_sensible_avec_puissance_1: z.number().int(),
   }),
-  layering: z.strictObject({ combo_valide_disponible: z.number() }),
-  perso: z.strictObject({
-    favori: z.number(),
-    ajustements: texte,
-    reco_rare: z.number(),
-    reco_en_pause: texte,
-    reco_base_layering: texte,
-    porte_dans_les_2_derniers_jours: z.number(),
+  preferences: texte,
+  appreciation: z.strictObject({
+    regle: texte,
+    points: z.strictObject({
+      "1": z.number().int(),
+      "2": z.number().int(),
+      "3": z.number().int(),
+      "4": z.number().int(),
+      "5": z.number().int(),
+    }),
   }),
+  regles_peau: z.strictObject({ ecarter: texte, malus: texte, dosage: texte, conditions: texte }),
+  layering: z.strictObject({ combo_valide_disponible: z.number().int() }),
+  journal: z.strictObject({ porte_dans_les_2_derniers_jours: z.number().int() }),
   departage: z.array(texte),
   diversite: texte,
 });
 
+const seuilVent = z.strictObject({ vent_moyen_kmh: z.number(), rafales_kmh: z.number() });
+const valeurGout = z.number().int().min(-2).max(2);
+
+/** Bloc `preferences` : les goûts de Simon par famille d'accords et par bande de température. */
+export const preferencesSchema = z.strictObject({
+  principe: texte,
+  statut: texte,
+  echelle: z.strictObject({ "-2": texte, "-1": texte, "0": texte, "1": texte, "2": texte }),
+  familles_de_gout: z.record(z.string().regex(/^[a-z_]+$/, "identifiant en minuscules et tirets bas"), z.strictObject({ libelle: texte, accords: z.array(texte).min(1) })),
+  accords_ignores: z.array(texte),
+  bandes: z.array(texte).min(1),
+  grille: z.record(z.string(), z.record(z.string(), valeurGout)),
+  modificateurs: z.array(
+    z.strictObject({
+      id: texte,
+      libelle: texte,
+      si: conditionsSchema,
+      deltas: z.record(z.string(), z.number().int()),
+      origine: texte,
+      /** Absent = actif. Un modificateur coupé par Simon porte `false`. */
+      actif: z.boolean().optional(),
+    }),
+  ),
+  calcul: z.strictObject({ etapes: z.array(texte), points_max: z.number().int().positive() }),
+  origine_des_valeurs: z.array(texte),
+});
+
 export const catalogueSchema = z.strictObject({
-  meta: z.strictObject({
-    titre: texte,
-    version: z.string().regex(/^\d+\.\d+\.\d+$/),
-    date: jour,
-    langue: z.literal("fr"),
-    nombre_de_parfums: z.number().int().nonnegative(),
-    methode: z.array(texte),
-    hors_base: z.array(z.strictObject({ nom: texte, marque: texte, raison: texte })),
-    historique_retires: z.array(texte),
-  }),
+  meta: z
+    .looseObject({
+      titre: texte,
+      version: z.string().regex(/^\d+\.\d+\.\d+$/),
+      date: jour,
+      langue: z.literal("fr"),
+      nombre_de_parfums: z.number().int().nonnegative(),
+      methode: z.array(texte),
+      hors_base: z.array(z.strictObject({ nom: texte, marque: texte, raison: texte })),
+      historique_retires: z.array(texte),
+    })
+    // Seules clés libres admises : le journal des changements de chaque version (`changements_v1_2`…).
+    .superRefine((meta, ctx) => {
+      const connues = ["titre", "version", "date", "langue", "nombre_de_parfums", "methode", "hors_base", "historique_retires"];
+      for (const [cle, valeur] of Object.entries(meta)) {
+        if (connues.includes(cle)) continue;
+        if (!/^changements_v\d+_\d+$/.test(cle)) {
+          ctx.addIssue({ code: "custom", path: [cle], message: "clé inconnue" });
+        } else if (!z.array(texte).safeParse(valeur).success) {
+          ctx.addIssue({ code: "custom", path: [cle], message: "liste de phrases attendue" });
+        }
+      }
+    }),
   echelles: z.strictObject({
     puissance: z.strictObject({ "1": texte, "2": texte, "3": texte, "4": texte, regle: texte }),
     niveau_preuve: z.strictObject({
@@ -213,18 +304,39 @@ export const catalogueSchema = z.strictObject({
       marque: texte,
       retour_peau: texte,
       estimation: texte,
+      synthese_avis: texte,
     }),
     fiabilite: z.strictObject({ haute: texte, moyenne: texte, faible: texte }),
     climat: z.strictObject({ favorable: texte, neutre: texte, defavorable: texte }),
-    reco: z.strictObject({ normal: texte, rare: texte, en_pause: texte, base_layering: texte }),
-    ajustements: texte,
+    reco: z.strictObject({ normal: texte, en_pause: texte, base_layering: texte }),
     alias: texte,
-    favori: texte,
     pyramide_structure: z.strictObject({ pyramide: texte, notes_cles: texte }),
     saisons: z.array(z.enum(SAISONS)),
     moments: z.array(z.enum(MOMENTS)),
     occasions: z.array(z.enum(OCCASIONS)),
+    note_globale: z.strictObject({
+      definition: texte,
+      methode: z.array(texte),
+      confiance: z.strictObject({ moyenne: texte, faible: texte }),
+      affichage: texte,
+    }),
+    appreciation: z.strictObject({ "1": texte, "2": texte, "3": texte, "4": texte, "5": texte, regle: texte }),
+    regles_peau: texte,
+    impression_peau: z.strictObject({
+      definition: texte,
+      champs: z.strictObject({
+        tenue_sur_10: texte,
+        sillage_sur_10: texte,
+        projection_sur_10: texte,
+        commentaire: texte,
+        notee_le: texte,
+        ville: texte,
+        temperature_c: texte,
+      }),
+      regles: z.array(texte),
+    }),
   }),
+  preferences: preferencesSchema,
   parfums: z.array(parfumSchema),
   layerings: z.strictObject({
     regles: z.strictObject({
@@ -243,6 +355,7 @@ export const catalogueSchema = z.strictObject({
     combos: z.array(comboSchema),
   }),
   regles_reco: z.strictObject({
+    version_moteur: z.literal(2),
     priorite: texte,
     bandes_temperature_c: z.array(
       z.strictObject({
@@ -254,13 +367,21 @@ export const catalogueSchema = z.strictObject({
     ),
     seuils: z.strictObject({
       humidite_elevee_pct: z.number(),
-      vent_fort_kmh: z.number(),
       chaleur_c: z.number(),
       froid_c: z.number(),
       temperature_interieur_c: z.number(),
+      vent: z.strictObject({
+        niveaux: z.array(z.enum(NIVEAUX_VENT)),
+        sensible: seuilVent,
+        fort: seuilVent,
+        regle: texte,
+        saisie_manuelle: z.strictObject({ calme: z.number(), sensible: z.number(), fort: z.number() }),
+        saisie_manuelle_note: texte,
+      }),
     }),
     principes: z.array(z.strictObject({ id: texte, texte })),
     score: baremeSchema,
+    garde_fous: z.array(texte),
     dosage: z.strictObject({ lecture: texte, regle: texte }),
     application: z.strictObject({ ete: texte, hiver: texte, huile: texte }),
   }),
@@ -287,8 +408,13 @@ export const catalogueSchema = z.strictObject({
 export type Catalogue = z.infer<typeof catalogueSchema>;
 export type Parfum = z.infer<typeof parfumSchema>;
 export type Combo = z.infer<typeof comboSchema>;
-export type Ajustement = z.infer<typeof ajustementSchema>;
-export type ConditionsAjustement = z.infer<typeof conditionsAjustement>;
+export type Conditions = z.infer<typeof conditionsSchema>;
+export type ReglePeau = z.infer<typeof reglePeauSchema>;
+export type ImpressionPeau = z.infer<typeof impressionPeauSchema>;
+export type NoteGlobale = z.infer<typeof noteGlobaleSchema>;
+export type Preferences = z.infer<typeof preferencesSchema>;
+export type NiveauVent = (typeof NIVEAUX_VENT)[number];
+export type Appreciation = 1 | 2 | 3 | 4 | 5;
 export type Bareme = z.infer<typeof baremeSchema>;
 export type Saison = (typeof SAISONS)[number];
 export type Moment = (typeof MOMENTS)[number];

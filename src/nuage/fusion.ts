@@ -6,6 +6,7 @@
  * seulement vouloir dire « pas encore chargée »). Un retrait laisse une trace, et c'est elle qui voyage.
  */
 import type { EntreeJournal } from "../etat/journal";
+import type { FichePerso } from "../etat/perso";
 import type { Ville } from "../etat/reglages";
 
 /** Un document de `users/{uid}/journal` : une entrée, ou la trace de son retrait. */
@@ -49,6 +50,17 @@ export function fusionnerJournal(local: EntreeJournal[], retires: Record<string,
       garde.push(f.entree);
       presents.add(f.id);
       change = true;
+    } else {
+      // Présente des deux côtés : la version modifiée le plus récemment l'emporte (réponse à « C'était comment ? »).
+      const rang = garde.findIndex((e) => e.id === f.id);
+      const ici = garde[rang]!.modifieLe ?? "";
+      const enFaceLe = f.entree.modifieLe ?? "";
+      if (enFaceLe > ici) {
+        garde[rang] = f.entree;
+        change = true;
+      } else if (ici > enFaceLe) {
+        aEnvoyer.push({ id: f.id, supprime: false, entree: garde[rang]! });
+      }
     }
   }
 
@@ -75,6 +87,75 @@ export function lireFiche(id: string, donnees: unknown): FicheJournal | null {
   if (!estObjet(e) || e.id !== id) return null;
   if (typeof e.date !== "string" || typeof e.creeLe !== "string" || typeof e.parfumId !== "string" || typeof e.moment !== "string") return null;
   return { id, supprime: false, entree: e as unknown as EntreeJournal };
+}
+
+/** Une fiche datée : entre deux copies de même identifiant, la plus récente l'emporte. */
+export interface FicheDatee {
+  id: string;
+  modifieLe: string;
+}
+
+export interface FusionFiches<T> {
+  fiches: T[];
+  /** Ce que la base en ligne n'a pas encore, ou a dans une version plus ancienne. */
+  aEnvoyer: T[];
+  /** Vrai si l'appareil doit être mis à jour. */
+  change: boolean;
+}
+
+/**
+ * Rapproche deux listes de fiches datées (mes données personnelles : `users/{uid}/perso`, ou une sauvegarde importée).
+ * Rien n'est jamais effacé : une fiche absente d'un côté y est recopiée, et un retrait est lui-même une fiche
+ * (marquée `supprime`) qui voyage comme les autres.
+ *
+ * `priorite` : « recent » (la version la plus récente gagne), ou « distant » pour le tout premier rapprochement
+ * d'un appareil avec un compte : ce qui est déjà en ligne l'emporte alors sur un appareil qui vient de démarrer.
+ */
+export function fusionnerFiches<T extends FicheDatee>(local: T[], distant: T[], priorite: "recent" | "distant" = "recent"): FusionFiches<T> {
+  const ici = new Map(local.map((f) => [f.id, f]));
+  const enFace = new Map(distant.map((f) => [f.id, f]));
+  let change = false;
+  for (const d of distant) {
+    const l = ici.get(d.id);
+    if (!l || d.modifieLe > l.modifieLe || (priorite === "distant" && d.modifieLe !== l.modifieLe)) {
+      ici.set(d.id, d);
+      change = true;
+    }
+  }
+  if (!change) {
+    return { fiches: local, aEnvoyer: local.filter((l) => !enFace.has(l.id) || l.modifieLe > enFace.get(l.id)!.modifieLe), change };
+  }
+  const fiches = [...ici.values()];
+  return { fiches, aEnvoyer: fiches.filter((f) => !enFace.has(f.id) || f.modifieLe > enFace.get(f.id)!.modifieLe), change };
+}
+
+const estNote = (v: unknown) => v === null || (typeof v === "number" && v >= 0 && v <= 10);
+
+/** Lit un document de `users/{uid}/perso` (ou d'une sauvegarde) ; `null` s'il n'a pas la forme attendue : il est alors ignoré. */
+export function lireFichePerso(id: string, donnees: unknown): FichePerso | null {
+  if (!estObjet(donnees) || donnees.id !== id || typeof donnees.modifieLe !== "string") return null;
+  if (donnees.supprime !== undefined && donnees.supprime !== true) return null;
+  const d = donnees;
+  switch (d.genre) {
+    case "appreciation": {
+      const note = d.note;
+      const valide = note === null || (typeof note === "number" && Number.isInteger(note) && note >= 1 && note <= 5);
+      return typeof d.parfumId === "string" && valide ? (d as unknown as FichePerso) : null;
+    }
+    case "impression":
+      return typeof d.parfumId === "string" && typeof d.noteeLe === "string" && typeof d.commentaire === "string" && estNote(d.tenue) && estNote(d.sillage) && estNote(d.projection)
+        ? (d as unknown as FichePerso)
+        : null;
+    case "regle": {
+      const r = d.regle;
+      const valide = estObjet(r) && estObjet(r.si) && typeof r.raison === "string" && (r.effet === "ecarter" || (r.effet === "malus" && typeof r.points === "number") || (r.effet === "dosage" && typeof r.dosage === "string"));
+      return typeof d.parfumId === "string" && typeof d.creeLe === "string" && valide ? (d as unknown as FichePerso) : null;
+    }
+    case "gouts":
+      return (d.grille === null || estObjet(d.grille)) && Array.isArray(d.coupes) && d.coupes.every((x) => typeof x === "string") ? (d as unknown as FichePerso) : null;
+    default:
+      return null;
+  }
 }
 
 /** Le document `users/{uid}/reglages/app`. */

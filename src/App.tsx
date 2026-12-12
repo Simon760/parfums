@@ -2,10 +2,13 @@ import { useEffect } from "react";
 import { useRegisterSW } from "virtual:pwa-register/react";
 import { Aujourdhui } from "./ecrans/Aujourdhui";
 import { Fiche } from "./ecrans/Fiche";
+import { Gouts } from "./ecrans/Gouts";
 import { Journal } from "./ecrans/Journal";
 import { Layering } from "./ecrans/Layering";
+import { Parcours } from "./ecrans/Parcours";
 import { Plus } from "./ecrans/Plus";
 import { Vestiaire } from "./ecrans/Vestiaire";
+import { usePerso } from "./etat/perso";
 import { theme } from "./etat/reglages";
 import { useStock } from "./etat/stock";
 import { useChemin, useDefilement } from "./routeur";
@@ -17,6 +20,7 @@ function Ecran({ chemin }: { chemin: string }) {
   if (chemin.startsWith("/parfum/")) return <Fiche id={decodeURIComponent(chemin.slice("/parfum/".length))} />;
   if (chemin === "/layering") return <Layering />;
   if (chemin === "/journal") return <Journal />;
+  if (chemin === "/plus/gouts") return <Gouts />;
   if (chemin === "/plus") return <Plus />;
   return <Aujourdhui />;
 }
@@ -32,6 +36,9 @@ export function App() {
     document.documentElement.dataset.theme = t;
     document.querySelector('meta[name="theme-color"]')?.setAttribute("content", COULEUR_BARRE[t]);
   }, [t]);
+
+  // Premier lancement après la mise à jour 1.2 : valider ses goûts, noter ses parfums. Passable.
+  const parcoursAFaire = !usePerso().gouts?.parcoursLe;
 
   const {
     needRefresh: [nouvelleVersion, setNouvelleVersion],
@@ -64,6 +71,8 @@ export function App() {
       )}
 
       <BarreOnglets chemin={chemin} />
+
+      {parcoursAFaire && <Parcours />}
     </>
   );
 }

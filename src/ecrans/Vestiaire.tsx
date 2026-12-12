@@ -1,18 +1,21 @@
 import { useMemo, useState } from "react";
 import { catalogue, correspond, parfums } from "../domaine/catalogue";
 import { GROUPES, GROUPE_PAR_PARFUM, type GroupeId } from "../domaine/familles";
-import { MOMENTS, OCCASIONS, SAISONS } from "../domaine/listes";
-import type { Moment, Occasion, Parfum, Saison } from "../domaine/schema";
-import { LIBELLE_MOMENT, LIBELLE_OCCASION, LIBELLE_SAISON } from "../domaine/texte";
+import { APPRECIATIONS, MOMENTS, OCCASIONS, SAISONS } from "../domaine/listes";
+import { noteRetenue, notesPeauDe, puissanceUtilisee, type Critere, type NotesPeau } from "../domaine/notes";
+import type { Appreciation, Moment, Occasion, Parfum, Saison } from "../domaine/schema";
+import { demiPoint, LIBELLE_MOMENT, LIBELLE_OCCASION, LIBELLE_SAISON, nombre } from "../domaine/texte";
 import { journal } from "../etat/journal";
+import { estNote, usePerso, type VuePerso } from "../etat/perso";
 import { creerStock, useStock } from "../etat/stock";
 import { Lien } from "../routeur";
 import { Badge, PastilleFamille, Puce, Titre, Vide } from "../ui/Composants";
 import { Feuille } from "../ui/Feuille";
 import { Flacon } from "../ui/Flacon";
 import { IcCoeur, IcCroix, IcCurseurs, IcRecherche } from "../ui/Icones";
+import { libelleAppreciation } from "../ui/Perso";
 
-type Tri = "nom" | "dernier" | "frequence" | "puissance" | "annee";
+type Tri = "nom" | "dernier" | "frequence" | "appreciation" | "mes_notes" | "tenue" | "sillage" | "puissance" | "annee";
 
 interface Filtres {
   requete: string;
@@ -21,6 +24,9 @@ interface Filtres {
   moment: Moment | null;
   occasion: Occasion | null;
   statut: "original" | "dupe" | null;
+  appreciation: Appreciation | null;
+  /** « notes » : ceux dont j'ai noté la tenue, le sillage ou la projection ; « a_noter » : les autres. */
+  mesNotes: "notes" | "a_noter" | null;
   puissance: 1 | 2 | 3 | 4 | null;
   format: "spray" | "huile" | null;
   fiabilite: "haute" | "moyenne" | "faible" | null;
@@ -34,6 +40,8 @@ const SANS_FILTRE: Filtres = {
   moment: null,
   occasion: null,
   statut: null,
+  appreciation: null,
+  mesNotes: null,
   puissance: null,
   format: null,
   fiabilite: null,
@@ -47,6 +55,10 @@ const TRIS: { valeur: Tri; libelle: string }[] = [
   { valeur: "nom", libelle: "Nom" },
   { valeur: "dernier", libelle: "Dernier porté" },
   { valeur: "frequence", libelle: "Le plus porté" },
+  { valeur: "appreciation", libelle: "Appréciation" },
+  { valeur: "mes_notes", libelle: "Mes notes" },
+  { valeur: "tenue", libelle: "Tenue" },
+  { valeur: "sillage", libelle: "Sillage" },
   { valeur: "puissance", libelle: "Puissance" },
   { valeur: "annee", libelle: "Année" },
 ];
@@ -56,12 +68,50 @@ const PUISSANCES = [1, 2, 3, 4] as const;
 const libellePuissance = (n: 1 | 2 | 3 | 4) => catalogue.echelles.puissance[String(n) as "1" | "2" | "3" | "4"].split(" :")[0]!;
 
 function nombreDeFiltres(f: Filtres): number {
-  return [f.saison, f.moment, f.occasion, f.statut, f.puissance, f.format, f.fiabilite].filter((x) => x !== null).length;
+  return [f.saison, f.moment, f.occasion, f.statut, f.appreciation, f.mesNotes, f.puissance, f.format, f.fiabilite].filter((x) => x !== null).length;
+}
+
+const peauDe = (vue: VuePerso, p: Parfum): NotesPeau | null => notesPeauDe(p, vue.notes[p.id]);
+const appreciationDe = (vue: VuePerso, p: Parfum): Appreciation | null => vue.appreciation[p.id] ?? p.perso.appreciation;
+
+/** Tenue ou sillage d'un parfum, avec la priorité commune : ma peau, puis le site, puis la note globale. */
+function noteDe(vue: VuePerso, p: Parfum, critere: Critere): number | null {
+  return noteRetenue(p, critere, peauDe(vue, p))?.valeur ?? null;
+}
+
+/** La moyenne de mes notes sur ma peau (celles que j'ai données) ; null si je n'ai rien noté. */
+function moyenneDeMesNotes(vue: VuePerso, p: Parfum): number | null {
+  const n = peauDe(vue, p);
+  const donnees = [n?.tenue, n?.projection, n?.sillage].filter((x): x is number => x !== null && x !== undefined);
+  return donnees.length ? donnees.reduce((a, b) => a + b, 0) / donnees.length : null;
+}
+
+/** Ce que la tuile précise sous le nom quand le tri porte sur une note : la valeur, et d'où elle vient. */
+function mentionDuTri(vue: VuePerso, p: Parfum, tri: Tri): string | null {
+  if (tri === "tenue" || tri === "sillage") {
+    const note = noteRetenue(p, tri, peauDe(vue, p));
+    const titre = tri === "tenue" ? "Tenue" : "Sillage";
+    if (!note) return `${titre} : aucun avis`;
+    if (note.origine === "peau") return `${titre} ${demiPoint(note.valeur)} · sur ma peau`;
+    if (note.origine === "globale") return `${titre} ≈ ${demiPoint(note.valeur)} · note globale`;
+    return `${titre} ${nombre(note.valeur, 1)} · ${note.source}`;
+  }
+  if (tri === "mes_notes") {
+    const m = moyenneDeMesNotes(vue, p);
+    return m === null ? "À noter" : `Mes notes : ${nombre(m, 1)} en moyenne`;
+  }
+  if (tri === "appreciation") {
+    const a = appreciationDe(vue, p);
+    return a ? libelleAppreciation(a) : "Pas encore d'appréciation";
+  }
+  if (tri === "puissance") return `Puissance ${puissanceUtilisee(p, peauDe(vue, p))} sur 4`;
+  return null;
 }
 
 export function Vestiaire() {
   const f = useStock(filtres);
   const entrees = useStock(journal);
+  const vue = usePerso();
   const [feuille, setFeuille] = useState(false);
   const modifier = (m: Partial<Filtres>) => filtres.ecrire((avant) => ({ ...avant, ...m }));
 
@@ -83,7 +133,9 @@ export function Vestiaire() {
       (!f.moment || p.usage.moments.includes(f.moment)) &&
       (!f.occasion || p.usage.occasions.includes(f.occasion)) &&
       (!f.statut || p.perso.statut === f.statut) &&
-      (!f.puissance || p.performance.puissance === f.puissance) &&
+      (!f.appreciation || appreciationDe(vue, p) === f.appreciation) &&
+      (!f.mesNotes || estNote(vue, p.id) === (f.mesNotes === "notes")) &&
+      (!f.puissance || puissanceUtilisee(p, peauDe(vue, p)) === f.puissance) &&
       (!f.format || p.format === f.format) &&
       (!f.fiabilite || p.fiabilite.niveau === f.fiabilite);
     const parNom = (a: Parfum, b: Parfum) => a.nom.localeCompare(b.nom, "fr");
@@ -91,11 +143,16 @@ export function Vestiaire() {
       nom: parNom,
       dernier: (a, b) => (usage.dernier.get(b.id) ?? "").localeCompare(usage.dernier.get(a.id) ?? "") || parNom(a, b),
       frequence: (a, b) => (usage.fois.get(b.id) ?? 0) - (usage.fois.get(a.id) ?? 0) || parNom(a, b),
-      puissance: (a, b) => b.performance.puissance - a.performance.puissance || parNom(a, b),
+      appreciation: (a, b) => (appreciationDe(vue, b) ?? 0) - (appreciationDe(vue, a) ?? 0) || parNom(a, b),
+      // Les parfums sans note passent après les autres.
+      mes_notes: (a, b) => (moyenneDeMesNotes(vue, b) ?? -1) - (moyenneDeMesNotes(vue, a) ?? -1) || parNom(a, b),
+      tenue: (a, b) => (noteDe(vue, b, "tenue") ?? -1) - (noteDe(vue, a, "tenue") ?? -1) || parNom(a, b),
+      sillage: (a, b) => (noteDe(vue, b, "sillage") ?? -1) - (noteDe(vue, a, "sillage") ?? -1) || parNom(a, b),
+      puissance: (a, b) => puissanceUtilisee(b, peauDe(vue, b)) - puissanceUtilisee(a, peauDe(vue, a)) || parNom(a, b),
       annee: (a, b) => (b.annee ?? 0) - (a.annee ?? 0) || parNom(a, b),
     };
     return parfums.filter(garde).sort(tris[f.tri]);
-  }, [f, usage]);
+  }, [f, usage, vue]);
 
   const actifs = nombreDeFiltres(f);
   const filtre = actifs > 0 || f.famille !== null || f.requete.trim() !== "";
@@ -143,6 +200,10 @@ export function Vestiaire() {
         <Puce actif={f.famille === null} onClick={() => modifier({ famille: null })}>
           Toutes
         </Puce>
+        <Puce actif={f.appreciation === 5} onClick={() => modifier({ appreciation: f.appreciation === 5 ? null : 5 })}>
+          <IcCoeur plein taille={14} className="text-accent-fort" />
+          Coups de cœur
+        </Puce>
         {GROUPES.map((g) => (
           <Puce key={g.id} actif={f.famille === g.id} onClick={() => modifier({ famille: f.famille === g.id ? null : g.id })}>
             <span className="size-2 rounded-full" style={{ background: g.couleur }} />
@@ -171,7 +232,7 @@ export function Vestiaire() {
         <ul className="mt-3 grid grid-cols-2 gap-x-3 gap-y-7 px-5">
           {liste.map((p, i) => (
             <li key={p.id} className="min-w-0">
-              <Tuile parfum={p} prioritaire={i < 4} />
+              <Tuile parfum={p} prioritaire={i < 4} coupDeCoeur={appreciationDe(vue, p) === 5} mention={mentionDuTri(vue, p, f.tri)} />
             </li>
           ))}
         </ul>
@@ -190,7 +251,7 @@ export function Vestiaire() {
   );
 }
 
-function Tuile({ parfum: p, prioritaire }: { parfum: Parfum; prioritaire: boolean }) {
+function Tuile({ parfum: p, prioritaire, coupDeCoeur, mention }: { parfum: Parfum; prioritaire: boolean; coupDeCoeur: boolean; mention: string | null }) {
   return (
     <Lien vers={`/parfum/${p.id}`} className="presse block">
       <div className="relative">
@@ -199,8 +260,8 @@ function Tuile({ parfum: p, prioritaire }: { parfum: Parfum; prioritaire: boolea
           {p.perso.statut === "dupe" && <Badge ton="verre">Dupe</Badge>}
           {p.format === "huile" && <Badge ton="verre">Huile</Badge>}
         </div>
-        {p.perso.favori && (
-          <span className="pastille-verre absolute top-3 right-3 z-[4] inline-flex size-[30px] items-center justify-center rounded-full text-accent-fort" role="img" aria-label="Favori">
+        {coupDeCoeur && (
+          <span className="pastille-verre absolute top-3 right-3 z-[4] inline-flex size-[30px] items-center justify-center rounded-full text-accent-fort" role="img" aria-label="Coup de cœur">
             <IcCoeur plein taille={14} />
           </span>
         )}
@@ -211,6 +272,7 @@ function Tuile({ parfum: p, prioritaire }: { parfum: Parfum; prioritaire: boolea
         <PastilleFamille idParfum={p.id} />
         {p.perso.reco === "en_pause" && <span className="text-sourdine"> · en pause</span>}
       </p>
+      {mention && <p className="mt-1.5 text-[12px] leading-snug font-semibold text-accent-fort tabular-nums">{mention}</p>}
     </Lien>
   );
 }
@@ -276,6 +338,21 @@ function FeuilleFiltres({
         ]}
         onChange={(statut) => modifier({ statut })}
       />
+      <Rangee
+        titre="Mon appréciation"
+        valeur={f.appreciation}
+        options={[...APPRECIATIONS].reverse().map((n) => ({ valeur: n, libelle: libelleAppreciation(n) }))}
+        onChange={(appreciation) => modifier({ appreciation })}
+      />
+      <Rangee
+        titre="Mes notes sur ma peau"
+        valeur={f.mesNotes}
+        options={[
+          { valeur: "notes", libelle: "Notés par moi" },
+          { valeur: "a_noter", libelle: "À noter" },
+        ]}
+        onChange={(mesNotes) => modifier({ mesNotes })}
+      />
       <Rangee titre="Puissance" valeur={f.puissance} options={PUISSANCES.map((n) => ({ valeur: n, libelle: libellePuissance(n) }))} onChange={(puissance) => modifier({ puissance })} />
       <Rangee
         titre="Format"
@@ -297,10 +374,10 @@ function FeuilleFiltres({
         onChange={(fiabilite) => modifier({ fiabilite })}
       />
 
-      <div className="sticky bottom-0 -mx-5 mt-7 flex gap-2.5 bg-haut px-5 pt-3">
+      <div className="pied-feuille -mx-5 mt-7 flex gap-2.5 bg-haut px-5 pt-3">
         <button
           type="button"
-          onClick={() => modifier({ saison: null, moment: null, occasion: null, statut: null, puissance: null, format: null, fiabilite: null })}
+          onClick={() => modifier({ saison: null, moment: null, occasion: null, statut: null, appreciation: null, mesNotes: null, puissance: null, format: null, fiabilite: null })}
           className="presse min-h-[52px] flex-1 rounded-full bg-surface-2 text-[14.5px] font-bold"
         >
           Effacer

@@ -23,8 +23,14 @@ export const NIVEAUX_PREUVE = [
   "marque",
   "retour_peau",
   "estimation",
+  "synthese_avis",
 ] as const;
 export const NIVEAUX_FIABILITE = ["haute", "moyenne", "faible"] as const;
-export const RECOS = ["normal", "rare", "en_pause", "base_layering"] as const;
+export const RECOS = ["normal", "en_pause", "base_layering"] as const;
 export const STATUTS_COMBO = ["valide", "a_tester", "a_eviter"] as const;
 export const CONTEXTES_DOSAGE = ["exterieur_chaud", "doux_ou_climatise", "froid"] as const;
+/** Niveaux de vent du moteur, du plus faible au plus fort. */
+export const NIVEAUX_VENT = ["calme", "sensible", "fort"] as const;
+export const EFFETS_REGLE = ["ecarter", "malus", "dosage"] as const;
+export const CONFIANCES = ["moyenne", "faible"] as const;
+export const APPRECIATIONS = [1, 2, 3, 4, 5] as const;

@@ -1,69 +1,101 @@
 /**
- * Moteur « Que porter ? » : déterministe, explicable, sans réseau ni stockage.
- * Il applique le barème de `regles_reco.score` tel quel ; chaque point ajouté ou retiré
- * laisse une trace (`Facteur`) qui sert à rédiger les raisons affichées.
+ * Moteur « Que porter ? », version 2 : déterministe, explicable, sans réseau ni stockage.
+ *
+ * C'est le portage, à l'identique, de l'implémentation de référence livrée avec la mise à jour 1.2
+ * (`docs/maj-1.2.md`, section 5). Trois principes, dans cet ordre :
+ *   1. les règles peau de Simon passent avant tout (une règle « écarter » sort le parfum des propositions) ;
+ *   2. viennent son appréciation et ses goûts ;
+ *   3. le profil technique du parfum (plage de température, climat, occasion, moment) fait le reste.
+ *
+ * Le barème chiffré est lu dans `regles_reco.score`, les goûts dans `preferences`. Chaque terme du score
+ * est un entier et laisse une trace (`Facteur`) qui sert à l'expliquer derrière « Pourquoi ? ».
  */
-import { groupeDe } from "./familles";
 import { MOMENTS } from "./listes";
+import { noteRetenue, notesPeauDe, puissanceUtilisee, type NotesPeau } from "./notes";
 import type {
-  Ajustement,
+  Appreciation,
   Catalogue,
   Combo,
+  Conditions,
   ContexteDosage,
   FacteurClimat,
   Moment,
+  NiveauVent,
   Occasion,
   Parfum,
+  ReglePeau,
 } from "./schema";
-import { LIBELLE_OCCASION, nombre, normaliser, plage } from "./texte";
+import { LIBELLE_OCCASION, nombre, plage } from "./texte";
 
 const DE_MOMENT: Record<Moment, string> = { jour: "de jour", soir: "du soir", nuit: "de nuit" };
 const LE_MOMENT: Record<Moment, string> = { jour: "le jour", soir: "le soir", nuit: "la nuit" };
+const RANG_VENT: Record<NiveauVent, number> = { calme: 0, sensible: 1, fort: 2 };
 
 export interface Contexte {
   /** Température extérieure, en °C. */
   temperature: number;
   /** Humidité relative en %, ou null si inconnue. */
   humidite: number | null;
-  /** Vent en km/h, ou null si inconnu. */
-  vent: number | null;
+  /** Niveau de vent : celui de la météo, ou celui que Simon a choisi. */
+  vent: NiveauVent;
   moment: Moment;
   occasion: Occasion | null;
   /** true = « surtout dedans » (intérieur climatisé ou chauffé). */
   dedans: boolean;
-  /** Ville, pour retrouver les retours peau qui la citent. */
-  ville?: string | null;
 }
 
-/** Ce que le journal et les données personnelles apportent au moteur. */
-export interface Historique {
+/** Grille de goûts : famille de goût → bande de température → valeur de -2 à +2. */
+export type Grille = Record<string, Record<string, number>>;
+
+/** Ce que les données personnelles de l'app apportent au moteur. Elles passent devant celles de la base. */
+export interface DonneesPerso {
   /** Date du jour (AAAA-MM-JJ), injectée pour que le moteur reste testable. */
   aujourdHui: string;
   /** id du parfum → date (AAAA-MM-JJ) de son dernier port. */
   dernierPort: Record<string, string>;
-  /** id du parfum → note personnelle sur 5. */
-  notePerso: Record<string, number>;
-  /** id du parfum → ajustements créés dans l'app (même format que la base). */
-  ajustements: Record<string, Ajustement[]>;
+  /** id du parfum → appréciation saisie dans l'app. */
+  appreciation: Record<string, Appreciation>;
+  /** id du parfum → impression sur la peau saisie dans l'app. */
+  impression: Record<string, NotesPeau>;
+  /** id du parfum → règles peau créées dans l'app ; elles s'ajoutent à celles de la base. */
+  regles: Record<string, ReglePeau[]>;
+  /** La grille de goûts modifiée dans l'app, ou null pour celle de la base. */
+  grille: Grille | null;
+  /** Identifiants des ajustements de goûts que Simon a coupés. */
+  modificateursCoupes: string[];
   /** Paires validées dans l'app, sous la forme « idA + idB » triée. */
   combosValides: string[];
 }
 
-export function historiqueVide(aujourdHui = "1970-01-01"): Historique {
-  return { aujourdHui, dernierPort: {}, notePerso: {}, ajustements: {}, combosValides: [] };
+export function donneesPersoVides(aujourdHui = "1970-01-01"): DonneesPerso {
+  return {
+    aujourdHui,
+    dernierPort: {},
+    appreciation: {},
+    impression: {},
+    regles: {},
+    grille: null,
+    modificateursCoupes: [],
+    combosValides: [],
+  };
 }
 
-export type CleFacteur =
-  | "temperature"
-  | FacteurClimat
-  | "occasion"
-  | "moment"
-  | "puissance"
-  | "rare"
-  | "favori"
-  | "ajustement"
-  | "layering"
-  | "porte_recemment";
+/** Les termes du score, comme dans la référence. Leur somme, base comprise, donne le score. */
+export interface DetailPoints {
+  base: number;
+  regle_peau?: number;
+  temperature: number;
+  climat: number;
+  occasion?: number;
+  moment: number;
+  puissance: number;
+  gouts: number;
+  appreciation: number;
+  layering: number;
+  journal: number;
+}
+
+export type CleFacteur = "regle_peau" | "temperature" | FacteurClimat | "occasion" | "moment" | "puissance" | "gouts" | "appreciation" | "layering" | "journal";
 
 export interface Facteur {
   cle: CleFacteur;
@@ -83,36 +115,69 @@ export interface Proposition {
   score: number;
   /** Score ramené à un pourcentage du maximum atteignable dans ce contexte. */
   adequation: number;
+  detail: DetailPoints;
+  /** Tous les termes du score, en clair, dans l'ordre du calcul. */
   facteurs: Facteur[];
   /** Deux ou trois raisons en clair, les plus importantes d'abord. */
   raisons: Facteur[];
-  dosage: { contexte: ContexteDosage; sprays: string };
-  retourPeau: string | null;
+  /** `regle` : la règle peau qui a remplacé le dosage de la fiche, s'il y en a une. */
+  dosage: { contexte: ContexteDosage; sprays: string; regle: ReglePeau | null };
+  /** Les retours peau de la fiche : affichés sur chaque proposition, pour que toute contradiction se voie. */
+  retoursPeau: string[];
   layering: OptionLayering | null;
+}
+
+/** Un parfum sorti des propositions par une règle peau. */
+export interface Ecarte {
+  parfum: Parfum;
+  regle: ReglePeau;
+  raison: string;
 }
 
 export interface Resultat {
   temperatureRessentie: number;
-  /** Tous les parfums proposables, du meilleur au moins bon. */
+  /** Identifiant de la bande de température (froid, frais, doux, chaud, canicule). */
+  bande: string;
+  /** Tous les parfums proposables, du meilleur au moins bon. Les écartés n'y figurent pas. */
   classement: Proposition[];
-  /** Les trois propositions, couvrant au moins deux grandes familles. */
+  /** Les trois propositions, couvrant au moins deux familles. */
   propositions: Proposition[];
   autres: Proposition[];
+  /** Écartés par une règle peau : à afficher en tête de « À éviter aujourd'hui », avec leur raison. */
+  ecartes: Ecarte[];
+  /** Les plus mal classés. */
   aEviter: Proposition[];
 }
 
 /** Part de la température intérieure dans le ressenti « surtout dedans » (texte du barème). */
 const POIDS_INTERIEUR = 0.85;
-const NOTE_PERSO_NEUTRE = 2.5;
 
 export function cleDePaire(a: string, b: string): string {
   return [a, b].sort().join(" + ");
 }
 
+/** Niveau de vent à partir du vent moyen et des rafales ; `null` si la météo ne donne ni l'un ni l'autre. */
+export function niveauDeVent(db: Catalogue, ventMoyen: number | null, rafales: number | null): NiveauVent | null {
+  if (ventMoyen === null && rafales === null) return null;
+  const v = db.regles_reco.seuils.vent;
+  const moyen = ventMoyen ?? 0;
+  const pointe = rafales ?? 0;
+  if (moyen >= v.fort.vent_moyen_kmh || pointe >= v.fort.rafales_kmh) return "fort";
+  if (moyen >= v.sensible.vent_moyen_kmh || pointe >= v.sensible.rafales_kmh) return "sensible";
+  return "calme";
+}
+
 export function temperatureRessentie(db: Catalogue, ctx: Contexte): number {
   if (!ctx.dedans) return ctx.temperature;
   const interieur = db.regles_reco.seuils.temperature_interieur_c;
-  return POIDS_INTERIEUR * interieur + (1 - POIDS_INTERIEUR) * ctx.temperature;
+  return POIDS_INTERIEUR * interieur + 0.15 * ctx.temperature;
+}
+
+/** Bande de température d'une température ressentie. */
+export function bandeDe(db: Catalogue, te: number): string {
+  const bandes = db.regles_reco.bandes_temperature_c;
+  const b = bandes.find((x) => (x.min ?? -999) <= te && te < (x.max ?? 999));
+  return (b ?? bandes[bandes.length - 1]!).id;
 }
 
 export function contexteDosage(db: Catalogue, ctx: Contexte): ContexteDosage {
@@ -123,26 +188,15 @@ export function contexteDosage(db: Catalogue, ctx: Contexte): ContexteDosage {
   return "doux_ou_climatise";
 }
 
-/** Facteurs climatiques qui jouent dans ce contexte (seulement dehors). */
-export function facteursClimatActifs(db: Catalogue, ctx: Contexte): FacteurClimat[] {
-  if (ctx.dedans) return [];
-  const s = db.regles_reco.seuils;
-  const actifs: FacteurClimat[] = [];
-  if (ctx.temperature >= s.chaleur_c) actifs.push("chaleur");
-  if (ctx.humidite !== null && ctx.humidite >= s.humidite_elevee_pct) actifs.push("humidite");
-  if (ctx.vent !== null && ctx.vent >= s.vent_fort_kmh) actifs.push("vent");
-  if (ctx.temperature < s.froid_c) actifs.push("froid");
-  return actifs;
-}
-
-export function ajustementApplicable(a: Ajustement, ctx: Contexte): boolean {
-  const si = a.si;
+/** Les conditions « si » d'une règle peau ou d'un ajustement de goûts : toutes facultatives, et cumulées. */
+export function conditionsReunies(si: Conditions, ctx: Contexte): boolean {
   if (si.dehors !== undefined && si.dehors !== !ctx.dedans) return false;
-  if (si.vent_min_kmh !== undefined && !(ctx.vent !== null && ctx.vent >= si.vent_min_kmh)) return false;
-  if (si.vent_max_kmh !== undefined && !(ctx.vent !== null && ctx.vent <= si.vent_max_kmh)) return false;
-  if (si.temperature_min_c !== undefined && !(ctx.temperature >= si.temperature_min_c)) return false;
-  if (si.temperature_max_c !== undefined && !(ctx.temperature <= si.temperature_max_c)) return false;
+  if (si.vent_min !== undefined && RANG_VENT[ctx.vent] < RANG_VENT[si.vent_min]) return false;
+  if (si.temperature_max_c !== undefined && ctx.temperature > si.temperature_max_c) return false;
+  if (si.temperature_min_c !== undefined && ctx.temperature < si.temperature_min_c) return false;
   if (si.humidite_min_pct !== undefined && !(ctx.humidite !== null && ctx.humidite >= si.humidite_min_pct)) return false;
+  if (si.moment !== undefined && !si.moment.includes(ctx.moment)) return false;
+  if (si.occasion !== undefined && !(ctx.occasion !== null && si.occasion.includes(ctx.occasion))) return false;
   return true;
 }
 
@@ -150,11 +204,73 @@ function joursEntre(avant: string, apres: string): number {
   return Math.round((Date.parse(apres) - Date.parse(avant)) / 86_400_000);
 }
 
-const TEXTE_CLIMAT: Record<FacteurClimat, { favorable: string; defavorable: string }> = {
+/** Porté hier ou avant-hier. Le port du jour ne compte pas : choisir un parfum le matin ne doit pas le faire reculer. */
+function porteRecemment(perso: DonneesPerso, id: string): number | null {
+  const dernier = perso.dernierPort[id];
+  if (!dernier) return null;
+  const jours = joursEntre(dernier, perso.aujourdHui);
+  return jours === 1 || jours === 2 ? jours : null;
+}
+
+export function appreciationDe(p: Parfum, perso: DonneesPerso): Appreciation | null {
+  return perso.appreciation[p.id] ?? p.perso.appreciation;
+}
+
+/** Les règles peau d'un parfum : celles de la base, puis celles créées dans l'app. */
+export function reglesDe(p: Parfum, perso: DonneesPerso): ReglePeau[] {
+  return [...p.perso.regles_peau, ...(perso.regles[p.id] ?? [])];
+}
+
+export interface PartGout {
+  accord: string;
+  famille: string;
+  poids: number;
+  valeur: number;
+}
+
+/** Valeur de chaque famille de goût dans ce contexte : la grille, plus les ajustements actifs, bornée à ±2. */
+export function valeursDesFamilles(db: Catalogue, ctx: Contexte, te: number, perso: DonneesPerso): Record<string, number> {
+  const pr = db.preferences;
+  const grille = perso.grille ?? pr.grille;
+  const b = bandeDe(db, te);
+  const valeur: Record<string, number> = {};
+  for (const famille of Object.keys(pr.familles_de_gout)) valeur[famille] = grille[famille]?.[b] ?? pr.grille[famille]?.[b] ?? 0;
+  for (const m of pr.modificateurs) {
+    const actif = (m.actif ?? true) && !perso.modificateursCoupes.includes(m.id);
+    if (!actif || !conditionsReunies(m.si, ctx)) continue;
+    for (const [famille, delta] of Object.entries(m.deltas)) valeur[famille] = (valeur[famille] ?? 0) + delta;
+  }
+  for (const famille of Object.keys(valeur)) valeur[famille] = Math.max(-2, Math.min(2, valeur[famille]!));
+  return valeur;
+}
+
+/** Points de goûts : 7,5 × la moyenne pondérée des cinq premiers accords classés, de -15 à +15. */
+export function pointsGouts(db: Catalogue, p: Parfum, ctx: Contexte, te: number, perso: DonneesPerso): { points: number; parts: PartGout[] } {
+  const pr = db.preferences;
+  const familleDe = new Map<string, string>();
+  for (const [famille, f] of Object.entries(pr.familles_de_gout)) for (const a of f.accords) familleDe.set(a, famille);
+  const valeur = valeursDesFamilles(db, ctx, te, perso);
+  const accords = p.accords.filter((a) => !pr.accords_ignores.includes(a) && familleDe.has(a)).slice(0, 5);
+  if (!accords.length) return { points: 0, parts: [] };
+  // Poids entiers : le calcul reste exact d'un langage à l'autre.
+  const poids = [5, 4, 3, 2, 1].slice(0, accords.length);
+  const parts = accords.map((accord, i) => {
+    const famille = familleDe.get(accord)!;
+    return { accord, famille, poids: poids[i]!, valeur: valeur[famille] ?? 0 };
+  });
+  const somme = parts.reduce((s, x) => s + x.poids * x.valeur, 0);
+  const total = poids.reduce((a, b) => a + b, 0);
+  return { points: Math.round((pr.calcul.points_max * somme) / (2 * total)), parts };
+}
+
+const TEXTE_CLIMAT: Record<Exclude<FacteurClimat, "vent">, { favorable: string; defavorable: string }> = {
   chaleur: { favorable: "Forte chaleur : il y rayonne", defavorable: "Forte chaleur : elle l'alourdit" },
   humidite: { favorable: "Humidité élevée : il reste net", defavorable: "Humidité élevée : son sucre risque de monter" },
-  vent: { favorable: "Vent fort : il y résiste", defavorable: "Vent fort : il s'y disperse" },
   froid: { favorable: "Froid : il s'y déploie", defavorable: "Froid : il s'y éteint" },
+};
+const TEXTE_VENT: Record<Exclude<NiveauVent, "calme">, { favorable: string; defavorable: string }> = {
+  sensible: { favorable: "Un peu de vent : il y résiste", defavorable: "Un peu de vent : il s'y disperse" },
+  fort: { favorable: "Vent fort : il y résiste", defavorable: "Vent fort : il s'y disperse" },
 };
 
 function estSpecialiste(p: Parfum, moment: Moment): boolean {
@@ -163,9 +279,9 @@ function estSpecialiste(p: Parfum, moment: Moment): boolean {
   return !m.includes("jour");
 }
 
-function idsAvecComboValide(db: Catalogue, hist: Historique): Set<string> {
+function idsAvecComboValide(db: Catalogue, perso: DonneesPerso): Set<string> {
   const ids = new Set<string>();
-  const validesApp = new Set(hist.combosValides);
+  const validesApp = new Set(perso.combosValides);
   for (const c of db.layerings.combos) {
     if (c.statut === "a_eviter") continue;
     if (c.statut === "valide" || validesApp.has(cleDePaire(c.base, c.dessus))) {
@@ -176,149 +292,193 @@ function idsAvecComboValide(db: Catalogue, hist: Historique): Set<string> {
   return ids;
 }
 
+/** Jamais proposé seul : une huile, un parfum en pause, une base de layering. */
 export function estProposable(p: Parfum): boolean {
   return p.format !== "huile" && p.perso.reco !== "en_pause" && p.perso.reco !== "base_layering";
 }
 
-interface Evaluation {
-  score: number;
-  facteurs: Facteur[];
-}
+export type Evaluation =
+  | { ecarte: ReglePeau }
+  | { ecarte?: undefined; score: number; detail: DetailPoints; facteurs: Facteur[]; dosageForce: ReglePeau | null };
 
 /** Applique le barème à un parfum. Ne tient pas compte des exclusions (voir `estProposable`). */
 export function evaluer(
   db: Catalogue,
   p: Parfum,
   ctx: Contexte,
-  hist: Historique,
-  avecCombo: Set<string> = idsAvecComboValide(db, hist),
+  perso: DonneesPerso,
+  avecCombo: Set<string> = idsAvecComboValide(db, perso),
 ): Evaluation {
-  const b = db.regles_reco.score;
+  const S = db.regles_reco.score;
+  const seuils = db.regles_reco.seuils;
   const facteurs: Facteur[] = [];
-  let score = b.base;
-  const ajouter = (f: Facteur) => {
-    score += f.points;
-    facteurs.push(f);
-  };
+  const dehors = !ctx.dedans;
 
-  // Température
+  // 1. Les retours de Simon d'abord.
+  let reglePeau: number | undefined;
+  let dosageForce: ReglePeau | null = null;
+  for (const regle of reglesDe(p, perso)) {
+    if (!conditionsReunies(regle.si, ctx)) continue;
+    if (regle.effet === "ecarter") return { ecarte: regle };
+    if (regle.effet === "malus") {
+      reglePeau = (reglePeau ?? 0) + regle.points;
+      facteurs.push({ cle: "regle_peau", points: regle.points, texte: regle.raison, perso: true });
+    } else {
+      dosageForce = regle;
+    }
+  }
+
+  // 2. Température.
+  const T = ctx.temperature;
   const te = temperatureRessentie(db, ctx);
   const { min, max } = p.usage.temperature_ideale_c;
-  const ou = ctx.dedans ? `Intérieur (≈ ${nombre(Math.round(te))} °C)` : `${nombre(ctx.temperature)} °C`;
-  if (te >= min && te <= max) {
+  const ou = ctx.dedans ? `Intérieur (≈ ${nombre(Math.round(te))} °C)` : `${nombre(T)} °C`;
+  let temperature: number;
+  if (min <= te && te <= max) {
     const centre = (min + max) / 2;
-    const demiPlage = (max - min) / 2;
-    const centrage = Math.round(10 * (1 - Math.abs(te - centre) / demiPlage));
-    const position =
-      centrage >= 7 ? "au cœur de sa plage idéale" : centrage >= 3 ? "dans sa plage idéale" : "en bord de sa plage idéale";
-    ajouter({
-      cle: "temperature",
-      points: b.temperature.dans_plage + centrage,
-      texte: `${ou} : ${position} (${plage(min, max)})`,
-    });
+    const demi = (max - min) / 2;
+    const centrage = Math.round(10 * (1 - Math.abs(te - centre) / demi));
+    temperature = S.temperature.dans_plage + centrage;
+    const position = centrage >= 7 ? "au cœur de sa plage idéale" : centrage >= 3 ? "dans sa plage idéale" : "en bord de sa plage idéale";
+    facteurs.push({ cle: "temperature", points: temperature, texte: `${ou} : ${position} (${plage(min, max)})` });
   } else {
-    const tropFroid = te < min;
-    const ecart = tropFroid ? min - te : te - max;
-    const malus = Math.min(b.temperature.malus_max, b.temperature.malus_par_degre_hors_plage * ecart);
+    const ecart = Math.min(Math.abs(te - min), Math.abs(te - max));
+    temperature = -Math.round(Math.min(S.temperature.malus_max, ecart * S.temperature.malus_par_degre_hors_plage));
     const degres = Math.max(1, Math.round(ecart));
-    ajouter({
-      cle: "temperature",
-      points: -malus,
-      texte: `${ou} : ${degres}° ${tropFroid ? "sous" : "au-dessus de"} sa plage (${plage(min, max)})`,
-    });
+    facteurs.push({ cle: "temperature", points: temperature, texte: `${ou} : ${degres}° ${te < min ? "sous" : "au-dessus de"} sa plage (${plage(min, max)})` });
   }
 
-  // Climat (dehors uniquement)
-  const actifs = facteursClimatActifs(db, ctx);
-  for (const f of actifs) {
-    const effet = p.usage.climat[f];
-    if (effet === "neutre") continue;
-    ajouter({ cle: f, points: b.climat[effet], texte: TEXTE_CLIMAT[f][effet] });
+  // 3. Climat, seulement dehors.
+  const cl = p.usage.climat;
+  let climat = 0;
+  const climatique = (cle: Exclude<FacteurClimat, "vent">) => {
+    const effet = cl[cle];
+    climat += S.climat[effet];
+    if (effet !== "neutre") facteurs.push({ cle, points: S.climat[effet], texte: TEXTE_CLIMAT[cle][effet] });
+  };
+  if (dehors) {
+    if (T >= seuils.chaleur_c) climatique("chaleur");
+    if (ctx.humidite !== null && ctx.humidite >= seuils.humidite_elevee_pct) climatique("humidite");
+    if (T < seuils.froid_c) climatique("froid");
+    if (ctx.vent !== "calme") {
+      // Vent fort : la valeur entière. Vent sensible : la moitié.
+      const points = ctx.vent === "fort" ? S.climat[cl.vent] : Math.floor(S.climat[cl.vent] / 2);
+      climat += points;
+      if (cl.vent !== "neutre") facteurs.push({ cle: "vent", points, texte: TEXTE_VENT[ctx.vent][cl.vent] });
+    }
   }
 
-  // Occasion
+  // 4. Occasion.
+  let occasion: number | undefined;
   if (ctx.occasion) {
     const libelle = LIBELLE_OCCASION[ctx.occasion].toLowerCase();
-    if (p.usage.occasions.includes(ctx.occasion)) {
-      ajouter({ cle: "occasion", points: b.occasion.correspond, texte: `Dans son registre : ${libelle}` });
-    } else {
-      ajouter({ cle: "occasion", points: b.occasion.ne_correspond_pas, texte: `Pas pensé pour : ${libelle}` });
-    }
+    const correspond = p.usage.occasions.includes(ctx.occasion);
+    occasion = correspond ? S.occasion.correspond : S.occasion.ne_correspond_pas;
+    facteurs.push({ cle: "occasion", points: occasion, texte: correspond ? `Dans son registre : ${libelle}` : `Pas pensé pour : ${libelle}` });
   }
 
-  // Moment
+  // 5. Moment.
+  let moment: number;
   if (p.usage.moments.includes(ctx.moment)) {
+    moment = S.moment.correspond;
     if (estSpecialiste(p, ctx.moment)) {
-      ajouter({
-        cle: "moment",
-        points: b.moment.correspond + b.moment.specialiste,
-        texte: `Parfum ${DE_MOMENT[ctx.moment]} : c'est son moment`,
-      });
+      moment += S.moment.specialiste;
+      facteurs.push({ cle: "moment", points: moment, texte: `Parfum ${DE_MOMENT[ctx.moment]} : c'est son moment` });
     } else {
-      ajouter({ cle: "moment", points: b.moment.correspond, texte: `Se porte aussi bien ${LE_MOMENT[ctx.moment]}` });
+      facteurs.push({ cle: "moment", points: moment, texte: `Se porte aussi bien ${LE_MOMENT[ctx.moment]}` });
     }
   } else {
+    moment = S.moment.ne_correspond_pas;
     const siens = MOMENTS.filter((m) => p.usage.moments.includes(m)).map((m) => DE_MOMENT[m]);
-    ajouter({ cle: "moment", points: b.moment.ne_correspond_pas, texte: `Plutôt un parfum ${siens.join(" et ")}` });
+    facteurs.push({ cle: "moment", points: moment, texte: `Plutôt un parfum ${siens.join(" et ")}` });
   }
 
-  // Puissance
-  const ventFort = actifs.includes("vent");
-  if ((ctx.dedans || ctx.occasion === "bureau") && p.performance.puissance === 4) {
-    ajouter({
-      cle: "puissance",
-      points: b.puissance.interieur_ou_bureau_avec_puissance_4,
-      texte: ctx.dedans ? "Très puissant pour un espace fermé" : "Très puissant pour le bureau",
-    });
+  // 6. Puissance : celle que Simon ressent s'il a noté son sillage ou sa projection.
+  const pw = puissanceUtilisee(p, notesPeauDe(p, perso.impression[p.id]));
+  let puissance = 0;
+  if ((!dehors || ctx.occasion === "bureau") && pw === 4) {
+    const points = S.puissance.interieur_ou_bureau_avec_puissance_4;
+    puissance += points;
+    facteurs.push({ cle: "puissance", points, texte: ctx.dedans ? "Très puissant pour un espace fermé" : "Très puissant pour le bureau" });
   }
-  if (!ctx.dedans && ventFort && p.performance.puissance === 1) {
-    ajouter({ cle: "puissance", points: b.puissance.exterieur_vente_avec_puissance_1, texte: "Léger : le vent l'emporte" });
-  }
-
-  // Perso
-  if (p.perso.reco === "rare") ajouter({ cle: "rare", points: b.perso.reco_rare, texte: "Je le porte peu" });
-  if (p.perso.favori) ajouter({ cle: "favori", points: b.perso.favori, texte: "Un de mes favoris" });
-  for (const a of [...p.perso.ajustements, ...(hist.ajustements[p.id] ?? [])]) {
-    if (ajustementApplicable(a, ctx)) ajouter({ cle: "ajustement", points: a.points, texte: a.raison, perso: true });
-  }
-  if (avecCombo.has(p.id)) {
-    ajouter({ cle: "layering", points: b.layering.combo_valide_disponible, texte: "Un layering validé existe" });
-  }
-  const dernier = hist.dernierPort[p.id];
-  if (dernier) {
-    const jours = joursEntre(dernier, hist.aujourdHui);
-    // Hier ou avant-hier. Le port du jour ne compte pas : choisir un parfum le matin
-    // ne doit pas le faire reculer dans le classement de la journée.
-    if (jours === 1 || jours === 2) {
-      ajouter({
-        cle: "porte_recemment",
-        points: b.perso.porte_dans_les_2_derniers_jours,
-        texte: jours === 1 ? "Porté hier" : "Porté avant-hier",
-      });
-    }
+  if (dehors && pw === 1 && ctx.vent !== "calme") {
+    const points = ctx.vent === "fort" ? S.puissance.exterieur_vent_fort_avec_puissance_1 : S.puissance.exterieur_vent_sensible_avec_puissance_1;
+    puissance += points;
+    facteurs.push({ cle: "puissance", points, texte: "Léger : le vent l'emporte" });
   }
 
-  return { score, facteurs };
+  // 7. Les goûts de Simon.
+  const g = pointsGouts(db, p, ctx, te, perso);
+  facteurs.push({ cle: "gouts", points: g.points, texte: texteGouts(db, g) });
+
+  // 8. Son appréciation.
+  const a = appreciationDe(p, perso);
+  const appreciation = a ? S.appreciation.points[String(a) as "1" | "2" | "3" | "4" | "5"] : 0;
+  facteurs.push({
+    cle: "appreciation",
+    points: appreciation,
+    texte: a ? `Mon appréciation : ${db.echelles.appreciation[String(a) as "1" | "2" | "3" | "4" | "5"].toLowerCase()}` : "Mon appréciation : pas encore donnée",
+  });
+
+  const layering = avecCombo.has(p.id) ? S.layering.combo_valide_disponible : 0;
+  if (layering) facteurs.push({ cle: "layering", points: layering, texte: "Un layering validé existe" });
+
+  const jours = porteRecemment(perso, p.id);
+  const journal = jours ? S.journal.porte_dans_les_2_derniers_jours : 0;
+  if (jours) facteurs.push({ cle: "journal", points: journal, texte: jours === 1 ? "Porté hier" : "Porté avant-hier" });
+
+  const detail: DetailPoints = { base: S.base, temperature, climat, moment, puissance, gouts: g.points, appreciation, layering, journal };
+  if (reglePeau !== undefined) detail.regle_peau = reglePeau;
+  if (occasion !== undefined) detail.occasion = occasion;
+  // Tous les termes sont des entiers : le total est exact.
+  const score = Object.values(detail).reduce((s, x) => s + x, 0);
+  return { score, detail, facteurs, dosageForce };
 }
 
-/** Score maximal atteignable dans ce contexte, hors bonus personnels : sert au pourcentage. */
+/** « Mes goûts : ambré, vanillé, gourmand (j'adore) » : la famille qui pèse le plus dans le sens du total. */
+function texteGouts(db: Catalogue, g: { points: number; parts: PartGout[] }): string {
+  if (!g.parts.length) return "Mes goûts : aucun de ses accords n'est classé";
+  if (g.points === 0) return "Mes goûts : neutre dans ces conditions";
+  const sens = Math.sign(g.points);
+  const parFamille = new Map<string, number>();
+  for (const x of g.parts) parFamille.set(x.famille, (parFamille.get(x.famille) ?? 0) + x.poids * x.valeur);
+  const [famille] = [...parFamille].sort((x, y) => sens * (y[1] - x[1]))[0]!;
+  const valeur = g.parts.find((x) => x.famille === famille)!.valeur;
+  const libelle = db.preferences.familles_de_gout[famille]!.libelle.toLowerCase();
+  const mot = db.preferences.echelle[String(valeur) as "-2" | "-1" | "0" | "1" | "2"].toLowerCase();
+  return `Mes goûts : ${libelle} (${mot})`;
+}
+
+/** Score maximal atteignable dans ce contexte : sert au pourcentage d'adéquation. */
 export function scoreMaximal(db: Catalogue, ctx: Contexte): number {
-  const b = db.regles_reco.score;
+  const S = db.regles_reco.score;
+  const seuils = db.regles_reco.seuils;
+  let climat = 0;
+  if (!ctx.dedans) {
+    if (ctx.temperature >= seuils.chaleur_c) climat += S.climat.favorable;
+    if (ctx.humidite !== null && ctx.humidite >= seuils.humidite_elevee_pct) climat += S.climat.favorable;
+    if (ctx.temperature < seuils.froid_c) climat += S.climat.favorable;
+    if (ctx.vent === "fort") climat += S.climat.favorable;
+    if (ctx.vent === "sensible") climat += Math.floor(S.climat.favorable / 2);
+  }
   return (
-    b.base +
-    b.temperature.dans_plage +
+    S.base +
+    S.temperature.dans_plage +
     10 +
-    b.moment.correspond +
-    b.moment.specialiste +
-    (ctx.occasion ? b.occasion.correspond : 0) +
-    b.climat.favorable * facteursClimatActifs(db, ctx).length
+    S.moment.correspond +
+    S.moment.specialiste +
+    (ctx.occasion ? S.occasion.correspond : 0) +
+    climat +
+    db.preferences.calcul.points_max +
+    S.appreciation.points["5"]
   );
 }
 
 function raisons(facteurs: Facteur[], sens: "pour" | "contre"): Facteur[] {
-  const temperature = facteurs.find((f) => f.cle === "temperature");
-  const perso = facteurs.filter((f) => f.perso);
-  const reste = facteurs
+  const utiles = facteurs.filter((f) => f.points !== 0);
+  const temperature = utiles.find((f) => f.cle === "temperature");
+  const perso = utiles.filter((f) => f.perso);
+  const reste = utiles
     .filter((f) => f !== temperature && !f.perso)
     .filter((f) => (sens === "pour" ? true : f.points < 0))
     .sort((a, b) => (sens === "pour" ? Math.abs(b.points) - Math.abs(a.points) : a.points - b.points));
@@ -332,32 +492,17 @@ function raisons(facteurs: Facteur[], sens: "pour" | "contre"): Facteur[] {
   return choisis;
 }
 
-/** Retour peau de la base qui concerne ce contexte (ville citée, vent, chaleur, froid). */
-export function retourPeauPertinent(db: Catalogue, p: Parfum, ctx: Contexte): string | null {
-  const s = db.regles_reco.seuils;
-  const mots: string[] = [];
-  if (ctx.ville) mots.push(normaliser(ctx.ville));
-  if (!ctx.dedans && ctx.vent !== null && ctx.vent >= s.vent_fort_kmh) mots.push("vent");
-  if (!ctx.dedans && ctx.temperature >= s.chaleur_c) mots.push("chaud", "chaleur");
-  if (!ctx.dedans && ctx.temperature < s.froid_c) mots.push("froid");
-  if (!mots.length) return null;
-  for (const retour of p.perso.retour_peau) {
-    const texte = ` ${normaliser(retour)} `;
-    if (mots.some((m) => m && texte.includes(` ${m} `))) return retour;
-  }
-  return null;
-}
-
-function optionLayering(db: Catalogue, p: Parfum, ctx: Contexte, hist: Historique): OptionLayering | null {
+function optionLayering(db: Catalogue, p: Parfum, ctx: Contexte, perso: DonneesPerso, ecartes: Set<string>): OptionLayering | null {
   const parId = new Map(db.parfums.map((x) => [x.id, x]));
   const te = temperatureRessentie(db, ctx);
-  const validesApp = new Set(hist.combosValides);
+  const validesApp = new Set(perso.combosValides);
   let meilleur: { option: OptionLayering; rang: number } | null = null;
   for (const combo of db.layerings.combos) {
     if (combo.statut === "a_eviter") continue;
     if (combo.base !== p.id && combo.dessus !== p.id) continue;
     const partenaire = parId.get(combo.base === p.id ? combo.dessus : combo.base);
-    if (!partenaire || partenaire.perso.reco === "en_pause") continue;
+    // Un partenaire écarté aujourd'hui par une règle peau ne revient pas par le layering.
+    if (!partenaire || partenaire.perso.reco === "en_pause" || ecartes.has(partenaire.id)) continue;
     const t = partenaire.usage.temperature_ideale_c;
     const adapte = te >= t.min && te <= t.max && (partenaire.format === "huile" || partenaire.usage.moments.includes(ctx.moment));
     if (!adapte) continue;
@@ -369,49 +514,58 @@ function optionLayering(db: Catalogue, p: Parfum, ctx: Contexte, hist: Historiqu
   return meilleur?.option ?? null;
 }
 
-export function recommander(db: Catalogue, ctx: Contexte, hist: Historique = historiqueVide()): Resultat {
-  const avecCombo = idsAvecComboValide(db, hist);
+export function recommander(db: Catalogue, ctx: Contexte, perso: DonneesPerso = donneesPersoVides()): Resultat {
+  const avecCombo = idsAvecComboValide(db, perso);
   const maximum = scoreMaximal(db, ctx);
-  const dosage = contexteDosage(db, ctx);
+  const contexte = contexteDosage(db, ctx);
+  const te = temperatureRessentie(db, ctx);
 
-  const classement: Proposition[] = db.parfums.filter(estProposable).map((parfum) => {
-    const { score, facteurs } = evaluer(db, parfum, ctx, hist, avecCombo);
-    return {
+  const classement: Proposition[] = [];
+  const ecartes: Ecarte[] = [];
+  for (const parfum of db.parfums) {
+    if (!estProposable(parfum)) continue;
+    const e = evaluer(db, parfum, ctx, perso, avecCombo);
+    if (e.ecarte) {
+      ecartes.push({ parfum, regle: e.ecarte, raison: e.ecarte.raison });
+      continue;
+    }
+    const force = e.dosageForce?.effet === "dosage" ? e.dosageForce : null;
+    classement.push({
       parfum,
-      score,
-      adequation: Math.max(0, Math.min(100, Math.round((score / maximum) * 100))),
-      facteurs,
-      raisons: raisons(facteurs, "pour"),
-      dosage: { contexte: dosage, sprays: parfum.usage.dosage_sprays[dosage] },
-      retourPeau: retourPeauPertinent(db, parfum, ctx),
+      score: e.score,
+      adequation: Math.max(0, Math.min(100, Math.round((e.score / maximum) * 100))),
+      detail: e.detail,
+      facteurs: e.facteurs,
+      raisons: raisons(e.facteurs, "pour"),
+      dosage: { contexte, sprays: force ? force.dosage : parfum.usage.dosage_sprays[contexte], regle: force },
+      retoursPeau: parfum.perso.retour_peau,
       layering: null,
-    };
-  });
+    });
+  }
 
-  // Départage : note perso, le moins récemment porté, note de tenue, ordre alphabétique.
-  const tenue = (p: Parfum) => p.performance.tenue?.note_sur_10 ?? -1;
+  // Départage : appréciation, le moins récemment porté, tenue la plus haute, identifiant.
+  const appreciation = (p: Parfum) => appreciationDe(p, perso) ?? 0;
+  const tenue = (p: Parfum) => noteRetenue(p, "tenue", notesPeauDe(p, perso.impression[p.id]))?.valeur ?? 0;
   classement.sort((a, b) => {
     if (b.score !== a.score) return b.score - a.score;
-    const na = hist.notePerso[a.parfum.id] ?? NOTE_PERSO_NEUTRE;
-    const nb = hist.notePerso[b.parfum.id] ?? NOTE_PERSO_NEUTRE;
-    if (nb !== na) return nb - na;
-    const da = hist.dernierPort[a.parfum.id] ?? "";
-    const dbb = hist.dernierPort[b.parfum.id] ?? "";
+    if (appreciation(b.parfum) !== appreciation(a.parfum)) return appreciation(b.parfum) - appreciation(a.parfum);
+    const da = perso.dernierPort[a.parfum.id] ?? "";
+    const dbb = perso.dernierPort[b.parfum.id] ?? "";
     if (da !== dbb) return da < dbb ? -1 : 1;
     if (tenue(b.parfum) !== tenue(a.parfum)) return tenue(b.parfum) - tenue(a.parfum);
-    return a.parfum.nom.localeCompare(b.parfum.nom, "fr");
+    return a.parfum.id < b.parfum.id ? -1 : a.parfum.id > b.parfum.id ? 1 : 0;
   });
 
-  // Diversité : les trois propositions couvrent au moins deux grandes familles.
-  const propositions = classement.slice(0, 3);
-  if (propositions.length === 3) {
-    const groupes = new Set(propositions.map((x) => groupeDe(x.parfum.id).id));
-    if (groupes.size === 1) {
-      const autre = classement.slice(3).find((x) => !groupes.has(groupeDe(x.parfum.id).id));
-      if (autre) propositions[2] = autre;
+  // Diversité : au moins deux familles dans les trois propositions.
+  const propositions = classement.slice(0, 2);
+  for (const x of classement.slice(2)) {
+    if (new Set([...propositions, x].map((y) => y.parfum.famille)).size >= 2) {
+      propositions.push(x);
+      break;
     }
   }
-  for (const prop of propositions) prop.layering = optionLayering(db, prop.parfum, ctx, hist);
+  const idsEcartes = new Set(ecartes.map((x) => x.parfum.id));
+  for (const prop of propositions) prop.layering = optionLayering(db, prop.parfum, ctx, perso, idsEcartes);
 
   const retenus = new Set(propositions);
   const suite = classement.filter((x) => !retenus.has(x));
@@ -422,5 +576,5 @@ export function recommander(db: Catalogue, ctx: Contexte, hist: Historique = his
     .reverse()
     .map((x) => ({ ...x, raisons: raisons(x.facteurs, "contre") }));
 
-  return { temperatureRessentie: temperatureRessentie(db, ctx), classement, propositions, autres, aEviter };
+  return { temperatureRessentie: te, bande: bandeDe(db, te), classement, propositions, autres, ecartes, aEviter };
 }

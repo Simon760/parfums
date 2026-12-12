@@ -1,12 +1,16 @@
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { catalogue } from "../domaine/catalogue";
+import { journal } from "../etat/journal";
+import { usePerso } from "../etat/perso";
 import { photosPerso } from "../etat/photos";
-import { theme } from "../etat/reglages";
+import { dateLocale, theme } from "../etat/reglages";
+import { dernierExport, exporter, importer, type BilanImport } from "../etat/sauvegarde";
 import { useStock } from "../etat/stock";
 import { nuage, seConnecter, seDeconnecter, synchroLe } from "../nuage/nuage";
+import { Lien } from "../routeur";
 import { aUnePhoto } from "../ui/Flacon";
 import { Segmente, Titre } from "../ui/Composants";
-import { IcLune, IcSoleil } from "../ui/Icones";
+import { IcDroite, IcLune, IcSoleil } from "../ui/Icones";
 import { dateEnClair, quand, useEnLigne } from "../ui/outils";
 
 const A_VENIR = [
@@ -15,7 +19,6 @@ const A_VENIR = [
   "Dupes : les originaux à acheter",
   "Valise de voyage",
   "Calendrier des saisons",
-  "Export et import des données",
 ];
 
 export function Plus() {
@@ -23,6 +26,7 @@ export function Plus() {
   const mesPhotos = useStock(photosPerso);
   const meta = catalogue.meta;
   const avecPhoto = catalogue.parfums.filter((p) => mesPhotos[p.id] || aUnePhoto(p)).length;
+  const { gouts } = usePerso();
   return (
     <>
       <Titre sur="Réglages et base">Plus</Titre>
@@ -55,7 +59,24 @@ export function Plus() {
           </div>
         </Bloc>
 
+        <Bloc titre="Que porter ?">
+          <Lien vers="/plus/gouts" className="presse flex min-h-[64px] items-center gap-3 px-[18px] py-3">
+            <span className="min-w-0 flex-1">
+              <span className="block text-[15px] font-bold">Mes goûts</span>
+              <span className={`mt-0.5 block text-[12.5px] leading-snug ${gouts?.valideLe ? "text-sourdine" : "text-accent-fort"}`}>
+                {gouts?.valideLe ? `Grille validée le ${dateEnClair(gouts.valideLe)}` : "Grille de départ, à valider"}
+              </span>
+            </span>
+            <IcDroite taille={16} className="shrink-0 text-sourdine" />
+          </Lien>
+        </Bloc>
+        <p className="mt-3 px-1 text-[12.5px] leading-snug text-sourdine">
+          Ce que tu as envie de porter selon la température : huit familles, cinq bandes, et trois ajustements de contexte.
+        </p>
+
         <Synchronisation />
+
+        <MesDonnees />
 
         <Bloc titre="La base">
           <dl>
@@ -102,7 +123,115 @@ export function Plus() {
   );
 }
 
-/** Connexion à la base en ligne : le journal et les réglages y sont recopiés et suivis d'un appareil à l'autre. */
+/**
+ * Export et import de mes données personnelles : journal, appréciations, impressions, règles, goûts, villes.
+ * L'import ne supprime jamais rien : il ajoute ce qui manque, et garde la version la plus récente de chaque fiche.
+ */
+function MesDonnees() {
+  const entrees = useStock(journal);
+  const vue = usePerso();
+  const le = useStock(dernierExport);
+  const champ = useRef<HTMLInputElement>(null);
+  const [message, setMessage] = useState<{ texte: string; erreur?: boolean } | null>(null);
+  const [lien, setLien] = useState<{ url: string; nom: string } | null>(null);
+
+  const compte = (liste: Record<string, unknown[]>) => Object.values(liste).reduce((n, x) => n + x.length, 0);
+
+  const exporterTout = async () => {
+    const nom = `olfactotheque-donnees-${dateLocale()}.json`;
+    const fichier = new File([JSON.stringify(exporter(), null, 2)], nom, { type: "application/json" });
+    setMessage(null);
+    // Sur iPhone, la feuille de partage est le moyen sûr d'enregistrer un fichier ; ailleurs, un téléchargement.
+    try {
+      if (navigator.canShare?.({ files: [fichier] })) {
+        await navigator.share({ files: [fichier], title: "Mes données Olfactothèque" });
+        setMessage({ texte: "Export prêt : enregistre le fichier où tu veux." });
+        return;
+      }
+    } catch (e) {
+      if ((e as Error).name === "AbortError") return;
+    }
+    if (lien) URL.revokeObjectURL(lien.url);
+    const url = URL.createObjectURL(fichier);
+    setLien({ url, nom });
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = nom;
+    a.click();
+    setMessage({ texte: "Export téléchargé." });
+  };
+
+  const importerFichier = async (fichier: File | undefined) => {
+    if (!fichier) return;
+    let bilan: BilanImport | null = null;
+    try {
+      bilan = importer(JSON.parse(await fichier.text()));
+    } catch {
+      bilan = null;
+    }
+    if (champ.current) champ.current.value = "";
+    if (!bilan) {
+      setMessage({ texte: "Ce fichier n'est pas un export de l'Olfactothèque. Rien n'a été modifié.", erreur: true });
+      return;
+    }
+    const ajouts = [
+      bilan.ports > 0 && `${bilan.ports} port${bilan.ports > 1 ? "s" : ""} du journal`,
+      bilan.fiches > 0 && `${bilan.fiches} note${bilan.fiches > 1 ? "s" : ""}, règle${bilan.fiches > 1 ? "s" : ""} ou réglage${bilan.fiches > 1 ? "s" : ""}`,
+      bilan.villes > 0 && `${bilan.villes} ville${bilan.villes > 1 ? "s" : ""}`,
+    ].filter(Boolean);
+    setMessage({ texte: ajouts.length ? `Import terminé : ${ajouts.join(", ")} repris du fichier. Rien n'a été supprimé.` : "Import terminé : tout était déjà sur cet appareil." });
+  };
+
+  return (
+    <>
+      <Bloc titre="Mes données">
+        <dl>
+          <Rang terme="Ports dans le journal">{entrees.length}</Rang>
+          <Rang terme="Appréciations">{Object.keys(vue.appreciation).length}</Rang>
+          <Rang terme="Impressions sur ma peau">{compte(vue.impressions)}</Rang>
+          <Rang terme="Règles acceptées">{compte(vue.regles)}</Rang>
+          <Rang terme="Dernier export">{le ? quand(le) : "jamais"}</Rang>
+        </dl>
+        <div className="grid grid-cols-1 gap-2.5 p-3 pt-1">
+          <button type="button" onClick={() => void exporterTout()} className="presse min-h-[52px] rounded-full bg-encre text-[14.5px] font-bold text-sur-encre">
+            Exporter mes données
+          </button>
+          <button type="button" onClick={() => champ.current?.click()} className="presse min-h-[52px] rounded-full bg-surface-2 text-[14.5px] font-bold">
+            Importer un fichier
+          </button>
+          <input
+            ref={champ}
+            type="file"
+            accept="application/json,.json"
+            className="sr-only"
+            tabIndex={-1}
+            aria-hidden
+            onChange={(ev) => void importerFichier(ev.target.files?.[0])}
+          />
+          {message && (
+            <p role="status" className={`px-2 text-[13.5px] leading-snug font-semibold ${message.erreur ? "text-mauvais" : "text-bon"}`}>
+              {message.texte}
+              {lien && !message.erreur && (
+                <>
+                  {" "}
+                  <a href={lien.url} download={lien.nom} className="underline underline-offset-4">
+                    Télécharger à nouveau
+                  </a>
+                </>
+              )}
+            </p>
+          )}
+        </div>
+      </Bloc>
+      <p className="mt-3 px-1 text-[12.5px] leading-snug text-sourdine">
+        Un seul fichier : journal, appréciations, impressions, règles et goûts. Il redit aussi tes règles et tes notes avec les champs de la base, pour
+        demander leur intégration. Les photos des flacons n'y sont pas. Importer n'efface jamais rien.
+      </p>
+    </>
+  );
+}
+
+/** Connexion à la base en ligne : le journal, mes données personnelles et les réglages y sont recopiés et suivis d'un appareil à l'autre. */
 function Synchronisation() {
   const n = useStock(nuage);
   const le = useStock(synchroLe);
@@ -121,7 +250,7 @@ function Synchronisation() {
     <>
       <Bloc titre="Synchronisation">
         {n.etat === "absent" && (
-          <p className="p-[18px] text-[14px] leading-snug text-texte-2">Pas encore reliée à la base en ligne. Ton journal et tes réglages restent sur cet appareil.</p>
+          <p className="p-[18px] text-[14px] leading-snug text-texte-2">Pas encore reliée à la base en ligne. Ton journal, tes notes et tes réglages restent sur cet appareil.</p>
         )}
 
         {n.etat === "demarrage" && <p className="p-[18px] text-[14px] text-sourdine">Vérification…</p>}
@@ -185,13 +314,14 @@ function Synchronisation() {
       </Bloc>
       {n.etat === "deconnecte" && (
         <p className="mt-3 px-1 text-[12.5px] leading-snug text-sourdine">
-          Une fois connecté, ton journal et tes réglages sont enregistrés en ligne et suivis sur tes appareils. Sans connexion, tout reste sur ce téléphone.
+          Une fois connecté, ton journal, tes appréciations, tes impressions, tes règles, tes goûts et tes réglages sont enregistrés en ligne et suivis sur tes
+          appareils. Sans connexion, tout reste sur ce téléphone.
         </p>
       )}
       {n.etat === "connecte" && (
         <p className="mt-3 px-1 text-[12.5px] leading-snug text-sourdine">
           {enLigne
-            ? "Ton journal et tes réglages sont enregistrés en ligne. Te déconnecter ne supprime rien sur ce téléphone."
+            ? "Ton journal, tes notes, tes règles, tes goûts et tes réglages sont enregistrés en ligne. Te déconnecter ne supprime rien sur ce téléphone."
             : "Hors ligne : tes changements sont gardés ici et partiront au retour du réseau."}
         </p>
       )}

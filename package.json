@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "valider": "tsx scripts/valider.ts",
+    "maj": "tsx scripts/maj.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "build": "npm run valider && tsc --noEmit && vite build",

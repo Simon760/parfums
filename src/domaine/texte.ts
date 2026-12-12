@@ -59,3 +59,8 @@ export function nombre(n: number, decimales = 0): string {
 export function plage(min: number, max: number): string {
   return `${nombre(min)} à ${nombre(max)} °C`;
 }
+
+/** Note sur 10 par demi-point : « 7 », « 6,5 ». */
+export function demiPoint(n: number): string {
+  return nombre(n, Number.isInteger(n) ? 0 : 1);
+}

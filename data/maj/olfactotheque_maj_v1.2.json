@@ -1,0 +1,4529 @@
+{
+  "meta": {
+    "titre": "Olfactothèque — mise à jour de la base, de la version 1.1.0 à la version 1.2.0",
+    "de_version": "1.1.0",
+    "vers_version": "1.2.0",
+    "date": "2026-12-12",
+    "mode_d_emploi": [
+      "Ce fichier ne remplace pas la base : il décrit des modifications à lui appliquer.",
+      "parfums : pour chaque identifiant, « definir » donne des chemins (séparés par des points) et leur nouvelle valeur ; « ajouter_a_la_liste » donne des éléments à ajouter à une liste s'ils n'y sont pas déjà ; « supprimer » donne des chemins à retirer.",
+      "Une liste donnée dans « definir » remplace la liste entière.",
+      "blocs : « preferences » est un nouveau bloc de premier niveau ; « regles_reco » remplace le bloc existant en entier ; « echelles » et « meta » s'appliquent comme pour un parfum.",
+      "tests_moteur : résultats attendus du moteur v2, calculés avec la base 1.2.0, la grille de goûts par défaut et un journal vide.",
+      "Ne jamais écraser une donnée que Simon a saisie dans l'app (journal, notes, photos, appréciations, goûts)."
+    ],
+    "resume": [
+      "14 notes globales de tenue et de sillage (performance.note_globale).",
+      "2 notes Parfumo trouvées : Qurashi Blend Blue et Silk Stone.",
+      "Corrections de fiches : Silk Stone, Kayan, Maleali, Solaris, Ostara, D'Or Trésor, Élixir de Bronze.",
+      "Précisions de Simon : les quatre SAFF & Co. sont des flacons de 8 ml ; l'huile White Musk n'a pas de marque.",
+      "perso.appreciation et perso.regles_peau remplacent perso.favori et perso.ajustements.",
+      "perso.impression_peau : tenue, sillage et projection notés par Simon sur sa peau, avec un commentaire.",
+      "Nouveau bloc preferences ; regles_reco passe en moteur v2 (vent en trois niveaux, règles peau prioritaires)."
+    ]
+  },
+  "parfums": {
+    "lv-afternoon-swim": {
+      "definir": {
+        "performance.note_globale": null,
+        "perso.appreciation": null,
+        "perso.appreciation_source": null,
+        "perso.regles_peau": [],
+        "perso.impression_peau": null
+      },
+      "supprimer": [
+        "perso.favori",
+        "perso.ajustements"
+      ]
+    },
+    "lv-pacific-chill": {
+      "definir": {
+        "performance.note_globale": null,
+        "perso.appreciation": null,
+        "perso.appreciation_source": null,
+        "perso.regles_peau": [],
+        "perso.impression_peau": null
+      },
+      "supprimer": [
+        "perso.favori",
+        "perso.ajustements"
+      ]
+    },
+    "lv-imagination": {
+      "definir": {
+        "performance.note_globale": null,
+        "perso.appreciation": null,
+        "perso.appreciation_source": null,
+        "perso.regles_peau": [],
+        "perso.impression_peau": null
+      },
+      "supprimer": [
+        "perso.favori",
+        "perso.ajustements"
+      ]
+    },
+    "ysl-myslf-edp": {
+      "definir": {
+        "performance.note_globale": null,
+        "perso.appreciation": null,
+        "perso.appreciation_source": null,
+        "perso.regles_peau": [],
+        "perso.impression_peau": null
+      },
+      "supprimer": [
+        "perso.favori",
+        "perso.ajustements"
+      ]
+    },
+    "prada-paradigme-edp": {
+      "definir": {
+        "performance.note_globale": null,
+        "perso.appreciation": null,
+        "perso.appreciation_source": null,
+        "perso.regles_peau": [],
+        "perso.impression_peau": null
+      },
+      "supprimer": [
+        "perso.favori",
+        "perso.ajustements"
+      ]
+    },
+    "essential-parfums-bois-imperial": {
+      "definir": {
+        "performance.note_globale": null,
+        "perso.appreciation": null,
+        "perso.appreciation_source": null,
+        "perso.regles_peau": [],
+        "perso.impression_peau": null
+      },
+      "supprimer": [
+        "perso.favori",
+        "perso.ajustements"
+      ]
+    },
+    "asaq-qurashi-blend-blue": {
+      "definir": {
+        "performance.tenue": {
+          "note_sur_10": 8.5,
+          "votes": 12,
+          "source": "Parfumo"
+        },
+        "performance.sillage": {
+          "note_sur_10": 8.4,
+          "votes": 12,
+          "source": "Parfumo"
+        },
+        "performance.projection": "Forte : au-dessus de la moyenne selon Parfumo.",
+        "performance.puissance": 4,
+        "performance.niveau_preuve": "communaute_faible",
+        "performance.commentaire": "Notes Parfumo relevées le 12 décembre 2026, sur 12 votes seulement.",
+        "performance.note_globale": null,
+        "usage.conseil_climat": "Conçu pour le climat du Golfe : frais dans la chaleur, assez de fond oud pour un soir doux. Plus puissant qu'un frais classique : doser léger.",
+        "usage.dosage_sprays.exterieur_chaud": "2–3",
+        "usage.dosage_sprays.doux_ou_climatise": "2–3",
+        "usage.dosage_sprays.froid": "3–4",
+        "perso.appreciation": null,
+        "perso.appreciation_source": null,
+        "perso.regles_peau": [],
+        "perso.impression_peau": null,
+        "fiabilite.commentaire": "Notes concordantes entre Parfumo et un revendeur ; parfumeur non crédité ; performance sur 12 votes Parfumo.",
+        "fiabilite.a_verifier": [
+          "Notes sur le site officiel ASAQ"
+        ]
+      },
+      "supprimer": [
+        "perso.favori",
+        "perso.ajustements"
+      ]
+    },
+    "heritage-berbere-fleurs-de-neroli": {
+      "definir": {
+        "performance.commentaire": "Aucun avis indépendant trouvé le 12 décembre 2026 : impossible de construire une note globale. La puissance reste provisoire jusqu'à la note de Simon sur sa peau.",
+        "performance.note_globale": null,
+        "perso.appreciation": null,
+        "perso.appreciation_source": null,
+        "perso.regles_peau": [],
+        "perso.impression_peau": null
+      },
+      "supprimer": [
+        "perso.favori",
+        "perso.ajustements"
+      ]
+    },
+    "ibraq-dor-tresor": {
+      "definir": {
+        "annee_note": "2026 selon Parfumo et Watchespedia.",
+        "proches": [
+          {
+            "nom": "Blue Talisman (Ex Nihilo)",
+            "source": "ressenti de Simon, partagé par un avis Fragrantica (« un Blue Talisman plus floral »)"
+          }
+        ],
+        "performance.projection": "Modérée.",
+        "performance.niveau_preuve": "synthese_avis",
+        "performance.commentaire": "Pas de note agrégée par un site : voir la note globale, synthèse des avis trouvés le 12 décembre 2026.",
+        "performance.note_globale": {
+          "tenue_sur_10": 7.0,
+          "sillage_sur_10": 6.5,
+          "confiance": "faible",
+          "avis_pris_en_compte": 6,
+          "resume": "Parfumo indique une projection et une tenue au-dessus de la moyenne. Sur Fragrantica, les avis se contredisent : tenue impressionnante pour l'un, presque nulle pour un autre. Un revendeur britannique parle d'une bonne tenue et d'un sillage modéré. Le retour de Simon (parfum frais du quotidien) reste la référence.",
+          "sources": [
+            "https://www.parfumo.com/Perfumes/ibraheem-al-qurashi/d-or-tresor",
+            "https://www.fragrantica.com/perfume/Ibraheem-AlQurashi/D-Or-Tresor-138986.html",
+            "https://perfumeo.co.uk/products/twilight-secrets-d-or-tresor-jordi-fernandez-by-ibrahim-al-qurashi-eau-de-parfum/",
+            "https://ibraquk.com/products/twilight-secrets-dor-tresor-jordi-fernandez",
+            "https://destinationksa.com/en/ibraq-twilight-secrets/"
+          ],
+          "calculee_le": "2026-12-12"
+        },
+        "perso.appreciation": 3,
+        "perso.appreciation_source": "« Sympa, pas exceptionnel. »",
+        "perso.regles_peau": [
+          {
+            "si": {
+              "vent_min": "sensible",
+              "temperature_max_c": 26
+            },
+            "effet": "ecarter",
+            "raison": "Retour peau : paraît trop « froid » par 24 °C avec du vent."
+          }
+        ],
+        "perso.impression_peau": null,
+        "fiabilite.commentaire": "Notes et parfumeur concordants entre Fragrantica, Parfumo et le site IBRAQ ; année confirmée par deux sources ; avis peu nombreux et contradictoires sur la tenue.",
+        "fiabilite.a_verifier": []
+      },
+      "ajouter_a_la_liste": {
+        "sources": [
+          "https://www.parfumo.com/Perfumes/ibraheem-al-qurashi/d-or-tresor",
+          "https://perfumeo.co.uk/products/twilight-secrets-d-or-tresor-jordi-fernandez-by-ibrahim-al-qurashi-eau-de-parfum/",
+          "https://ibraquk.com/products/twilight-secrets-dor-tresor-jordi-fernandez",
+          "https://destinationksa.com/en/ibraq-twilight-secrets/"
+        ]
+      },
+      "supprimer": [
+        "perso.favori",
+        "perso.ajustements"
+      ]
+    },
+    "hm-silk-stone": {
+      "definir": {
+        "ligne": "EST.1947 — Soft Desert Collection (édition limitée)",
+        "annee": 2026,
+        "annee_note": "2026 selon Parfumo et Fragrantica.",
+        "genre": "feminin",
+        "accords": [
+          "frais",
+          "synthétique",
+          "poudré",
+          "floral",
+          "crémeux"
+        ],
+        "accords_source": "Parfumo (accords principaux, ordre de la communauté)",
+        "description": "L'odeur du linge propre : aldéhydes pétillants et air frais en tête, fleurs blanches transparentes (muguet, magnolia, pivoine), fond de muscs blancs et de santal très doux. Dans l'esprit de Blanche (Byredo), dont il est l'alternative accessible. Formule vegan. Les bases le classent parmi les féminins.",
+        "performance.tenue": {
+          "note_sur_10": 7.2,
+          "votes": 33,
+          "source": "Parfumo"
+        },
+        "performance.sillage": {
+          "note_sur_10": 6.5,
+          "votes": 31,
+          "source": "Parfumo"
+        },
+        "performance.projection": "Modérée.",
+        "performance.puissance": 2,
+        "performance.niveau_preuve": "communaute_faible",
+        "performance.commentaire": "Notes Parfumo relevées le 12 décembre 2026, sur 31 à 33 votes seulement.",
+        "performance.note_globale": null,
+        "perso.appreciation": null,
+        "perso.appreciation_source": null,
+        "perso.regles_peau": [],
+        "perso.impression_peau": null,
+        "fiabilite.niveau": "haute",
+        "fiabilite.commentaire": "Notes H&M identiques sur Parfumo et Fragrantica, qui le classent pour femme et le datent de 2026 ; performance sur une trentaine de votes ; parfumeur non crédité.",
+        "fiabilite.a_verifier": []
+      },
+      "ajouter_a_la_liste": {
+        "sources": [
+          "https://www.parfumo.com/Perfumes/HM/silk-stone",
+          "https://www.fragrantica.com/perfume/H-M/Silk-Stone-138739.html"
+        ]
+      },
+      "supprimer": [
+        "perso.favori",
+        "perso.ajustements"
+      ]
+    },
+    "hsa-al-badr": {
+      "definir": {
+        "performance.commentaire": "Aucun avis indépendant trouvé le 12 décembre 2026 : impossible de construire une note globale. La puissance reste provisoire jusqu'à la note de Simon sur sa peau.",
+        "performance.note_globale": null,
+        "perso.appreciation": null,
+        "perso.appreciation_source": null,
+        "perso.regles_peau": [],
+        "perso.impression_peau": null
+      },
+      "supprimer": [
+        "perso.favori",
+        "perso.ajustements"
+      ]
+    },
+    "lv-attrape-reves": {
+      "definir": {
+        "performance.tenue_heures": {
+          "min": 6,
+          "max": 8,
+          "source": "TheScentBase et avis Parfumo"
+        },
+        "performance.projection": "Bonne les premières heures, puis modérée.",
+        "performance.niveau_preuve": "synthese_avis",
+        "performance.commentaire": "Pas de note agrégée par un site : voir la note globale, synthèse des avis trouvés le 12 décembre 2026.",
+        "performance.note_globale": {
+          "tenue_sur_10": 7.5,
+          "sillage_sur_10": 7.0,
+          "confiance": "moyenne",
+          "avis_pris_en_compte": 6,
+          "resume": "Quatre avis chiffrés sur Parfumo vont de 6 à 9 en tenue et de 6 à 8 en sillage. TheScentBase la classe au-dessus de la moyenne, 6 heures et plus, avec une bonne projection.",
+          "sources": [
+            "https://www.parfumo.com/Perfumes/Louis_Vuitton/Attrape_Rves/reviews/147813",
+            "https://thescentbase.com/perfumes/louis-vuitton/attrape-reves",
+            "https://thesnifftest.co.uk/louis-vuitton/louis-vuitton-attrape-reves/"
+          ],
+          "calculee_le": "2026-12-12"
+        },
+        "perso.appreciation": null,
+        "perso.appreciation_source": null,
+        "perso.regles_peau": [],
+        "perso.impression_peau": null,
+        "fiabilite.commentaire": "Notes clés et parfumeur confirmés par Louis Vuitton ; performance synthétisée à partir de six sources.",
+        "fiabilite.a_verifier": []
+      },
+      "ajouter_a_la_liste": {
+        "sources": [
+          "https://www.parfumo.com/Perfumes/Louis_Vuitton/Attrape_Rves/reviews/147813",
+          "https://thescentbase.com/perfumes/louis-vuitton/attrape-reves",
+          "https://thesnifftest.co.uk/louis-vuitton/louis-vuitton-attrape-reves/"
+        ]
+      },
+      "supprimer": [
+        "perso.favori",
+        "perso.ajustements"
+      ]
+    },
+    "xerjoff-erba-pura": {
+      "definir": {
+        "performance.note_globale": null,
+        "perso.appreciation": null,
+        "perso.appreciation_source": null,
+        "perso.regles_peau": [],
+        "perso.impression_peau": null
+      },
+      "supprimer": [
+        "perso.favori",
+        "perso.ajustements"
+      ]
+    },
+    "xerjoff-purple-accento": {
+      "definir": {
+        "performance.projection": "Forte, un cran sous Erba Pura.",
+        "performance.niveau_preuve": "synthese_avis",
+        "performance.commentaire": "Pas de note agrégée par un site : voir la note globale, synthèse des avis trouvés le 12 décembre 2026.",
+        "performance.note_globale": {
+          "tenue_sur_10": 8.5,
+          "sillage_sur_10": 8.0,
+          "confiance": "moyenne",
+          "avis_pris_en_compte": 5,
+          "resume": "Cinq avis chiffrés sur Parfumo donnent 9,0 de moyenne en tenue et 8,8 en sillage. Plusieurs précisent qu'il reste un cran sous Erba Pura, et un comparatif le voit faiblir après 4 heures : la note est ramenée en conséquence.",
+          "sources": [
+            "https://www.parfumo.com/Perfumes/Xerjoff/Purple_Accento/reviews/215976",
+            "https://www.parfumo.com/Perfumes/Xerjoff/Purple_Accento/reviews/696695",
+            "https://www.parfumo.com/Perfumes/Xerjoff/Purple_Accento/reviews/308945",
+            "https://www.parfumo.com/Perfumes/Xerjoff/Purple_Accento/reviews/642280",
+            "https://www.parfumo.com/Perfumes/Xerjoff/Purple_Accento/reviews/245370"
+          ],
+          "calculee_le": "2026-12-12"
+        },
+        "perso.appreciation": null,
+        "perso.appreciation_source": null,
+        "perso.regles_peau": [],
+        "perso.impression_peau": null,
+        "fiabilite.a_verifier": []
+      },
+      "ajouter_a_la_liste": {
+        "sources": [
+          "https://www.parfumo.com/Perfumes/Xerjoff/Purple_Accento/reviews/215976",
+          "https://www.parfumo.com/Perfumes/Xerjoff/Purple_Accento/reviews/696695",
+          "https://www.parfumo.com/Perfumes/Xerjoff/Purple_Accento/reviews/308945",
+          "https://www.parfumo.com/Perfumes/Xerjoff/Purple_Accento/reviews/245370"
+        ]
+      },
+      "supprimer": [
+        "perso.favori",
+        "perso.ajustements"
+      ]
+    },
+    "tiziana-terenzi-kirke": {
+      "definir": {
+        "performance.note_globale": null,
+        "perso.appreciation": null,
+        "perso.appreciation_source": null,
+        "perso.regles_peau": [],
+        "perso.impression_peau": null
+      },
+      "supprimer": [
+        "perso.favori",
+        "perso.ajustements"
+      ]
+    },
+    "crivelli-musc-nurasana": {
+      "definir": {
+        "performance.tenue_heures": {
+          "min": 10,
+          "max": 12,
+          "source": "Vivir"
+        },
+        "performance.projection": "Très forte et longue.",
+        "performance.niveau_preuve": "synthese_avis",
+        "performance.commentaire": "Pas de note agrégée par un site : voir la note globale, synthèse des avis trouvés le 12 décembre 2026.",
+        "performance.note_globale": {
+          "tenue_sur_10": 9.0,
+          "sillage_sur_10": 8.5,
+          "confiance": "moyenne",
+          "avis_pris_en_compte": 5,
+          "resume": "Deux avis Parfumo décrivent une tenue et une projection exceptionnelles, deux sprays suffisant largement. Vivir note 5 sur 5 en tenue et 4 sur 5 en sillage, Scento confirme une longue tenue et une forte projection. Une seule base, modélisée, le classe modéré : écartée. Le retour de Simon à Dubaï va dans le même sens.",
+          "sources": [
+            "https://www.parfumo.com/Perfumes/Maison_Crivelli/musc-nurasana/reviews/712968",
+            "https://www.parfumo.com/Perfumes/Maison_Crivelli/musc-nurasana/reviews/694500",
+            "https://vivir.com/article/maison-crivelli-musc-nurasana",
+            "https://www.scento.com/perfumes/musc-nurasana-maison-crivelli"
+          ],
+          "calculee_le": "2026-12-12"
+        },
+        "perso.appreciation": 5,
+        "perso.appreciation_source": "Cité parmi les exemples de son style préféré : parfums chauds de soir, ambrés, vanillés, musqués.",
+        "perso.regles_peau": [
+          {
+            "si": {
+              "dehors": true,
+              "temperature_min_c": 28
+            },
+            "effet": "dosage",
+            "dosage": "1 spray",
+            "raison": "Retour peau : extrêmement puissant dans la chaleur de Dubaï."
+          }
+        ],
+        "perso.impression_peau": null
+      },
+      "ajouter_a_la_liste": {
+        "sources": [
+          "https://www.parfumo.com/Perfumes/Maison_Crivelli/musc-nurasana/reviews/712968",
+          "https://www.parfumo.com/Perfumes/Maison_Crivelli/musc-nurasana/reviews/694500",
+          "https://vivir.com/article/maison-crivelli-musc-nurasana",
+          "https://www.scento.com/perfumes/musc-nurasana-maison-crivelli"
+        ]
+      },
+      "supprimer": [
+        "perso.favori",
+        "perso.ajustements"
+      ]
+    },
+    "tom-ford-oud-voyager": {
+      "definir": {
+        "performance.tenue_heures.min": 5,
+        "performance.tenue_heures.source": "avis Parfumo et Venba",
+        "performance.projection": "Modérée à forte, plus proche de la peau après 4 heures.",
+        "performance.niveau_preuve": "synthese_avis",
+        "performance.commentaire": "Pas de note agrégée par un site : voir la note globale, synthèse des avis trouvés le 12 décembre 2026.",
+        "performance.note_globale": {
+          "tenue_sur_10": 8.0,
+          "sillage_sur_10": 7.5,
+          "confiance": "moyenne",
+          "avis_pris_en_compte": 5,
+          "resume": "Avis partagés sur Parfumo : 7 à 8 heures avec un sillage qui se resserre après 4 heures pour l'un, plus de 9 heures pour un autre, 5 heures pour un troisième. Venba annonce 7 à 9 heures et un sillage modéré à fort ; Scento, une longue tenue et une forte projection.",
+          "sources": [
+            "https://www.parfumo.com/Perfumes/Tom_Ford/oud-voyager/reviews/573388",
+            "https://www.parfumo.com/Perfumes/Tom_Ford/oud-voyager/reviews/691981",
+            "https://www.parfumo.com/Perfumes/Tom_Ford/oud-voyager/reviews/705439",
+            "https://www.venbafragrance.com/collections/all-bottles/products/sample-tom-ford-oud-voyager-edp",
+            "https://www.scento.com/perfumes/oud-voyager-tom-ford"
+          ],
+          "calculee_le": "2026-12-12"
+        },
+        "perso.appreciation": null,
+        "perso.appreciation_source": null,
+        "perso.regles_peau": [],
+        "perso.impression_peau": null,
+        "fiabilite.a_verifier": []
+      },
+      "ajouter_a_la_liste": {
+        "sources": [
+          "https://www.parfumo.com/Perfumes/Tom_Ford/oud-voyager/reviews/573388",
+          "https://www.parfumo.com/Perfumes/Tom_Ford/oud-voyager/reviews/691981",
+          "https://www.parfumo.com/Perfumes/Tom_Ford/oud-voyager/reviews/705439",
+          "https://www.venbafragrance.com/collections/all-bottles/products/sample-tom-ford-oud-voyager-edp",
+          "https://www.scento.com/perfumes/oud-voyager-tom-ford"
+        ]
+      },
+      "supprimer": [
+        "perso.favori",
+        "perso.ajustements"
+      ]
+    },
+    "armani-prive-oud-royal": {
+      "definir": {
+        "performance.note_globale": null,
+        "perso.appreciation": null,
+        "perso.appreciation_source": null,
+        "perso.regles_peau": [],
+        "perso.impression_peau": null
+      },
+      "supprimer": [
+        "perso.favori",
+        "perso.ajustements"
+      ]
+    },
+    "reef-33": {
+      "definir": {
+        "performance.note_globale": null,
+        "perso.appreciation": null,
+        "perso.appreciation_source": null,
+        "perso.regles_peau": [],
+        "perso.impression_peau": null
+      },
+      "supprimer": [
+        "perso.favori",
+        "perso.ajustements"
+      ]
+    },
+    "reef-arab-abaya": {
+      "definir": {
+        "performance.note_globale": null,
+        "perso.appreciation": null,
+        "perso.appreciation_source": null,
+        "perso.regles_peau": [],
+        "perso.impression_peau": null
+      },
+      "supprimer": [
+        "perso.favori",
+        "perso.ajustements"
+      ]
+    },
+    "le-bonheur-kayan": {
+      "definir": {
+        "marque": "Le Bonheur Perfumes",
+        "concentration": "Eau de Parfum",
+        "annee": 2024,
+        "annee_note": "2024 selon Fragrantica.",
+        "accords": [
+          "épicé chaud",
+          "cuiré",
+          "patchouli",
+          "terreux",
+          "animal",
+          "boisé",
+          "oud",
+          "musqué"
+        ],
+        "accords_source": "Fragrantica (accords principaux, ordre de la communauté)",
+        "pyramide.fond": [
+          "patchouli",
+          "ambre gris",
+          "mousse",
+          "musc"
+        ],
+        "pyramide.source": "Nahdi = Fragrantica (qui ajoute l'ambre gris en fond)",
+        "performance.projection": "Forte d'après deux avis.",
+        "performance.niveau_preuve": "synthese_avis",
+        "performance.commentaire": "Pas de note agrégée par un site : voir la note globale, synthèse des avis trouvés le 12 décembre 2026.",
+        "performance.note_globale": {
+          "tenue_sur_10": 8.0,
+          "sillage_sur_10": 7.5,
+          "confiance": "faible",
+          "avis_pris_en_compte": 2,
+          "resume": "Deux avis seulement : un acheteur Amazon le dit diffusif avec une excellente tenue, un avis Fragrantica le décrit puissant, plus fort qu'un Reef comparable. Fragrantica : 4,71 sur 5, mais sur 7 votes.",
+          "sources": [
+            "https://www.fragrantica.com/perfume/Le-Bonheur-Perfumes/Kayan-96752.html",
+            "https://www.amazon.sa/%D8%A8%D8%A7%D8%B1%D9%81%D8%A7%D9%86-%D9%83%D9%8A%D8%A7%D9%86-%D9%84%D9%84%D8%AC%D9%86%D8%B3%D9%8A%D9%86-%D9%84%D9%88-%D8%A8%D9%88%D9%86%D9%87%D9%8A%D8%B1/dp/B0D2Y9FNNJ"
+          ],
+          "calculee_le": "2026-12-12"
+        },
+        "perso.appreciation": null,
+        "perso.appreciation_source": null,
+        "perso.regles_peau": [],
+        "perso.impression_peau": null,
+        "fiabilite.commentaire": "Notes concordantes entre Nahdi et Fragrantica ; année donnée par Fragrantica ; parfumeur non crédité ; très peu d'avis.",
+        "fiabilite.a_verifier": []
+      },
+      "ajouter_a_la_liste": {
+        "sources": [
+          "https://www.fragrantica.com/perfume/Le-Bonheur-Perfumes/Kayan-96752.html",
+          "https://www.amazon.sa/%D8%A8%D8%A7%D8%B1%D9%81%D8%A7%D9%86-%D9%83%D9%8A%D8%A7%D9%86-%D9%84%D9%84%D8%AC%D9%86%D8%B3%D9%8A%D9%86-%D9%84%D9%88-%D8%A8%D9%88%D9%86%D9%87%D9%8A%D8%B1/dp/B0D2Y9FNNJ"
+        ]
+      },
+      "supprimer": [
+        "perso.favori",
+        "perso.ajustements"
+      ]
+    },
+    "asaq-safari-extreme": {
+      "definir": {
+        "performance.tenue_heures": {
+          "min": 6,
+          "max": 10,
+          "source": "TheScentBase et ScentVerdict"
+        },
+        "performance.niveau_preuve": "synthese_avis",
+        "performance.commentaire": "Pas de note agrégée par un site : voir la note globale, synthèse des avis trouvés le 12 décembre 2026.",
+        "performance.note_globale": {
+          "tenue_sur_10": 8.5,
+          "sillage_sur_10": 8.0,
+          "confiance": "moyenne",
+          "avis_pris_en_compte": 5,
+          "resume": "Parfumo (164 notes d'odeur) juge projection et tenue au-dessus de la moyenne, avec deux avis chiffrés à 9 et 10. TheScentBase parle de 6 à 10 heures avec une projection plus mesurée, ScentVerdict d'une tenue longue et d'une forte projection. Simon trouve l'original moins projetant que son ancien dupe.",
+          "sources": [
+            "https://www.parfumo.com/Parfums/Abdul_Samad_Al_Qurashi/Safari_Extreme",
+            "https://thescentbase.com/perfumes/abdul-samad-al-qurashi/safari-extreme",
+            "https://scentverdict.com/perfume/abdul-samad-al-qurashi-safari-extreme-eau-de-parfum"
+          ],
+          "calculee_le": "2026-12-12"
+        },
+        "perso.appreciation": 5,
+        "perso.appreciation_source": "Cité parmi les exemples de son style préféré : parfums chauds de soir, ambrés, vanillés, musqués.",
+        "perso.regles_peau": [],
+        "perso.impression_peau": null
+      },
+      "ajouter_a_la_liste": {
+        "sources": [
+          "https://thescentbase.com/perfumes/abdul-samad-al-qurashi/safari-extreme",
+          "https://scentverdict.com/perfume/abdul-samad-al-qurashi-safari-extreme-eau-de-parfum"
+        ]
+      },
+      "supprimer": [
+        "perso.favori",
+        "perso.ajustements"
+      ]
+    },
+    "ojar-encens-cuivre": {
+      "definir": {
+        "performance.tenue_heures.source": "Scents Angel et Venba",
+        "performance.projection": "Modérée : longue tenue, sillage mesuré.",
+        "performance.puissance": 2,
+        "performance.niveau_preuve": "synthese_avis",
+        "performance.commentaire": "Pas de note agrégée par un site : voir la note globale, synthèse des avis trouvés le 12 décembre 2026.",
+        "performance.note_globale": {
+          "tenue_sur_10": 8.5,
+          "sillage_sur_10": 7.0,
+          "confiance": "moyenne",
+          "avis_pris_en_compte": 5,
+          "resume": "Deux avis chiffrés sur Parfumo : 9 et 8 en tenue, 7 en sillage. Venba annonce plus de 10 heures et un sillage modéré à fort, Scents Angel 8 à 10 heures et un sillage modéré. Seul Jovoy parle d'un sillage « extravagant ».",
+          "sources": [
+            "https://www.parfumo.com/Perfumes/ojar/encens-cuivre-eau-de-parfum/statements/1201655",
+            "https://www.parfumo.com/Perfumes/ojar/encens-cuivre-eau-de-parfum/statements/1467973",
+            "https://www.venbafragrance.com/collections/all/products/ojar-encens-cuivre-edp-copy",
+            "https://www.scentsangel.com/products/encens-cuivre",
+            "https://www.jovoyparis.com/fr/boise/7706-encens-cuivre.html"
+          ],
+          "calculee_le": "2026-12-12"
+        },
+        "perso.appreciation": null,
+        "perso.appreciation_source": null,
+        "perso.regles_peau": [],
+        "perso.impression_peau": null,
+        "fiabilite.a_verifier": []
+      },
+      "ajouter_a_la_liste": {
+        "sources": [
+          "https://www.parfumo.com/Perfumes/ojar/encens-cuivre-eau-de-parfum/statements/1201655",
+          "https://www.parfumo.com/Perfumes/ojar/encens-cuivre-eau-de-parfum/statements/1467973",
+          "https://www.venbafragrance.com/collections/all/products/ojar-encens-cuivre-edp-copy",
+          "https://www.scentsangel.com/products/encens-cuivre"
+        ]
+      },
+      "supprimer": [
+        "perso.favori",
+        "perso.ajustements"
+      ]
+    },
+    "mfk-grand-soir": {
+      "definir": {
+        "performance.note_globale": null,
+        "perso.appreciation": 5,
+        "perso.appreciation_source": "Cité parmi les exemples de son style préféré : parfums chauds de soir, ambrés, vanillés, musqués.",
+        "perso.regles_peau": [],
+        "perso.impression_peau": null
+      },
+      "supprimer": [
+        "perso.favori",
+        "perso.ajustements"
+      ]
+    },
+    "lep-ambre-supermassive": {
+      "definir": {
+        "performance.tenue_heures": {
+          "min": 10,
+          "max": 12,
+          "source": "Fragplace"
+        },
+        "performance.projection": "Forte, sans être envahissante selon les avis.",
+        "performance.puissance": 3,
+        "performance.niveau_preuve": "synthese_avis",
+        "performance.commentaire": "Pas de note agrégée par un site : voir la note globale, synthèse des avis trouvés le 12 décembre 2026.",
+        "performance.note_globale": {
+          "tenue_sur_10": 9.0,
+          "sillage_sur_10": 8.0,
+          "confiance": "moyenne",
+          "avis_pris_en_compte": 6,
+          "resume": "Sur Parfumo, deux avis chiffrés (8 et 10 dans les deux critères), un avis qui le trouve présent sans crier, et un déçu par rapport à ce qu'on attend d'un extrait. Fragplace affiche 5 sur 5 en tenue (plus de 10 heures) et en sillage, Parfinity 8,8 sur 10 sur 14 avis.",
+          "sources": [
+            "https://www.parfumo.com/Perfumes/Les_Eaux_Primordiales/ambre-extrait-de-parfum/reviews/700677",
+            "https://www.parfumo.com/Perfumes/Les_Eaux_Primordiales/ambre-extrait-de-parfum/reviews/587497",
+            "https://www.parfumo.com/Perfumes/Les_Eaux_Primordiales/ambre-extrait-de-parfum/reviews/710943",
+            "https://www.parfumo.com/Perfumes/Les_Eaux_Primordiales/ambre-extrait-de-parfum/reviews/591442",
+            "https://fragplace.com/en/fragrances/30690/les-eaux-primordiales/ambre-supermassive",
+            "https://www.parfinity.com/en/perfume/les-eaux-primordiales-ambre-supermassive"
+          ],
+          "calculee_le": "2026-12-12"
+        },
+        "perso.appreciation": 5,
+        "perso.appreciation_source": "Cité parmi les exemples de son style préféré : parfums chauds de soir, ambrés, vanillés, musqués.",
+        "perso.regles_peau": [],
+        "perso.impression_peau": null,
+        "fiabilite.a_verifier": []
+      },
+      "ajouter_a_la_liste": {
+        "sources": [
+          "https://www.parfumo.com/Perfumes/Les_Eaux_Primordiales/ambre-extrait-de-parfum/reviews/700677",
+          "https://www.parfumo.com/Perfumes/Les_Eaux_Primordiales/ambre-extrait-de-parfum/reviews/587497",
+          "https://www.parfumo.com/Perfumes/Les_Eaux_Primordiales/ambre-extrait-de-parfum/reviews/710943",
+          "https://www.parfumo.com/Perfumes/Les_Eaux_Primordiales/ambre-extrait-de-parfum/reviews/591442",
+          "https://fragplace.com/en/fragrances/30690/les-eaux-primordiales/ambre-supermassive",
+          "https://www.parfinity.com/en/perfume/les-eaux-primordiales-ambre-supermassive"
+        ]
+      },
+      "supprimer": [
+        "perso.favori",
+        "perso.ajustements"
+      ]
+    },
+    "ysl-babycat": {
+      "definir": {
+        "performance.note_globale": null,
+        "perso.appreciation": 5,
+        "perso.appreciation_source": "Cité parmi les exemples de son style préféré : parfums chauds de soir, ambrés, vanillés, musqués.",
+        "perso.regles_peau": [],
+        "perso.impression_peau": null
+      },
+      "supprimer": [
+        "perso.favori",
+        "perso.ajustements"
+      ]
+    },
+    "matiere-premiere-vanilla-powder": {
+      "definir": {
+        "performance.note_globale": null,
+        "perso.reco": "normal",
+        "perso.appreciation": 2,
+        "perso.appreciation_source": "L'apprécie moins : il le portera peu.",
+        "perso.regles_peau": [],
+        "perso.impression_peau": null
+      },
+      "supprimer": [
+        "perso.favori",
+        "perso.ajustements"
+      ]
+    },
+    "french-avenue-liquid-brun": {
+      "definir": {
+        "performance.note_globale": null,
+        "perso.appreciation": null,
+        "perso.appreciation_source": null,
+        "perso.regles_peau": [],
+        "perso.impression_peau": null
+      },
+      "supprimer": [
+        "perso.favori",
+        "perso.ajustements"
+      ]
+    },
+    "ibraq-mexican-tobacco": {
+      "definir": {
+        "performance.note_globale": null,
+        "perso.appreciation": null,
+        "perso.appreciation_source": null,
+        "perso.regles_peau": [],
+        "perso.impression_peau": null
+      },
+      "supprimer": [
+        "perso.favori",
+        "perso.ajustements"
+      ]
+    },
+    "ibraq-elixir-de-bronze": {
+      "definir": {
+        "annee_note": "Collection Twilight Secrets sortie en 2026 selon Parfumo (fiche D'Or Trésor) et Watchespedia.",
+        "performance.projection": "Modérée à forte.",
+        "performance.niveau_preuve": "synthese_avis",
+        "performance.commentaire": "Pas de note agrégée par un site : voir la note globale, synthèse des avis trouvés le 12 décembre 2026.",
+        "performance.note_globale": {
+          "tenue_sur_10": 8.0,
+          "sillage_sur_10": 7.5,
+          "confiance": "faible",
+          "avis_pris_en_compte": 3,
+          "resume": "Trois avis Fragrantica seulement : bonne tenue et projection modérée pour le premier, longue tenue et très bonne projection pour le deuxième, parfum lourd pour le troisième.",
+          "sources": [
+            "https://www.fragrantica.com/perfume/Ibraheem-AlQurashi/Elixir-De-Bronze-138987.html"
+          ],
+          "calculee_le": "2026-12-12"
+        },
+        "perso.appreciation": null,
+        "perso.appreciation_source": null,
+        "perso.regles_peau": [],
+        "perso.impression_peau": null,
+        "fiabilite.a_verifier": []
+      },
+      "ajouter_a_la_liste": {
+        "sources": [
+          "https://www.parfumo.com/Perfumes/ibraheem-al-qurashi/d-or-tresor"
+        ]
+      },
+      "supprimer": [
+        "perso.favori",
+        "perso.ajustements"
+      ]
+    },
+    "huile-oud-merauke": {
+      "definir": {
+        "performance.note_globale": null,
+        "perso.appreciation": null,
+        "perso.appreciation_source": null,
+        "perso.regles_peau": [],
+        "perso.impression_peau": null
+      },
+      "supprimer": [
+        "perso.favori",
+        "perso.ajustements"
+      ]
+    },
+    "huile-oud-al-haramain": {
+      "definir": {
+        "performance.note_globale": null,
+        "perso.appreciation": null,
+        "perso.appreciation_source": null,
+        "perso.regles_peau": [],
+        "perso.impression_peau": null
+      },
+      "supprimer": [
+        "perso.favori",
+        "perso.ajustements"
+      ]
+    },
+    "huile-amber-oud": {
+      "definir": {
+        "performance.note_globale": null,
+        "perso.appreciation": null,
+        "perso.appreciation_source": null,
+        "perso.regles_peau": [],
+        "perso.impression_peau": null
+      },
+      "supprimer": [
+        "perso.favori",
+        "perso.ajustements"
+      ]
+    },
+    "saff-maleali": {
+      "definir": {
+        "contenance": "8 ml",
+        "annee": 2023,
+        "annee_note": "2023 selon Fragrantica.",
+        "parfumeurs": [
+          "Nanako Ogi"
+        ],
+        "parfumeur_note": "Selon Fragrantica : source unique.",
+        "proches": [
+          {
+            "nom": "Autumn Vibes (Maison Margiela Replica)",
+            "source": "avis Fragrantica"
+          }
+        ],
+        "performance.tenue_heures": {
+          "min": 5,
+          "max": 8,
+          "source": "avis Lemon8 et Female Daily"
+        },
+        "performance.projection": "Forte.",
+        "performance.puissance": 3,
+        "performance.niveau_preuve": "synthese_avis",
+        "performance.commentaire": "Pas de note agrégée par un site : voir la note globale, synthèse des avis trouvés le 12 décembre 2026.",
+        "performance.note_globale": {
+          "tenue_sur_10": 8.0,
+          "sillage_sur_10": 7.5,
+          "confiance": "moyenne",
+          "avis_pris_en_compte": 7,
+          "resume": "Un avis Fragrantica parle d'un sillage qui remplit la pièce et d'une tenue interminable. Les avis indonésiens (Lemon8, Female Daily) donnent le plus souvent 7 à 8 heures sur peau, parfois 5, et bien plus sur les vêtements ; l'un le réserve au soir tant il est présent.",
+          "sources": [
+            "https://www.fragrantica.com/perfume/SAFF-Co/Maleali-98613.html",
+            "https://reviews.femaledaily.com/products/fragrance/edp/saff-co/maleali-extrait-de-parfum",
+            "https://www.lemon8-app.com/experience/maleali-parfum-saff-n-co?region=id",
+            "https://www.lemon8-app.com/@scentlebonheur/7311303893420458498?region=id"
+          ],
+          "calculee_le": "2026-12-12"
+        },
+        "perso.appreciation": null,
+        "perso.appreciation_source": null,
+        "perso.regles_peau": [],
+        "perso.impression_peau": null,
+        "fiabilite.commentaire": "Notes identiques sur le site de la marque et chez les revendeurs ; année et parfumeuse données par Fragrantica seulement.",
+        "fiabilite.a_verifier": [
+          "Parfumeuse (seconde source)"
+        ]
+      },
+      "ajouter_a_la_liste": {
+        "sources": [
+          "https://www.fragrantica.com/perfume/SAFF-Co/Maleali-98613.html",
+          "https://reviews.femaledaily.com/products/fragrance/edp/saff-co/maleali-extrait-de-parfum",
+          "https://www.lemon8-app.com/experience/maleali-parfum-saff-n-co?region=id",
+          "https://www.lemon8-app.com/@scentlebonheur/7311303893420458498?region=id"
+        ]
+      },
+      "supprimer": [
+        "perso.favori",
+        "perso.ajustements"
+      ]
+    },
+    "saff-solaris": {
+      "definir": {
+        "contenance": "8 ml",
+        "annee": 2023,
+        "annee_note": "2023 selon Fragrantica.",
+        "parfumeurs": [
+          "Sandra Casagrande"
+        ],
+        "parfumeur_note": "Selon Fragrantica : source unique.",
+        "accords_source": "SAFF & Co. (rubrique « Characters »). Fragrantica vote plutôt : agrumes, ambré, aromatique, vanille, ozonique.",
+        "performance.tenue_heures.min": 5,
+        "performance.tenue_heures.max": 8,
+        "performance.tenue_heures.source": "avis Fragrantica et Lemon8",
+        "performance.projection": "Proche de la peau.",
+        "performance.puissance": 1,
+        "performance.niveau_preuve": "synthese_avis",
+        "performance.commentaire": "Pas de note agrégée par un site : voir la note globale, synthèse des avis trouvés le 12 décembre 2026.",
+        "performance.note_globale": {
+          "tenue_sur_10": 7.0,
+          "sillage_sur_10": 6.0,
+          "confiance": "moyenne",
+          "avis_pris_en_compte": 4,
+          "resume": "Trois avis Fragrantica : 5 à 6 heures, plus de 8 heures, 3 à 6 heures ; tous décrivent une projection proche, perçue de près. Un avis Lemon8 donne 6 à 8 heures, la marque 6 heures. Il tient bien plus longtemps sur les vêtements.",
+          "sources": [
+            "https://www.fragrantica.com/perfume/SAFF-Co/Solaris-98616.html",
+            "https://www.lemon8-app.com/@a5875534/7266678318508851713?region=id"
+          ],
+          "calculee_le": "2026-12-12"
+        },
+        "usage.dosage_sprays.exterieur_chaud": "3",
+        "usage.dosage_sprays.doux_ou_climatise": "3–4",
+        "usage.dosage_sprays.froid": "4",
+        "perso.appreciation": null,
+        "perso.appreciation_source": null,
+        "perso.regles_peau": [],
+        "perso.impression_peau": null,
+        "fiabilite.commentaire": "Notes identiques sur le site de la marque et chez les revendeurs ; année et parfumeuse données par Fragrantica seulement.",
+        "fiabilite.a_verifier": [
+          "Parfumeuse (seconde source)"
+        ]
+      },
+      "ajouter_a_la_liste": {
+        "sources": [
+          "https://www.fragrantica.com/perfume/SAFF-Co/Solaris-98616.html",
+          "https://www.lemon8-app.com/@a5875534/7266678318508851713?region=id"
+        ]
+      },
+      "supprimer": [
+        "perso.favori",
+        "perso.ajustements"
+      ]
+    },
+    "saff-rae-nira": {
+      "definir": {
+        "contenance": "8 ml",
+        "performance.tenue_heures": {
+          "min": 4,
+          "max": 6,
+          "source": "test Beautyhaul"
+        },
+        "performance.projection": "Non décrite dans les avis.",
+        "performance.niveau_preuve": "synthese_avis",
+        "performance.commentaire": "Pas de note agrégée par un site : voir la note globale, synthèse des avis trouvés le 12 décembre 2026.",
+        "performance.note_globale": {
+          "tenue_sur_10": 6.5,
+          "sillage_sur_10": 6.5,
+          "confiance": "faible",
+          "avis_pris_en_compte": 1,
+          "resume": "Un seul test publié (Beautyhaul) : tenue comparable à Kie Raha, soit 4 à 6 heures, et jusqu'au lendemain sur les vêtements. Le sillage n'y est pas décrit : la valeur est prudente.",
+          "sources": [
+            "https://www.beautyhaul.com/blog/review-saff-co-kie-raha-dan-rae-nira-pakai-rempah-khas-indonesia-yang-disulap-jadi-karakter-yang-berbeda",
+            "https://www.fimela.com/beauty/read/6205165/menghidupkan-aroma-masa-kecil-saff-amp-co-persembahkan-kie-raha-dan-rae-nira"
+          ],
+          "calculee_le": "2026-12-12"
+        },
+        "perso.appreciation": null,
+        "perso.appreciation_source": null,
+        "perso.regles_peau": [],
+        "perso.impression_peau": null,
+        "fiabilite.commentaire": "Notes identiques sur le site de la marque, sur Parfumo et chez les revendeurs ; année donnée par Parfumo ; performance tirée d'un seul test publié.",
+        "fiabilite.a_verifier": [
+          "Sillage réel sur peau"
+        ]
+      },
+      "ajouter_a_la_liste": {
+        "sources": [
+          "https://www.beautyhaul.com/blog/review-saff-co-kie-raha-dan-rae-nira-pakai-rempah-khas-indonesia-yang-disulap-jadi-karakter-yang-berbeda",
+          "https://www.fimela.com/beauty/read/6205165/menghidupkan-aroma-masa-kecil-saff-amp-co-persembahkan-kie-raha-dan-rae-nira"
+        ]
+      },
+      "supprimer": [
+        "perso.favori",
+        "perso.ajustements"
+      ]
+    },
+    "saff-ostara": {
+      "definir": {
+        "contenance": "8 ml",
+        "annee": 2022,
+        "annee_note": "2022 selon Fraganty : source unique.",
+        "parfumeurs": [
+          "Nanako Ogi"
+        ],
+        "parfumeur_note": "Selon Fraganty : source unique.",
+        "performance.tenue_heures.max": 10,
+        "performance.tenue_heures.source": "avis indonésiens",
+        "performance.projection": "Forte la première heure ou deux.",
+        "performance.niveau_preuve": "synthese_avis",
+        "performance.commentaire": "Pas de note agrégée par un site : voir la note globale, synthèse des avis trouvés le 12 décembre 2026.",
+        "performance.note_globale": {
+          "tenue_sur_10": 7.5,
+          "sillage_sur_10": 7.5,
+          "confiance": "moyenne",
+          "avis_pris_en_compte": 7,
+          "resume": "Les avis indonésiens convergent : 6 à 8 heures sur peau, jusqu'à 10 pour certains, sillage fort la première heure ou deux. Sur Female Daily (4,1 sur 5, 103 avis), on le dit plus fort que les autres SAFF ; un avis le voit s'effacer vite hors climatisation.",
+          "sources": [
+            "https://reviews.femaledaily.com/products/fragrance/edp/saff-co/ostara-3",
+            "https://www.lemon8-app.com/@fairuzsbl/7227339789115195905?region=id",
+            "https://www.lemon8-app.com/@ghinaaulaulaul/7215576755636077057?region=id",
+            "https://www.lemon8-app.com/@itsmekaka4/7257046887986102786?region=id",
+            "https://shopping.tribunnews.com/2026/03/09/review-lengkap-saff-and-co-extrait-de-parfum-ostara-aroma-fruity-floral-yang-tahan-lama"
+          ],
+          "calculee_le": "2026-12-12"
+        },
+        "perso.appreciation": null,
+        "perso.appreciation_source": null,
+        "perso.regles_peau": [],
+        "perso.impression_peau": null,
+        "fiabilite.commentaire": "Notes identiques sur le site de la marque et chez plusieurs revendeurs ; année et parfumeuse données par Fraganty seulement.",
+        "fiabilite.a_verifier": [
+          "Année et parfumeuse (seconde source)"
+        ]
+      },
+      "ajouter_a_la_liste": {
+        "sources": [
+          "https://reviews.femaledaily.com/products/fragrance/edp/saff-co/ostara-3",
+          "https://www.lemon8-app.com/@fairuzsbl/7227339789115195905?region=id",
+          "https://www.lemon8-app.com/@ghinaaulaulaul/7215576755636077057?region=id",
+          "https://www.lemon8-app.com/@itsmekaka4/7257046887986102786?region=id",
+          "https://shopping.tribunnews.com/2026/03/09/review-lengkap-saff-and-co-extrait-de-parfum-ostara-aroma-fruity-floral-yang-tahan-lama",
+          "https://fraganty.ai/perfume/ostara-saff-co-perfume"
+        ]
+      },
+      "supprimer": [
+        "perso.favori",
+        "perso.ajustements"
+      ]
+    },
+    "huile-white-musk": {
+      "definir": {
+        "marque": "Sans marque",
+        "performance.note_globale": null,
+        "perso.appreciation": null,
+        "perso.appreciation_source": null,
+        "perso.regles_peau": [],
+        "perso.impression_peau": null,
+        "fiabilite.commentaire": "Huile sans marque : aucune fiche publique possible, tout vient des indications de Simon.",
+        "fiabilite.a_verifier": [
+          "Contenance",
+          "Description olfactive par Simon"
+        ]
+      },
+      "supprimer": [
+        "perso.favori",
+        "perso.ajustements"
+      ]
+    }
+  },
+  "blocs": {
+    "preferences": {
+      "principe": "Le profil de goûts dit ce que Simon a envie de porter selon le contexte. Il s'ajoute au profil technique de chaque parfum (plage de température, sensibilités au climat) et passe après ses règles peau.",
+      "statut": "Grille de départ déduite de ce que Simon a dit. L'app doit la lui faire valider au premier lancement, puis il la modifie quand il veut.",
+      "echelle": {
+        "-2": "Je n'en veux pas",
+        "-1": "Bof",
+        "0": "Neutre",
+        "1": "J'aime",
+        "2": "J'adore"
+      },
+      "familles_de_gout": {
+        "frais": {
+          "libelle": "Frais, agrumes, vert",
+          "accords": [
+            "frais",
+            "agrumes",
+            "aquatique",
+            "vert",
+            "aromatique",
+            "épicé frais"
+          ]
+        },
+        "propre_musque": {
+          "libelle": "Propre, musqué, poudré",
+          "accords": [
+            "propre",
+            "musqué",
+            "aldéhydé",
+            "poudré"
+          ]
+        },
+        "floral": {
+          "libelle": "Floral",
+          "accords": [
+            "floral",
+            "floral blanc",
+            "floral (rose)",
+            "rosé"
+          ]
+        },
+        "fruite_sucre": {
+          "libelle": "Fruité, sucré",
+          "accords": [
+            "fruité",
+            "sucré"
+          ]
+        },
+        "boise": {
+          "libelle": "Boisé, terreux",
+          "accords": [
+            "boisé",
+            "terreux",
+            "chypré",
+            "patchouli"
+          ]
+        },
+        "ambre_vanille": {
+          "libelle": "Ambré, vanillé, gourmand",
+          "accords": [
+            "ambré",
+            "vanillé",
+            "gourmand",
+            "crémeux",
+            "coco",
+            "cacao",
+            "rhum"
+          ]
+        },
+        "oud_resines": {
+          "libelle": "Oud, encens, résines",
+          "accords": [
+            "oud",
+            "encens",
+            "résineux",
+            "fumé",
+            "oriental"
+          ]
+        },
+        "epice_cuir_tabac": {
+          "libelle": "Épicé, cuir, tabac",
+          "accords": [
+            "épicé",
+            "épicé chaud",
+            "cuiré",
+            "tabac",
+            "animal"
+          ]
+        }
+      },
+      "accords_ignores": [
+        "synthétique"
+      ],
+      "bandes": [
+        "froid",
+        "frais",
+        "doux",
+        "chaud",
+        "canicule"
+      ],
+      "grille": {
+        "frais": {
+          "froid": -1,
+          "frais": 0,
+          "doux": 1,
+          "chaud": 2,
+          "canicule": 2
+        },
+        "propre_musque": {
+          "froid": 0,
+          "frais": 0,
+          "doux": 1,
+          "chaud": 1,
+          "canicule": 1
+        },
+        "floral": {
+          "froid": -1,
+          "frais": 0,
+          "doux": 1,
+          "chaud": 1,
+          "canicule": 0
+        },
+        "fruite_sucre": {
+          "froid": 0,
+          "frais": 0,
+          "doux": 0,
+          "chaud": -1,
+          "canicule": -2
+        },
+        "boise": {
+          "froid": 1,
+          "frais": 1,
+          "doux": 1,
+          "chaud": 0,
+          "canicule": 0
+        },
+        "ambre_vanille": {
+          "froid": 2,
+          "frais": 2,
+          "doux": 1,
+          "chaud": -1,
+          "canicule": -2
+        },
+        "oud_resines": {
+          "froid": 2,
+          "frais": 2,
+          "doux": 1,
+          "chaud": -1,
+          "canicule": -2
+        },
+        "epice_cuir_tabac": {
+          "froid": 2,
+          "frais": 1,
+          "doux": 0,
+          "chaud": -1,
+          "canicule": -2
+        }
+      },
+      "modificateurs": [
+        {
+          "id": "soir",
+          "libelle": "Le soir et la nuit",
+          "si": {
+            "moment": [
+              "soir",
+              "nuit"
+            ]
+          },
+          "deltas": {
+            "ambre_vanille": 1,
+            "oud_resines": 1,
+            "propre_musque": 1,
+            "frais": -1
+          },
+          "origine": "Simon : « mon style préféré, ce sont les parfums chauds de soir, classe : ambrés, vanillés, musqués »."
+        },
+        {
+          "id": "vent_doux",
+          "libelle": "Du vent par temps doux ou frais",
+          "si": {
+            "dehors": true,
+            "vent_min": "sensible",
+            "temperature_max_c": 26
+          },
+          "deltas": {
+            "frais": -1,
+            "floral": -1,
+            "boise": 1,
+            "ambre_vanille": 1,
+            "oud_resines": 1
+          },
+          "origine": "Déduit de son retour sur D'Or Trésor (trop « froid » par 24 °C avec du vent) : à valider par Simon."
+        },
+        {
+          "id": "humide_chaud",
+          "libelle": "Chaleur humide",
+          "si": {
+            "dehors": true,
+            "humidite_min_pct": 65,
+            "temperature_min_c": 26
+          },
+          "deltas": {
+            "fruite_sucre": -1,
+            "ambre_vanille": -1
+          },
+          "origine": "Principe général (l'humidité amplifie le sucre) : à valider par Simon."
+        }
+      ],
+      "calcul": {
+        "etapes": [
+          "Déterminer la bande à partir de la température ressentie (voir regles_reco.bandes_temperature_c).",
+          "Pour chaque famille : valeur de la grille dans cette bande, plus les deltas des modificateurs dont les conditions sont réunies, le tout borné entre -2 et +2.",
+          "Prendre les 5 premiers accords du parfum (en sautant les accords ignorés ou sans famille), avec les poids 5, 4, 3, 2, 1 : somme = total des (poids × valeur de la famille de l'accord).",
+          "Points = arrondi de 15 × somme / (2 × total des poids utilisés), soit 7,5 × la moyenne pondérée : de -15 à +15. Aucun accord classé : 0."
+        ],
+        "points_max": 15
+      },
+      "origine_des_valeurs": [
+        "« Les frais, aquatiques et agrumes sont mes parfums de tous les jours quand il fait chaud. »",
+        "« À Dubaï la climatisation rend les parfums chauds portables à l'intérieur ; la vraie limite, c'est la chaleur dehors. »",
+        "« Mon style préféré : parfums chauds de soir, classe, ambrés, vanillés, musqués. »",
+        "« J'adore les ouds doux et ronds. »",
+        "Les autres cases sont des valeurs par défaut prudentes, à corriger par Simon."
+      ]
+    },
+    "regles_reco": {
+      "version_moteur": 2,
+      "priorite": "Ordre de priorité : 1) les règles peau de Simon, 2) son appréciation et son profil de goûts, 3) le profil technique du parfum. Un avis en ligne ne passe jamais devant un retour de Simon.",
+      "bandes_temperature_c": [
+        {
+          "id": "froid",
+          "max": 10,
+          "libelle": "Froid"
+        },
+        {
+          "id": "frais",
+          "min": 10,
+          "max": 18,
+          "libelle": "Frais"
+        },
+        {
+          "id": "doux",
+          "min": 18,
+          "max": 26,
+          "libelle": "Doux"
+        },
+        {
+          "id": "chaud",
+          "min": 26,
+          "max": 34,
+          "libelle": "Chaud"
+        },
+        {
+          "id": "canicule",
+          "min": 34,
+          "libelle": "Très chaud"
+        }
+      ],
+      "seuils": {
+        "humidite_elevee_pct": 65,
+        "chaleur_c": 28,
+        "froid_c": 12,
+        "temperature_interieur_c": 22,
+        "vent": {
+          "niveaux": [
+            "calme",
+            "sensible",
+            "fort"
+          ],
+          "sensible": {
+            "vent_moyen_kmh": 10,
+            "rafales_kmh": 15
+          },
+          "fort": {
+            "vent_moyen_kmh": 25,
+            "rafales_kmh": 35
+          },
+          "regle": "Le niveau est « fort » si le vent moyen ou les rafales atteignent le seuil « fort », sinon « sensible » si l'un des deux atteint le seuil « sensible », sinon « calme ». Le niveau est calculé dans tous les cas, même quand Simon est surtout à l'intérieur. Simon peut toujours corriger le niveau détecté : son ressenti prime.",
+          "saisie_manuelle": {
+            "calme": 5,
+            "sensible": 15,
+            "fort": 30
+          },
+          "saisie_manuelle_note": "Dans le formulaire, proposer trois boutons (pas de vent, un peu de vent, beaucoup de vent) qui valent ces vitesses en km/h. La météo automatique doit récupérer le vent moyen ET les rafales."
+        }
+      },
+      "principes": [
+        {
+          "id": "chaleur",
+          "texte": "La chaleur augmente l'évaporation : un parfum projette plus fort et dure moins. On baisse la dose des parfums puissants et on privilégie les frais."
+        },
+        {
+          "id": "humidite",
+          "texte": "L'humidité amplifie le sucre et rend les gourmands, les fruités et les ambres collants."
+        },
+        {
+          "id": "vent",
+          "texte": "Le vent disperse les notes fraîches et légères ; les boisés, les ouds et les ambres lui résistent."
+        },
+        {
+          "id": "froid",
+          "texte": "Le froid bride la projection : les parfums denses s'y épanouissent, les colognes s'y éteignent."
+        },
+        {
+          "id": "clim",
+          "texte": "En intérieur climatisé, la température ressentie est d'environ 22 °C quelle que soit la météo : les parfums chauds y redeviennent portables, mais la puissance 4 gêne dans un espace fermé."
+        },
+        {
+          "id": "huiles",
+          "texte": "Une huile projette peu et tient longtemps : elle n'est jamais proposée seule, uniquement comme base de layering."
+        }
+      ],
+      "score": {
+        "description": "Barème du moteur v2. Tout est additif ; chaque terme doit pouvoir être affiché à Simon (« pourquoi ce parfum »).",
+        "arrondis": "Tous les arrondis se font au plus proche, les demis vers le haut (Math.round en JavaScript).",
+        "puissance_utilisee": "Si Simon a noté son sillage ou sa projection (perso.impression_peau) : puissance recalculée à partir de leur moyenne, ou de celui qui existe, avec la règle de echelles.puissance. Sinon : performance.puissance.",
+        "exclusions": [
+          "perso.reco = en_pause",
+          "perso.reco = base_layering (jamais proposé seul)"
+        ],
+        "base": 50,
+        "temperature_ressentie": "Dehors : la température saisie. Surtout dedans : 0,85 × 22 + 0,15 × température extérieure (on sort quand même pour s'y rendre).",
+        "temperature": {
+          "dans_plage": 30,
+          "malus_par_degre_hors_plage": 4,
+          "malus_max": 40,
+          "centrage": "Dans la plage, ajouter de 0 à 10 points selon la proximité du centre : arrondi de 10 × (1 − |T − centre| / demi-plage).",
+          "malus_hors_plage": "Hors plage : retirer l'arrondi de (écart en degrés × malus par degré), plafonné au malus maximal."
+        },
+        "climat": {
+          "favorable": 8,
+          "neutre": 0,
+          "defavorable": -12,
+          "facteurs_actifs": "Seulement si l'on est surtout dehors : chaleur si T >= 28 °C ; humidité si >= 65 % ; froid si T < 12 °C ; vent selon son niveau.",
+          "vent": "Vent fort : valeur entière. Vent sensible : moitié de la valeur (favorable +4, défavorable -6). Calme : rien. Tous les termes du score sont donc des entiers."
+        },
+        "occasion": {
+          "correspond": 15,
+          "ne_correspond_pas": -10,
+          "non_renseignee": 0
+        },
+        "moment": {
+          "correspond": 10,
+          "ne_correspond_pas": -15,
+          "specialiste": 5,
+          "specialiste_regle": "Bonus si le parfum est réservé à ce moment : demandé le soir ou la nuit et sans « jour » dans ses moments, ou demandé le jour et sans « soir » ni « nuit »."
+        },
+        "puissance": {
+          "interieur_ou_bureau_avec_puissance_4": -10,
+          "exterieur_vent_fort_avec_puissance_1": -8,
+          "exterieur_vent_sensible_avec_puissance_1": -4
+        },
+        "preferences": "Ajouter les points du profil de goûts (bloc « preferences », de -15 à +15).",
+        "appreciation": {
+          "regle": "(appréciation - 3) × 6 points ; rien si l'appréciation n'est pas renseignée.",
+          "points": {
+            "1": -12,
+            "2": -6,
+            "3": 0,
+            "4": 6,
+            "5": 12
+          }
+        },
+        "regles_peau": {
+          "ecarter": "Si toutes les conditions « si » sont réunies : le parfum sort des propositions (top 3 et « autres options ») et apparaît dans « À éviter aujourd'hui » avec sa raison.",
+          "malus": "Ajouter « points » au score et afficher la raison.",
+          "dosage": "Remplacer le dosage affiché par « dosage » et afficher la raison.",
+          "conditions": "Toutes facultatives et cumulées : dehors (booléen), vent_min (sensible ou fort), temperature_min_c et temperature_max_c (sur la température extérieure, pas sur la température ressentie), humidite_min_pct, moment (liste), occasion (liste). Sans condition « dehors », la règle vaut aussi quand Simon est surtout à l'intérieur."
+        },
+        "layering": {
+          "combo_valide_disponible": 5
+        },
+        "journal": {
+          "porte_dans_les_2_derniers_jours": -8
+        },
+        "departage": [
+          "appréciation de Simon (non renseignée = 0)",
+          "parfum le moins récemment porté",
+          "note de tenue la plus haute (celle de Simon dans perso.impression_peau, sinon l'agrégée, sinon la globale, sinon 0)",
+          "identifiant du parfum, par ordre croissant"
+        ],
+        "diversite": "Les 3 propositions affichées couvrent au moins 2 familles différentes."
+      },
+      "garde_fous": [
+        "Avant d'afficher une proposition, relire les règles peau du parfum : aucune proposition ne doit contredire un retour de Simon.",
+        "Chaque carte de proposition affiche le retour peau du parfum quand il en existe un, pour que toute contradiction se voie.",
+        "« À éviter aujourd'hui » liste d'abord les parfums écartés par une règle peau, avec la raison, puis les plus mal classés."
+      ],
+      "dosage": {
+        "lecture": "Chaque fiche donne un nombre de sprays pour trois contextes : dehors par temps chaud, temps doux ou intérieur climatisé, froid.",
+        "regle": "Choisir « exterieur_chaud » si T >= 28 °C dehors, « froid » si T < 12 °C, sinon « doux_ou_climatise »."
+      },
+      "application": {
+        "ete": "Peau hydratée, cou et nuque, un spray sur le t-shirt pour la tenue.",
+        "hiver": "Sur la peau sous les couches (sternum, torse) et sur l'écharpe ou le pull. Jamais sur le col d'une doudoune, qui ne se lave pas ; un seul spray sur le tissu extérieur si l'on veut du sillage dehors.",
+        "huile": "Une touche sur peau propre, attendre 1 à 2 minutes, puis vaporiser."
+      }
+    },
+    "echelles": {
+      "definir": {
+        "niveau_preuve.synthese_avis": "Pas de note agrégée par un site : note globale construite à partir des avis de plusieurs plateformes (voir performance.note_globale).",
+        "note_globale": {
+          "definition": "Tenue et sillage sur 10, estimés à partir de tous les avis trouvés : avis chiffrés de Parfumo, textes d'avis Fragrantica, forums et réseaux, revendeurs qui publient une performance, tests de blogs.",
+          "methode": [
+            "Un avis chiffré compte pour sa valeur.",
+            "Un avis en heures est converti : jusqu'à 3 h = 4,5 ; 4 à 5 h = 6 ; 6 à 8 h = 7 ; 8 à 10 h = 8,5 ; 12 h et plus = 9.",
+            "Un avis en mots est converti : parfum de peau = 5 ; modéré = 6,5 ; fort = 8 ; énorme = 9,5.",
+            "Les avis publiés viennent surtout de gens conquis : la moyenne est ramenée vers le bas quand des comparatifs ou des avis mitigés la contredisent.",
+            "Le discours d'une marque seule ne suffit pas à noter.",
+            "La note est arrondie au demi-point."
+          ],
+          "confiance": {
+            "moyenne": "Au moins quatre sources ou avis qui vont dans le même sens.",
+            "faible": "Deux ou trois avis, ou des avis qui se contredisent : à confirmer sur la peau de Simon."
+          },
+          "affichage": "Afficher la note agrégée du site quand elle existe (performance.tenue, performance.sillage), sinon la note globale, avec la mention « note globale, synthèse d'avis » et son niveau de confiance."
+        },
+        "appreciation": {
+          "1": "Je n'aime pas",
+          "2": "Bof",
+          "3": "Sympa",
+          "4": "J'aime beaucoup",
+          "5": "Coup de cœur",
+          "regle": "Note de Simon, de 1 à 5. null tant qu'il ne l'a pas donnée : l'app la lui demande. Remplace l'ancien champ « favori »."
+        },
+        "regles_peau": "Liste de règles tirées des retours de Simon sur sa peau : conditions « si », effet (ecarter, malus, dosage), raison affichée. Remplace l'ancien champ « ajustements ».",
+        "impression_peau": {
+          "definition": "Ce que le parfum donne sur la peau de Simon, noté par lui dans l'app. null tant qu'il n'a rien noté.",
+          "champs": {
+            "tenue_sur_10": "Combien de temps il le sent. Repères : 6 = 4 à 5 h ; 7 = 6 à 8 h ; 8,5 = 8 à 10 h ; 9 et plus = 12 h et plus.",
+            "sillage_sur_10": "La trace qu'il laisse en passant.",
+            "projection_sur_10": "La distance à laquelle on le sent autour de lui pendant les premières heures.",
+            "commentaire": "Texte libre.",
+            "notee_le": "Date.",
+            "ville": "Facultatif.",
+            "temperature_c": "Facultatif : température du jour."
+          },
+          "regles": [
+            "Chaque note va de 0 à 10 par demi-point et peut rester vide (null).",
+            "Une note de Simon passe devant la note d'un site et devant la note globale, critère par critère.",
+            "La puissance utilisée par le moteur est recalculée à partir de la moyenne de son sillage et de sa projection (celui qui existe s'il n'en a donné qu'un)."
+          ]
+        }
+      },
+      "supprimer": [
+        "ajustements",
+        "favori",
+        "reco.rare"
+      ]
+    },
+    "meta": {
+      "definir": {
+        "version": "1.2.0",
+        "methode": [
+          "Chaque fiche a été reconstruite à partir de recherches en ligne faites les 11 et 12 décembre 2026 : site de la marque ou revendeur agréé, recoupé avec une base communautaire (Parfumo, Fragrantica).",
+          "Quand deux sources divergent, la version retenue et la variante écartée sont toutes deux indiquées (champs « variantes », « parfumeur_note », « annee_note »).",
+          "Aucune valeur n'est inventée : une information introuvable vaut null, et figure dans « fiabilite.a_verifier ».",
+          "Les notes de tenue et de sillage sont celles de Parfumo, avec le nombre de votes. Sans note communautaire, le champ vaut null et « niveau_preuve » dit sur quoi repose la puissance.",
+          "Les blocs « usage » (saisons, plage de température, dosage) et « layerings » sont des recommandations déduites du profil olfactif et du climat, pas des faits sourcés. Les retours peau de Simon priment.",
+          "Pour un dupe, la fiche décrit le parfum original.",
+          "Version 1.2 : pour les parfums sans note agrégée par un site, une note globale de tenue et de sillage est construite à partir des avis de plusieurs plateformes (méthode dans echelles.note_globale). Le niveau de confiance et les sources sont indiqués fiche par fiche."
+        ],
+        "changements_v1_2": [
+          "14 notes globales de tenue et de sillage (performance.note_globale).",
+          "2 notes Parfumo trouvées : Qurashi Blend Blue et Silk Stone.",
+          "Corrections de fiches : Silk Stone, Kayan, Maleali, Solaris, Ostara, D'Or Trésor, Élixir de Bronze.",
+          "Précisions de Simon : les quatre SAFF & Co. sont des flacons de 8 ml ; l'huile White Musk n'a pas de marque.",
+          "perso.appreciation et perso.regles_peau remplacent perso.favori et perso.ajustements.",
+          "perso.impression_peau : tenue, sillage et projection notés par Simon sur sa peau, avec un commentaire.",
+          "Nouveau bloc preferences ; regles_reco passe en moteur v2 (vent en trois niveaux, règles peau prioritaires)."
+        ]
+      }
+    }
+  },
+  "tests_moteur": {
+    "hypotheses": "Base 1.2.0, grille de goûts par défaut, journal vide, aucune impression de Simon sur sa peau.",
+    "niveau_de_vent": [
+      {
+        "vent_moyen_kmh": 4,
+        "rafales_kmh": 7,
+        "niveau": "calme"
+      },
+      {
+        "vent_moyen_kmh": 9,
+        "rafales_kmh": 14,
+        "niveau": "calme"
+      },
+      {
+        "vent_moyen_kmh": 9,
+        "rafales_kmh": 15,
+        "niveau": "sensible"
+      },
+      {
+        "vent_moyen_kmh": 10,
+        "rafales_kmh": 12,
+        "niveau": "sensible"
+      },
+      {
+        "vent_moyen_kmh": 11,
+        "rafales_kmh": 18,
+        "niveau": "sensible"
+      },
+      {
+        "vent_moyen_kmh": 24,
+        "rafales_kmh": 34,
+        "niveau": "sensible"
+      },
+      {
+        "vent_moyen_kmh": 25,
+        "rafales_kmh": 30,
+        "niveau": "fort"
+      },
+      {
+        "vent_moyen_kmh": 20,
+        "rafales_kmh": 35,
+        "niveau": "fort"
+      },
+      {
+        "vent_moyen_kmh": 30,
+        "rafales_kmh": 45,
+        "niveau": "fort"
+      }
+    ],
+    "puissance_avec_impression": [
+      {
+        "puissance_de_la_fiche": 2,
+        "mon_sillage": null,
+        "ma_projection": null,
+        "puissance_utilisee": 2
+      },
+      {
+        "puissance_de_la_fiche": 4,
+        "mon_sillage": null,
+        "ma_projection": null,
+        "puissance_utilisee": 4
+      },
+      {
+        "puissance_de_la_fiche": 2,
+        "mon_sillage": 8.5,
+        "ma_projection": null,
+        "puissance_utilisee": 4
+      },
+      {
+        "puissance_de_la_fiche": 4,
+        "mon_sillage": 8.5,
+        "ma_projection": null,
+        "puissance_utilisee": 4
+      },
+      {
+        "puissance_de_la_fiche": 2,
+        "mon_sillage": null,
+        "ma_projection": 5.0,
+        "puissance_utilisee": 1
+      },
+      {
+        "puissance_de_la_fiche": 4,
+        "mon_sillage": null,
+        "ma_projection": 5.0,
+        "puissance_utilisee": 1
+      },
+      {
+        "puissance_de_la_fiche": 2,
+        "mon_sillage": 7.0,
+        "ma_projection": 6.0,
+        "puissance_utilisee": 2
+      },
+      {
+        "puissance_de_la_fiche": 4,
+        "mon_sillage": 7.0,
+        "ma_projection": 6.0,
+        "puissance_utilisee": 2
+      },
+      {
+        "puissance_de_la_fiche": 2,
+        "mon_sillage": 9.0,
+        "ma_projection": 8.0,
+        "puissance_utilisee": 4
+      },
+      {
+        "puissance_de_la_fiche": 4,
+        "mon_sillage": 9.0,
+        "ma_projection": 8.0,
+        "puissance_utilisee": 4
+      },
+      {
+        "puissance_de_la_fiche": 2,
+        "mon_sillage": 6.5,
+        "ma_projection": 6.0,
+        "puissance_utilisee": 1
+      },
+      {
+        "puissance_de_la_fiche": 4,
+        "mon_sillage": 6.5,
+        "ma_projection": 6.0,
+        "puissance_utilisee": 1
+      },
+      {
+        "puissance_de_la_fiche": 2,
+        "mon_sillage": 2.0,
+        "ma_projection": 1.5,
+        "puissance_utilisee": 1
+      },
+      {
+        "puissance_de_la_fiche": 4,
+        "mon_sillage": 2.0,
+        "ma_projection": 1.5,
+        "puissance_utilisee": 1
+      },
+      {
+        "puissance_de_la_fiche": 2,
+        "mon_sillage": 7.5,
+        "ma_projection": 7.5,
+        "puissance_utilisee": 3
+      },
+      {
+        "puissance_de_la_fiche": 4,
+        "mon_sillage": 7.5,
+        "ma_projection": 7.5,
+        "puissance_utilisee": 3
+      }
+    ],
+    "scenarios": [
+      {
+        "id": "dubai-40-jour",
+        "libelle": "Dubaï, 40 °C, plein jour, dehors",
+        "entree": {
+          "temperature_c": 40,
+          "humidite_pct": 60,
+          "vent_moyen_kmh": 10,
+          "rafales_kmh": 14,
+          "moment": "jour",
+          "occasion": "quotidien",
+          "lieu": "dehors"
+        },
+        "attendu": {
+          "niveau_vent": "sensible",
+          "temperature_ressentie_c": 40,
+          "bande": "canicule",
+          "top3": [
+            {
+              "id": "hm-silk-stone",
+              "score": 123
+            },
+            {
+              "id": "lv-afternoon-swim",
+              "score": 122
+            },
+            {
+              "id": "lv-pacific-chill",
+              "score": 121
+            }
+          ],
+          "ecartes_par_regle_peau": [],
+          "classement_complet": [
+            {
+              "id": "hm-silk-stone",
+              "score": 123
+            },
+            {
+              "id": "lv-afternoon-swim",
+              "score": 122
+            },
+            {
+              "id": "lv-pacific-chill",
+              "score": 121
+            },
+            {
+              "id": "heritage-berbere-fleurs-de-neroli",
+              "score": 118
+            },
+            {
+              "id": "lv-imagination",
+              "score": 88
+            },
+            {
+              "id": "asaq-qurashi-blend-blue",
+              "score": 86
+            },
+            {
+              "id": "essential-parfums-bois-imperial",
+              "score": 63
+            },
+            {
+              "id": "ysl-myslf-edp",
+              "score": 53
+            },
+            {
+              "id": "crivelli-musc-nurasana",
+              "score": 40
+            },
+            {
+              "id": "saff-solaris",
+              "score": 37
+            },
+            {
+              "id": "ibraq-dor-tresor",
+              "score": 35
+            },
+            {
+              "id": "saff-maleali",
+              "score": 35
+            },
+            {
+              "id": "hsa-al-badr",
+              "score": 33
+            },
+            {
+              "id": "prada-paradigme-edp",
+              "score": 32
+            },
+            {
+              "id": "xerjoff-purple-accento",
+              "score": 28
+            },
+            {
+              "id": "lv-attrape-reves",
+              "score": 28
+            },
+            {
+              "id": "saff-rae-nira",
+              "score": 25
+            },
+            {
+              "id": "matiere-premiere-vanilla-powder",
+              "score": 5
+            },
+            {
+              "id": "ojar-encens-cuivre",
+              "score": 0
+            },
+            {
+              "id": "french-avenue-liquid-brun",
+              "score": -13
+            },
+            {
+              "id": "asaq-safari-extreme",
+              "score": -19
+            },
+            {
+              "id": "tom-ford-oud-voyager",
+              "score": -19
+            },
+            {
+              "id": "reef-33",
+              "score": -20
+            },
+            {
+              "id": "mfk-grand-soir",
+              "score": -24
+            },
+            {
+              "id": "lep-ambre-supermassive",
+              "score": -26
+            },
+            {
+              "id": "ysl-babycat",
+              "score": -26
+            },
+            {
+              "id": "xerjoff-erba-pura",
+              "score": -29
+            },
+            {
+              "id": "tiziana-terenzi-kirke",
+              "score": -30
+            },
+            {
+              "id": "armani-prive-oud-royal",
+              "score": -33
+            },
+            {
+              "id": "saff-ostara",
+              "score": -34
+            },
+            {
+              "id": "ibraq-mexican-tobacco",
+              "score": -36
+            },
+            {
+              "id": "le-bonheur-kayan",
+              "score": -37
+            },
+            {
+              "id": "ibraq-elixir-de-bronze",
+              "score": -42
+            }
+          ]
+        }
+      },
+      {
+        "id": "dubai-34-humide-soir",
+        "libelle": "Dubaï, 34 °C humide, soirée dehors",
+        "entree": {
+          "temperature_c": 34,
+          "humidite_pct": 75,
+          "vent_moyen_kmh": 8,
+          "rafales_kmh": 12,
+          "moment": "soir",
+          "occasion": "soiree",
+          "lieu": "dehors"
+        },
+        "attendu": {
+          "niveau_vent": "calme",
+          "temperature_ressentie_c": 34,
+          "bande": "canicule",
+          "top3": [
+            {
+              "id": "asaq-qurashi-blend-blue",
+              "score": 97
+            },
+            {
+              "id": "lv-imagination",
+              "score": 97
+            },
+            {
+              "id": "essential-parfums-bois-imperial",
+              "score": 93
+            }
+          ],
+          "ecartes_par_regle_peau": [],
+          "classement_complet": [
+            {
+              "id": "asaq-qurashi-blend-blue",
+              "score": 97
+            },
+            {
+              "id": "lv-imagination",
+              "score": 97
+            },
+            {
+              "id": "essential-parfums-bois-imperial",
+              "score": 93
+            },
+            {
+              "id": "lv-afternoon-swim",
+              "score": 84
+            },
+            {
+              "id": "hm-silk-stone",
+              "score": 81
+            },
+            {
+              "id": "ysl-myslf-edp",
+              "score": 79
+            },
+            {
+              "id": "lv-pacific-chill",
+              "score": 75
+            },
+            {
+              "id": "heritage-berbere-fleurs-de-neroli",
+              "score": 70
+            },
+            {
+              "id": "reef-33",
+              "score": 48
+            },
+            {
+              "id": "tom-ford-oud-voyager",
+              "score": 45
+            },
+            {
+              "id": "asaq-safari-extreme",
+              "score": 42
+            },
+            {
+              "id": "xerjoff-purple-accento",
+              "score": 41
+            },
+            {
+              "id": "saff-solaris",
+              "score": 37
+            },
+            {
+              "id": "ojar-encens-cuivre",
+              "score": 34
+            },
+            {
+              "id": "crivelli-musc-nurasana",
+              "score": 30
+            },
+            {
+              "id": "saff-ostara",
+              "score": 25
+            },
+            {
+              "id": "xerjoff-erba-pura",
+              "score": 24
+            },
+            {
+              "id": "saff-maleali",
+              "score": 24
+            },
+            {
+              "id": "tiziana-terenzi-kirke",
+              "score": 23
+            },
+            {
+              "id": "armani-prive-oud-royal",
+              "score": 22
+            },
+            {
+              "id": "hsa-al-badr",
+              "score": 20
+            },
+            {
+              "id": "mfk-grand-soir",
+              "score": 17
+            },
+            {
+              "id": "ysl-babycat",
+              "score": 16
+            },
+            {
+              "id": "lep-ambre-supermassive",
+              "score": 13
+            },
+            {
+              "id": "prada-paradigme-edp",
+              "score": 9
+            },
+            {
+              "id": "ibraq-dor-tresor",
+              "score": 7
+            },
+            {
+              "id": "lv-attrape-reves",
+              "score": 7
+            },
+            {
+              "id": "saff-rae-nira",
+              "score": 7
+            },
+            {
+              "id": "le-bonheur-kayan",
+              "score": 6
+            },
+            {
+              "id": "ibraq-mexican-tobacco",
+              "score": 3
+            },
+            {
+              "id": "ibraq-elixir-de-bronze",
+              "score": 1
+            },
+            {
+              "id": "french-avenue-liquid-brun",
+              "score": -3
+            },
+            {
+              "id": "matiere-premiere-vanilla-powder",
+              "score": -31
+            }
+          ]
+        }
+      },
+      {
+        "id": "dubai-24-vent-fort",
+        "libelle": "Dubaï, 24 °C, vent fort, bureau",
+        "entree": {
+          "temperature_c": 24,
+          "humidite_pct": 50,
+          "vent_moyen_kmh": 28,
+          "rafales_kmh": 40,
+          "moment": "jour",
+          "occasion": "bureau",
+          "lieu": "dehors"
+        },
+        "attendu": {
+          "niveau_vent": "fort",
+          "temperature_ressentie_c": 24,
+          "bande": "doux",
+          "top3": [
+            {
+              "id": "essential-parfums-bois-imperial",
+              "score": 129
+            },
+            {
+              "id": "crivelli-musc-nurasana",
+              "score": 125
+            },
+            {
+              "id": "saff-maleali",
+              "score": 124
+            }
+          ],
+          "ecartes_par_regle_peau": [
+            "ibraq-dor-tresor"
+          ],
+          "classement_complet": [
+            {
+              "id": "essential-parfums-bois-imperial",
+              "score": 129
+            },
+            {
+              "id": "crivelli-musc-nurasana",
+              "score": 125
+            },
+            {
+              "id": "saff-maleali",
+              "score": 124
+            },
+            {
+              "id": "hm-silk-stone",
+              "score": 121
+            },
+            {
+              "id": "ysl-myslf-edp",
+              "score": 115
+            },
+            {
+              "id": "lv-imagination",
+              "score": 114
+            },
+            {
+              "id": "lv-pacific-chill",
+              "score": 114
+            },
+            {
+              "id": "prada-paradigme-edp",
+              "score": 111
+            },
+            {
+              "id": "asaq-qurashi-blend-blue",
+              "score": 107
+            },
+            {
+              "id": "saff-solaris",
+              "score": 107
+            },
+            {
+              "id": "ojar-encens-cuivre",
+              "score": 105
+            },
+            {
+              "id": "heritage-berbere-fleurs-de-neroli",
+              "score": 105
+            },
+            {
+              "id": "saff-rae-nira",
+              "score": 99
+            },
+            {
+              "id": "hsa-al-badr",
+              "score": 92
+            },
+            {
+              "id": "xerjoff-purple-accento",
+              "score": 88
+            },
+            {
+              "id": "asaq-safari-extreme",
+              "score": 87
+            },
+            {
+              "id": "lv-attrape-reves",
+              "score": 85
+            },
+            {
+              "id": "matiere-premiere-vanilla-powder",
+              "score": 83
+            },
+            {
+              "id": "armani-prive-oud-royal",
+              "score": 75
+            },
+            {
+              "id": "lv-afternoon-swim",
+              "score": 65
+            },
+            {
+              "id": "reef-33",
+              "score": 63
+            },
+            {
+              "id": "tom-ford-oud-voyager",
+              "score": 63
+            },
+            {
+              "id": "saff-ostara",
+              "score": 62
+            },
+            {
+              "id": "ibraq-elixir-de-bronze",
+              "score": 61
+            },
+            {
+              "id": "le-bonheur-kayan",
+              "score": 60
+            },
+            {
+              "id": "xerjoff-erba-pura",
+              "score": 57
+            },
+            {
+              "id": "tiziana-terenzi-kirke",
+              "score": 57
+            },
+            {
+              "id": "ysl-babycat",
+              "score": 43
+            },
+            {
+              "id": "french-avenue-liquid-brun",
+              "score": 40
+            },
+            {
+              "id": "mfk-grand-soir",
+              "score": 39
+            },
+            {
+              "id": "lep-ambre-supermassive",
+              "score": 34
+            },
+            {
+              "id": "ibraq-mexican-tobacco",
+              "score": 14
+            }
+          ]
+        }
+      },
+      {
+        "id": "cas-signale-12-dec",
+        "libelle": "Le cas signalé par Simon : Dubaï, 25 °C, rafales à 18 km/h, sans occasion",
+        "entree": {
+          "temperature_c": 25,
+          "humidite_pct": 50,
+          "vent_moyen_kmh": 11,
+          "rafales_kmh": 18,
+          "moment": "jour",
+          "occasion": null,
+          "lieu": "dehors"
+        },
+        "attendu": {
+          "niveau_vent": "sensible",
+          "temperature_ressentie_c": 25,
+          "bande": "doux",
+          "top3": [
+            {
+              "id": "crivelli-musc-nurasana",
+              "score": 115
+            },
+            {
+              "id": "essential-parfums-bois-imperial",
+              "score": 110
+            },
+            {
+              "id": "ojar-encens-cuivre",
+              "score": 110
+            }
+          ],
+          "ecartes_par_regle_peau": [
+            "ibraq-dor-tresor"
+          ],
+          "classement_complet": [
+            {
+              "id": "crivelli-musc-nurasana",
+              "score": 115
+            },
+            {
+              "id": "essential-parfums-bois-imperial",
+              "score": 110
+            },
+            {
+              "id": "ojar-encens-cuivre",
+              "score": 110
+            },
+            {
+              "id": "saff-rae-nira",
+              "score": 108
+            },
+            {
+              "id": "hm-silk-stone",
+              "score": 107
+            },
+            {
+              "id": "saff-maleali",
+              "score": 105
+            },
+            {
+              "id": "asaq-qurashi-blend-blue",
+              "score": 103
+            },
+            {
+              "id": "hsa-al-badr",
+              "score": 101
+            },
+            {
+              "id": "lv-imagination",
+              "score": 100
+            },
+            {
+              "id": "ysl-myslf-edp",
+              "score": 100
+            },
+            {
+              "id": "lv-pacific-chill",
+              "score": 100
+            },
+            {
+              "id": "xerjoff-purple-accento",
+              "score": 97
+            },
+            {
+              "id": "heritage-berbere-fleurs-de-neroli",
+              "score": 97
+            },
+            {
+              "id": "prada-paradigme-edp",
+              "score": 96
+            },
+            {
+              "id": "saff-solaris",
+              "score": 95
+            },
+            {
+              "id": "lv-attrape-reves",
+              "score": 94
+            },
+            {
+              "id": "asaq-safari-extreme",
+              "score": 92
+            },
+            {
+              "id": "lv-afternoon-swim",
+              "score": 86
+            },
+            {
+              "id": "reef-33",
+              "score": 79
+            },
+            {
+              "id": "xerjoff-erba-pura",
+              "score": 72
+            },
+            {
+              "id": "tiziana-terenzi-kirke",
+              "score": 72
+            },
+            {
+              "id": "tom-ford-oud-voyager",
+              "score": 72
+            },
+            {
+              "id": "saff-ostara",
+              "score": 71
+            },
+            {
+              "id": "matiere-premiere-vanilla-powder",
+              "score": 59
+            },
+            {
+              "id": "french-avenue-liquid-brun",
+              "score": 52
+            },
+            {
+              "id": "mfk-grand-soir",
+              "score": 51
+            },
+            {
+              "id": "armani-prive-oud-royal",
+              "score": 47
+            },
+            {
+              "id": "ysl-babycat",
+              "score": 45
+            },
+            {
+              "id": "ibraq-elixir-de-bronze",
+              "score": 37
+            },
+            {
+              "id": "lep-ambre-supermassive",
+              "score": 36
+            },
+            {
+              "id": "le-bonheur-kayan",
+              "score": 36
+            },
+            {
+              "id": "ibraq-mexican-tobacco",
+              "score": 26
+            }
+          ],
+          "detail_des_points": {
+            "crivelli-musc-nurasana": {
+              "base": 50,
+              "temperature": 32,
+              "climat": 4,
+              "moment": 10,
+              "puissance": 0,
+              "gouts": 7,
+              "appreciation": 12,
+              "layering": 0,
+              "journal": 0
+            },
+            "essential-parfums-bois-imperial": {
+              "base": 50,
+              "temperature": 36,
+              "climat": 4,
+              "moment": 10,
+              "puissance": 0,
+              "gouts": 5,
+              "appreciation": 0,
+              "layering": 5,
+              "journal": 0
+            },
+            "ojar-encens-cuivre": {
+              "base": 50,
+              "temperature": 31,
+              "climat": 4,
+              "moment": 10,
+              "puissance": 0,
+              "gouts": 15,
+              "appreciation": 0,
+              "layering": 0,
+              "journal": 0
+            },
+            "saff-rae-nira": {
+              "base": 50,
+              "temperature": 33,
+              "climat": 0,
+              "moment": 10,
+              "puissance": 0,
+              "gouts": 15,
+              "appreciation": 0,
+              "layering": 0,
+              "journal": 0
+            },
+            "hm-silk-stone": {
+              "base": 50,
+              "temperature": 38,
+              "climat": 0,
+              "moment": 15,
+              "puissance": 0,
+              "gouts": 4,
+              "appreciation": 0,
+              "layering": 0,
+              "journal": 0
+            },
+            "saff-maleali": {
+              "base": 50,
+              "temperature": 33,
+              "climat": 4,
+              "moment": 10,
+              "puissance": 0,
+              "gouts": 8,
+              "appreciation": 0,
+              "layering": 0,
+              "journal": 0
+            },
+            "asaq-qurashi-blend-blue": {
+              "base": 50,
+              "temperature": 40,
+              "climat": 0,
+              "moment": 10,
+              "puissance": 0,
+              "gouts": 3,
+              "appreciation": 0,
+              "layering": 0,
+              "journal": 0
+            },
+            "hsa-al-badr": {
+              "base": 50,
+              "temperature": 38,
+              "climat": 0,
+              "moment": 10,
+              "puissance": 0,
+              "gouts": 3,
+              "appreciation": 0,
+              "layering": 0,
+              "journal": 0
+            },
+            "lv-imagination": {
+              "base": 50,
+              "temperature": 40,
+              "climat": 0,
+              "moment": 10,
+              "puissance": 0,
+              "gouts": 0,
+              "appreciation": 0,
+              "layering": 0,
+              "journal": 0
+            },
+            "ysl-myslf-edp": {
+              "base": 50,
+              "temperature": 38,
+              "climat": 0,
+              "moment": 10,
+              "puissance": 0,
+              "gouts": 2,
+              "appreciation": 0,
+              "layering": 0,
+              "journal": 0
+            },
+            "lv-pacific-chill": {
+              "base": 50,
+              "temperature": 35,
+              "climat": 0,
+              "moment": 15,
+              "puissance": 0,
+              "gouts": 0,
+              "appreciation": 0,
+              "layering": 0,
+              "journal": 0
+            },
+            "xerjoff-purple-accento": {
+              "base": 50,
+              "temperature": 35,
+              "climat": 0,
+              "moment": 10,
+              "puissance": 0,
+              "gouts": 2,
+              "appreciation": 0,
+              "layering": 0,
+              "journal": 0
+            },
+            "heritage-berbere-fleurs-de-neroli": {
+              "base": 50,
+              "temperature": 36,
+              "climat": -6,
+              "moment": 15,
+              "puissance": 0,
+              "gouts": 2,
+              "appreciation": 0,
+              "layering": 0,
+              "journal": 0
+            },
+            "prada-paradigme-edp": {
+              "base": 50,
+              "temperature": 33,
+              "climat": 0,
+              "moment": 10,
+              "puissance": 0,
+              "gouts": 3,
+              "appreciation": 0,
+              "layering": 0,
+              "journal": 0
+            },
+            "saff-solaris": {
+              "base": 50,
+              "temperature": 35,
+              "climat": 0,
+              "moment": 10,
+              "puissance": -4,
+              "gouts": 4,
+              "appreciation": 0,
+              "layering": 0,
+              "journal": 0
+            },
+            "lv-attrape-reves": {
+              "base": 50,
+              "temperature": 33,
+              "climat": 0,
+              "moment": 10,
+              "puissance": 0,
+              "gouts": 1,
+              "appreciation": 0,
+              "layering": 0,
+              "journal": 0
+            },
+            "asaq-safari-extreme": {
+              "base": 50,
+              "temperature": 31,
+              "climat": 4,
+              "moment": -15,
+              "puissance": 0,
+              "gouts": 10,
+              "appreciation": 12,
+              "layering": 0,
+              "journal": 0
+            },
+            "lv-afternoon-swim": {
+              "base": 50,
+              "temperature": 31,
+              "climat": -6,
+              "moment": 15,
+              "puissance": -4,
+              "gouts": 0,
+              "appreciation": 0,
+              "layering": 0,
+              "journal": 0
+            },
+            "reef-33": {
+              "base": 50,
+              "temperature": 33,
+              "climat": 4,
+              "moment": -15,
+              "puissance": 0,
+              "gouts": 7,
+              "appreciation": 0,
+              "layering": 0,
+              "journal": 0
+            },
+            "xerjoff-erba-pura": {
+              "base": 50,
+              "temperature": 33,
+              "climat": 4,
+              "moment": -15,
+              "puissance": 0,
+              "gouts": 0,
+              "appreciation": 0,
+              "layering": 0,
+              "journal": 0
+            },
+            "tiziana-terenzi-kirke": {
+              "base": 50,
+              "temperature": 33,
+              "climat": 4,
+              "moment": -15,
+              "puissance": 0,
+              "gouts": 0,
+              "appreciation": 0,
+              "layering": 0,
+              "journal": 0
+            },
+            "tom-ford-oud-voyager": {
+              "base": 50,
+              "temperature": 31,
+              "climat": 0,
+              "moment": -15,
+              "puissance": 0,
+              "gouts": 6,
+              "appreciation": 0,
+              "layering": 0,
+              "journal": 0
+            },
+            "saff-ostara": {
+              "base": 50,
+              "temperature": 33,
+              "climat": 0,
+              "moment": -15,
+              "puissance": 0,
+              "gouts": 3,
+              "appreciation": 0,
+              "layering": 0,
+              "journal": 0
+            },
+            "matiere-premiere-vanilla-powder": {
+              "base": 50,
+              "temperature": -4,
+              "climat": 0,
+              "moment": 10,
+              "puissance": 0,
+              "gouts": 9,
+              "appreciation": -6,
+              "layering": 0,
+              "journal": 0
+            },
+            "french-avenue-liquid-brun": {
+              "base": 50,
+              "temperature": -20,
+              "climat": 4,
+              "moment": 10,
+              "puissance": 0,
+              "gouts": 8,
+              "appreciation": 0,
+              "layering": 0,
+              "journal": 0
+            },
+            "mfk-grand-soir": {
+              "base": 50,
+              "temperature": -12,
+              "climat": 4,
+              "moment": -15,
+              "puissance": 0,
+              "gouts": 12,
+              "appreciation": 12,
+              "layering": 0,
+              "journal": 0
+            },
+            "armani-prive-oud-royal": {
+              "base": 50,
+              "temperature": -4,
+              "climat": 4,
+              "moment": -15,
+              "puissance": 0,
+              "gouts": 12,
+              "appreciation": 0,
+              "layering": 0,
+              "journal": 0
+            },
+            "ysl-babycat": {
+              "base": 50,
+              "temperature": -12,
+              "climat": 4,
+              "moment": -15,
+              "puissance": 0,
+              "gouts": 6,
+              "appreciation": 12,
+              "layering": 0,
+              "journal": 0
+            },
+            "ibraq-elixir-de-bronze": {
+              "base": 50,
+              "temperature": -4,
+              "climat": 0,
+              "moment": -15,
+              "puissance": 0,
+              "gouts": 6,
+              "appreciation": 0,
+              "layering": 0,
+              "journal": 0
+            },
+            "lep-ambre-supermassive": {
+              "base": 50,
+              "temperature": -20,
+              "climat": 4,
+              "moment": -15,
+              "puissance": 0,
+              "gouts": 5,
+              "appreciation": 12,
+              "layering": 0,
+              "journal": 0
+            },
+            "le-bonheur-kayan": {
+              "base": 50,
+              "temperature": -4,
+              "climat": 0,
+              "moment": -15,
+              "puissance": 0,
+              "gouts": 5,
+              "appreciation": 0,
+              "layering": 0,
+              "journal": 0
+            },
+            "ibraq-mexican-tobacco": {
+              "base": 50,
+              "temperature": -20,
+              "climat": 4,
+              "moment": -15,
+              "puissance": 0,
+              "gouts": 7,
+              "appreciation": 0,
+              "layering": 0,
+              "journal": 0
+            }
+          }
+        }
+      },
+      {
+        "id": "cas-signale-quotidien",
+        "libelle": "Même météo, occasion quotidien",
+        "entree": {
+          "temperature_c": 25,
+          "humidite_pct": 50,
+          "vent_moyen_kmh": 11,
+          "rafales_kmh": 18,
+          "moment": "jour",
+          "occasion": "quotidien",
+          "lieu": "dehors"
+        },
+        "attendu": {
+          "niveau_vent": "sensible",
+          "temperature_ressentie_c": 25,
+          "bande": "doux",
+          "top3": [
+            {
+              "id": "crivelli-musc-nurasana",
+              "score": 130
+            },
+            {
+              "id": "essential-parfums-bois-imperial",
+              "score": 125
+            },
+            {
+              "id": "saff-rae-nira",
+              "score": 123
+            }
+          ],
+          "ecartes_par_regle_peau": [
+            "ibraq-dor-tresor"
+          ],
+          "classement_complet": [
+            {
+              "id": "crivelli-musc-nurasana",
+              "score": 130
+            },
+            {
+              "id": "essential-parfums-bois-imperial",
+              "score": 125
+            },
+            {
+              "id": "saff-rae-nira",
+              "score": 123
+            },
+            {
+              "id": "hm-silk-stone",
+              "score": 122
+            },
+            {
+              "id": "saff-maleali",
+              "score": 120
+            },
+            {
+              "id": "asaq-qurashi-blend-blue",
+              "score": 118
+            },
+            {
+              "id": "hsa-al-badr",
+              "score": 116
+            },
+            {
+              "id": "lv-imagination",
+              "score": 115
+            },
+            {
+              "id": "ysl-myslf-edp",
+              "score": 115
+            },
+            {
+              "id": "lv-pacific-chill",
+              "score": 115
+            },
+            {
+              "id": "xerjoff-purple-accento",
+              "score": 112
+            },
+            {
+              "id": "heritage-berbere-fleurs-de-neroli",
+              "score": 112
+            },
+            {
+              "id": "prada-paradigme-edp",
+              "score": 111
+            },
+            {
+              "id": "saff-solaris",
+              "score": 110
+            },
+            {
+              "id": "lv-attrape-reves",
+              "score": 109
+            },
+            {
+              "id": "lv-afternoon-swim",
+              "score": 101
+            },
+            {
+              "id": "ojar-encens-cuivre",
+              "score": 100
+            },
+            {
+              "id": "asaq-safari-extreme",
+              "score": 82
+            },
+            {
+              "id": "matiere-premiere-vanilla-powder",
+              "score": 74
+            },
+            {
+              "id": "reef-33",
+              "score": 69
+            },
+            {
+              "id": "xerjoff-erba-pura",
+              "score": 62
+            },
+            {
+              "id": "tiziana-terenzi-kirke",
+              "score": 62
+            },
+            {
+              "id": "tom-ford-oud-voyager",
+              "score": 62
+            },
+            {
+              "id": "saff-ostara",
+              "score": 61
+            },
+            {
+              "id": "french-avenue-liquid-brun",
+              "score": 42
+            },
+            {
+              "id": "mfk-grand-soir",
+              "score": 41
+            },
+            {
+              "id": "armani-prive-oud-royal",
+              "score": 37
+            },
+            {
+              "id": "ysl-babycat",
+              "score": 35
+            },
+            {
+              "id": "ibraq-elixir-de-bronze",
+              "score": 27
+            },
+            {
+              "id": "lep-ambre-supermassive",
+              "score": 26
+            },
+            {
+              "id": "le-bonheur-kayan",
+              "score": 26
+            },
+            {
+              "id": "ibraq-mexican-tobacco",
+              "score": 16
+            }
+          ]
+        }
+      },
+      {
+        "id": "cas-signale-dedans",
+        "libelle": "Même météo, surtout à l'intérieur",
+        "entree": {
+          "temperature_c": 25,
+          "humidite_pct": 50,
+          "vent_moyen_kmh": 11,
+          "rafales_kmh": 18,
+          "moment": "jour",
+          "occasion": "quotidien",
+          "lieu": "dedans"
+        },
+        "attendu": {
+          "niveau_vent": "sensible",
+          "temperature_ressentie_c": 22.45,
+          "bande": "doux",
+          "top3": [
+            {
+              "id": "hm-silk-stone",
+              "score": 124
+            },
+            {
+              "id": "essential-parfums-bois-imperial",
+              "score": 123
+            },
+            {
+              "id": "heritage-berbere-fleurs-de-neroli",
+              "score": 122
+            }
+          ],
+          "ecartes_par_regle_peau": [
+            "ibraq-dor-tresor"
+          ],
+          "classement_complet": [
+            {
+              "id": "hm-silk-stone",
+              "score": 124
+            },
+            {
+              "id": "essential-parfums-bois-imperial",
+              "score": 123
+            },
+            {
+              "id": "heritage-berbere-fleurs-de-neroli",
+              "score": 122
+            },
+            {
+              "id": "saff-solaris",
+              "score": 121
+            },
+            {
+              "id": "ysl-myslf-edp",
+              "score": 121
+            },
+            {
+              "id": "lv-imagination",
+              "score": 120
+            },
+            {
+              "id": "crivelli-musc-nurasana",
+              "score": 119
+            },
+            {
+              "id": "saff-rae-nira",
+              "score": 119
+            },
+            {
+              "id": "hsa-al-badr",
+              "score": 117
+            },
+            {
+              "id": "xerjoff-purple-accento",
+              "score": 116
+            },
+            {
+              "id": "lv-attrape-reves",
+              "score": 116
+            },
+            {
+              "id": "lv-pacific-chill",
+              "score": 116
+            },
+            {
+              "id": "saff-maleali",
+              "score": 115
+            },
+            {
+              "id": "prada-paradigme-edp",
+              "score": 114
+            },
+            {
+              "id": "asaq-qurashi-blend-blue",
+              "score": 111
+            },
+            {
+              "id": "matiere-premiere-vanilla-powder",
+              "score": 105
+            },
+            {
+              "id": "ojar-encens-cuivre",
+              "score": 91
+            },
+            {
+              "id": "lv-afternoon-swim",
+              "score": 80
+            },
+            {
+              "id": "asaq-safari-extreme",
+              "score": 76
+            },
+            {
+              "id": "tom-ford-oud-voyager",
+              "score": 65
+            },
+            {
+              "id": "saff-ostara",
+              "score": 65
+            },
+            {
+              "id": "armani-prive-oud-royal",
+              "score": 62
+            },
+            {
+              "id": "ibraq-elixir-de-bronze",
+              "score": 60
+            },
+            {
+              "id": "le-bonheur-kayan",
+              "score": 59
+            },
+            {
+              "id": "xerjoff-erba-pura",
+              "score": 54
+            },
+            {
+              "id": "reef-33",
+              "score": 54
+            },
+            {
+              "id": "tiziana-terenzi-kirke",
+              "score": 54
+            },
+            {
+              "id": "ysl-babycat",
+              "score": 38
+            },
+            {
+              "id": "french-avenue-liquid-brun",
+              "score": 34
+            },
+            {
+              "id": "mfk-grand-soir",
+              "score": 31
+            },
+            {
+              "id": "lep-ambre-supermassive",
+              "score": 30
+            },
+            {
+              "id": "ibraq-mexican-tobacco",
+              "score": 9
+            }
+          ]
+        }
+      },
+      {
+        "id": "dubai-25-sans-vent",
+        "libelle": "Dubaï, 25 °C, pas de vent : D'Or Trésor redevient proposable",
+        "entree": {
+          "temperature_c": 25,
+          "humidite_pct": 50,
+          "vent_moyen_kmh": 4,
+          "rafales_kmh": 7,
+          "moment": "jour",
+          "occasion": "quotidien",
+          "lieu": "dehors"
+        },
+        "attendu": {
+          "niveau_vent": "calme",
+          "temperature_ressentie_c": 25,
+          "bande": "doux",
+          "top3": [
+            {
+              "id": "crivelli-musc-nurasana",
+              "score": 127
+            },
+            {
+              "id": "hm-silk-stone",
+              "score": 126
+            },
+            {
+              "id": "ibraq-dor-tresor",
+              "score": 125
+            }
+          ],
+          "ecartes_par_regle_peau": [],
+          "classement_complet": [
+            {
+              "id": "crivelli-musc-nurasana",
+              "score": 127
+            },
+            {
+              "id": "hm-silk-stone",
+              "score": 126
+            },
+            {
+              "id": "ibraq-dor-tresor",
+              "score": 125
+            },
+            {
+              "id": "heritage-berbere-fleurs-de-neroli",
+              "score": 124
+            },
+            {
+              "id": "asaq-qurashi-blend-blue",
+              "score": 123
+            },
+            {
+              "id": "essential-parfums-bois-imperial",
+              "score": 122
+            },
+            {
+              "id": "lv-imagination",
+              "score": 122
+            },
+            {
+              "id": "ysl-myslf-edp",
+              "score": 119
+            },
+            {
+              "id": "lv-pacific-chill",
+              "score": 119
+            },
+            {
+              "id": "saff-solaris",
+              "score": 118
+            },
+            {
+              "id": "lv-afternoon-swim",
+              "score": 117
+            },
+            {
+              "id": "saff-rae-nira",
+              "score": 116
+            },
+            {
+              "id": "hsa-al-badr",
+              "score": 116
+            },
+            {
+              "id": "xerjoff-purple-accento",
+              "score": 113
+            },
+            {
+              "id": "saff-maleali",
+              "score": 113
+            },
+            {
+              "id": "lv-attrape-reves",
+              "score": 113
+            },
+            {
+              "id": "prada-paradigme-edp",
+              "score": 112
+            },
+            {
+              "id": "ojar-encens-cuivre",
+              "score": 89
+            },
+            {
+              "id": "asaq-safari-extreme",
+              "score": 74
+            },
+            {
+              "id": "matiere-premiere-vanilla-powder",
+              "score": 70
+            },
+            {
+              "id": "tom-ford-oud-voyager",
+              "score": 63
+            },
+            {
+              "id": "reef-33",
+              "score": 62
+            },
+            {
+              "id": "saff-ostara",
+              "score": 62
+            },
+            {
+              "id": "xerjoff-erba-pura",
+              "score": 61
+            },
+            {
+              "id": "tiziana-terenzi-kirke",
+              "score": 61
+            },
+            {
+              "id": "french-avenue-liquid-brun",
+              "score": 34
+            },
+            {
+              "id": "mfk-grand-soir",
+              "score": 31
+            },
+            {
+              "id": "ysl-babycat",
+              "score": 28
+            },
+            {
+              "id": "armani-prive-oud-royal",
+              "score": 27
+            },
+            {
+              "id": "ibraq-elixir-de-bronze",
+              "score": 24
+            },
+            {
+              "id": "le-bonheur-kayan",
+              "score": 24
+            },
+            {
+              "id": "lep-ambre-supermassive",
+              "score": 20
+            },
+            {
+              "id": "ibraq-mexican-tobacco",
+              "score": 9
+            }
+          ]
+        }
+      },
+      {
+        "id": "dubai-24-vent-soir",
+        "libelle": "Dubaï, 24 °C, un peu de vent, rendez-vous le soir",
+        "entree": {
+          "temperature_c": 24,
+          "humidite_pct": 55,
+          "vent_moyen_kmh": 11,
+          "rafales_kmh": 18,
+          "moment": "soir",
+          "occasion": "rendez-vous",
+          "lieu": "dehors"
+        },
+        "attendu": {
+          "niveau_vent": "sensible",
+          "temperature_ressentie_c": 24,
+          "bande": "doux",
+          "top3": [
+            {
+              "id": "asaq-safari-extreme",
+              "score": 138
+            },
+            {
+              "id": "crivelli-musc-nurasana",
+              "score": 132
+            },
+            {
+              "id": "ojar-encens-cuivre",
+              "score": 126
+            }
+          ],
+          "ecartes_par_regle_peau": [
+            "ibraq-dor-tresor"
+          ],
+          "classement_complet": [
+            {
+              "id": "asaq-safari-extreme",
+              "score": 138
+            },
+            {
+              "id": "crivelli-musc-nurasana",
+              "score": 132
+            },
+            {
+              "id": "ojar-encens-cuivre",
+              "score": 126
+            },
+            {
+              "id": "armani-prive-oud-royal",
+              "score": 126
+            },
+            {
+              "id": "reef-33",
+              "score": 124
+            },
+            {
+              "id": "saff-rae-nira",
+              "score": 124
+            },
+            {
+              "id": "essential-parfums-bois-imperial",
+              "score": 122
+            },
+            {
+              "id": "saff-maleali",
+              "score": 122
+            },
+            {
+              "id": "tiziana-terenzi-kirke",
+              "score": 117
+            },
+            {
+              "id": "tom-ford-oud-voyager",
+              "score": 117
+            },
+            {
+              "id": "saff-ostara",
+              "score": 117
+            },
+            {
+              "id": "hsa-al-badr",
+              "score": 117
+            },
+            {
+              "id": "xerjoff-erba-pura",
+              "score": 116
+            },
+            {
+              "id": "ibraq-elixir-de-bronze",
+              "score": 116
+            },
+            {
+              "id": "le-bonheur-kayan",
+              "score": 115
+            },
+            {
+              "id": "xerjoff-purple-accento",
+              "score": 114
+            },
+            {
+              "id": "ysl-myslf-edp",
+              "score": 112
+            },
+            {
+              "id": "lv-attrape-reves",
+              "score": 110
+            },
+            {
+              "id": "matiere-premiere-vanilla-powder",
+              "score": 109
+            },
+            {
+              "id": "prada-paradigme-edp",
+              "score": 109
+            },
+            {
+              "id": "saff-solaris",
+              "score": 108
+            },
+            {
+              "id": "lv-imagination",
+              "score": 107
+            },
+            {
+              "id": "mfk-grand-soir",
+              "score": 100
+            },
+            {
+              "id": "ysl-babycat",
+              "score": 94
+            },
+            {
+              "id": "asaq-qurashi-blend-blue",
+              "score": 86
+            },
+            {
+              "id": "lep-ambre-supermassive",
+              "score": 85
+            },
+            {
+              "id": "ibraq-mexican-tobacco",
+              "score": 75
+            },
+            {
+              "id": "french-avenue-liquid-brun",
+              "score": 71
+            },
+            {
+              "id": "hm-silk-stone",
+              "score": 66
+            },
+            {
+              "id": "lv-pacific-chill",
+              "score": 55
+            },
+            {
+              "id": "heritage-berbere-fleurs-de-neroli",
+              "score": 52
+            },
+            {
+              "id": "lv-afternoon-swim",
+              "score": 39
+            }
+          ]
+        }
+      },
+      {
+        "id": "dubai-21-soir",
+        "libelle": "Dubaï, 21 °C, rendez-vous le soir, sans vent",
+        "entree": {
+          "temperature_c": 21,
+          "humidite_pct": 55,
+          "vent_moyen_kmh": 6,
+          "rafales_kmh": 10,
+          "moment": "soir",
+          "occasion": "rendez-vous",
+          "lieu": "dehors"
+        },
+        "attendu": {
+          "niveau_vent": "calme",
+          "temperature_ressentie_c": 21,
+          "bande": "doux",
+          "top3": [
+            {
+              "id": "mfk-grand-soir",
+              "score": 135
+            },
+            {
+              "id": "asaq-safari-extreme",
+              "score": 135
+            },
+            {
+              "id": "crivelli-musc-nurasana",
+              "score": 134
+            }
+          ],
+          "ecartes_par_regle_peau": [],
+          "classement_complet": [
+            {
+              "id": "mfk-grand-soir",
+              "score": 135
+            },
+            {
+              "id": "asaq-safari-extreme",
+              "score": 135
+            },
+            {
+              "id": "crivelli-musc-nurasana",
+              "score": 134
+            },
+            {
+              "id": "ysl-babycat",
+              "score": 129
+            },
+            {
+              "id": "saff-rae-nira",
+              "score": 125
+            },
+            {
+              "id": "ojar-encens-cuivre",
+              "score": 124
+            },
+            {
+              "id": "armani-prive-oud-royal",
+              "score": 123
+            },
+            {
+              "id": "tom-ford-oud-voyager",
+              "score": 123
+            },
+            {
+              "id": "saff-ostara",
+              "score": 122
+            },
+            {
+              "id": "essential-parfums-bois-imperial",
+              "score": 121
+            },
+            {
+              "id": "reef-33",
+              "score": 121
+            },
+            {
+              "id": "xerjoff-erba-pura",
+              "score": 119
+            },
+            {
+              "id": "tiziana-terenzi-kirke",
+              "score": 119
+            },
+            {
+              "id": "xerjoff-purple-accento",
+              "score": 119
+            },
+            {
+              "id": "ibraq-elixir-de-bronze",
+              "score": 119
+            },
+            {
+              "id": "lv-attrape-reves",
+              "score": 118
+            },
+            {
+              "id": "saff-solaris",
+              "score": 118
+            },
+            {
+              "id": "saff-maleali",
+              "score": 117
+            },
+            {
+              "id": "ysl-myslf-edp",
+              "score": 117
+            },
+            {
+              "id": "hsa-al-badr",
+              "score": 117
+            },
+            {
+              "id": "le-bonheur-kayan",
+              "score": 116
+            },
+            {
+              "id": "prada-paradigme-edp",
+              "score": 113
+            },
+            {
+              "id": "matiere-premiere-vanilla-powder",
+              "score": 112
+            },
+            {
+              "id": "lv-imagination",
+              "score": 112
+            },
+            {
+              "id": "lep-ambre-supermassive",
+              "score": 93
+            },
+            {
+              "id": "asaq-qurashi-blend-blue",
+              "score": 90
+            },
+            {
+              "id": "ibraq-mexican-tobacco",
+              "score": 82
+            },
+            {
+              "id": "french-avenue-liquid-brun",
+              "score": 79
+            },
+            {
+              "id": "hm-silk-stone",
+              "score": 68
+            },
+            {
+              "id": "heritage-berbere-fleurs-de-neroli",
+              "score": 62
+            },
+            {
+              "id": "ibraq-dor-tresor",
+              "score": 59
+            },
+            {
+              "id": "lv-pacific-chill",
+              "score": 56
+            },
+            {
+              "id": "lv-afternoon-swim",
+              "score": 13
+            }
+          ]
+        }
+      },
+      {
+        "id": "dubai-41-soiree-dedans",
+        "libelle": "Dubaï, 41 °C dehors, soirée à l'intérieur",
+        "entree": {
+          "temperature_c": 41,
+          "humidite_pct": 60,
+          "vent_moyen_kmh": 6,
+          "rafales_kmh": 10,
+          "moment": "soir",
+          "occasion": "soiree",
+          "lieu": "dedans"
+        },
+        "attendu": {
+          "niveau_vent": "calme",
+          "temperature_ressentie_c": 24.85,
+          "bande": "doux",
+          "top3": [
+            {
+              "id": "asaq-safari-extreme",
+              "score": 132
+            },
+            {
+              "id": "ojar-encens-cuivre",
+              "score": 121
+            },
+            {
+              "id": "tom-ford-oud-voyager",
+              "score": 119
+            }
+          ],
+          "ecartes_par_regle_peau": [],
+          "classement_complet": [
+            {
+              "id": "asaq-safari-extreme",
+              "score": 132
+            },
+            {
+              "id": "ojar-encens-cuivre",
+              "score": 121
+            },
+            {
+              "id": "tom-ford-oud-voyager",
+              "score": 119
+            },
+            {
+              "id": "saff-ostara",
+              "score": 118
+            },
+            {
+              "id": "xerjoff-purple-accento",
+              "score": 115
+            },
+            {
+              "id": "reef-33",
+              "score": 108
+            },
+            {
+              "id": "xerjoff-erba-pura",
+              "score": 105
+            },
+            {
+              "id": "tiziana-terenzi-kirke",
+              "score": 105
+            },
+            {
+              "id": "crivelli-musc-nurasana",
+              "score": 96
+            },
+            {
+              "id": "saff-rae-nira",
+              "score": 96
+            },
+            {
+              "id": "essential-parfums-bois-imperial",
+              "score": 94
+            },
+            {
+              "id": "hsa-al-badr",
+              "score": 92
+            },
+            {
+              "id": "ysl-myslf-edp",
+              "score": 91
+            },
+            {
+              "id": "lv-imagination",
+              "score": 90
+            },
+            {
+              "id": "saff-maleali",
+              "score": 89
+            },
+            {
+              "id": "lv-attrape-reves",
+              "score": 89
+            },
+            {
+              "id": "saff-solaris",
+              "score": 89
+            },
+            {
+              "id": "ysl-babycat",
+              "score": 87
+            },
+            {
+              "id": "armani-prive-oud-royal",
+              "score": 87
+            },
+            {
+              "id": "prada-paradigme-edp",
+              "score": 85
+            },
+            {
+              "id": "mfk-grand-soir",
+              "score": 83
+            },
+            {
+              "id": "asaq-qurashi-blend-blue",
+              "score": 83
+            },
+            {
+              "id": "ibraq-elixir-de-bronze",
+              "score": 83
+            },
+            {
+              "id": "le-bonheur-kayan",
+              "score": 80
+            },
+            {
+              "id": "lep-ambre-supermassive",
+              "score": 78
+            },
+            {
+              "id": "hm-silk-stone",
+              "score": 71
+            },
+            {
+              "id": "ibraq-dor-tresor",
+              "score": 67
+            },
+            {
+              "id": "heritage-berbere-fleurs-de-neroli",
+              "score": 65
+            },
+            {
+              "id": "lv-pacific-chill",
+              "score": 59
+            },
+            {
+              "id": "ibraq-mexican-tobacco",
+              "score": 57
+            },
+            {
+              "id": "lv-afternoon-swim",
+              "score": 56
+            },
+            {
+              "id": "french-avenue-liquid-brun",
+              "score": 54
+            },
+            {
+              "id": "matiere-premiere-vanilla-powder",
+              "score": 51
+            }
+          ]
+        }
+      },
+      {
+        "id": "rouen-3-soir",
+        "libelle": "Rouen, 3 °C, soirée dehors",
+        "entree": {
+          "temperature_c": 3,
+          "humidite_pct": 85,
+          "vent_moyen_kmh": 14,
+          "rafales_kmh": 22,
+          "moment": "soir",
+          "occasion": "soiree",
+          "lieu": "dehors"
+        },
+        "attendu": {
+          "niveau_vent": "sensible",
+          "temperature_ressentie_c": 3,
+          "bande": "froid",
+          "top3": [
+            {
+              "id": "asaq-safari-extreme",
+              "score": 147
+            },
+            {
+              "id": "mfk-grand-soir",
+              "score": 140
+            },
+            {
+              "id": "armani-prive-oud-royal",
+              "score": 140
+            }
+          ],
+          "ecartes_par_regle_peau": [
+            "ibraq-dor-tresor"
+          ],
+          "classement_complet": [
+            {
+              "id": "asaq-safari-extreme",
+              "score": 147
+            },
+            {
+              "id": "mfk-grand-soir",
+              "score": 140
+            },
+            {
+              "id": "armani-prive-oud-royal",
+              "score": 140
+            },
+            {
+              "id": "lep-ambre-supermassive",
+              "score": 137
+            },
+            {
+              "id": "ysl-babycat",
+              "score": 135
+            },
+            {
+              "id": "ojar-encens-cuivre",
+              "score": 134
+            },
+            {
+              "id": "ibraq-mexican-tobacco",
+              "score": 131
+            },
+            {
+              "id": "le-bonheur-kayan",
+              "score": 124
+            },
+            {
+              "id": "french-avenue-liquid-brun",
+              "score": 121
+            },
+            {
+              "id": "crivelli-musc-nurasana",
+              "score": 105
+            },
+            {
+              "id": "essential-parfums-bois-imperial",
+              "score": 99
+            },
+            {
+              "id": "reef-33",
+              "score": 95
+            },
+            {
+              "id": "matiere-premiere-vanilla-powder",
+              "score": 82
+            },
+            {
+              "id": "tom-ford-oud-voyager",
+              "score": 81
+            },
+            {
+              "id": "ibraq-elixir-de-bronze",
+              "score": 78
+            },
+            {
+              "id": "saff-maleali",
+              "score": 67
+            },
+            {
+              "id": "tiziana-terenzi-kirke",
+              "score": 55
+            },
+            {
+              "id": "xerjoff-erba-pura",
+              "score": 47
+            },
+            {
+              "id": "saff-ostara",
+              "score": 47
+            },
+            {
+              "id": "xerjoff-purple-accento",
+              "score": 42
+            },
+            {
+              "id": "saff-rae-nira",
+              "score": 41
+            },
+            {
+              "id": "prada-paradigme-edp",
+              "score": 39
+            },
+            {
+              "id": "ysl-myslf-edp",
+              "score": 15
+            },
+            {
+              "id": "saff-solaris",
+              "score": 11
+            },
+            {
+              "id": "asaq-qurashi-blend-blue",
+              "score": 5
+            },
+            {
+              "id": "lv-attrape-reves",
+              "score": 3
+            },
+            {
+              "id": "lv-imagination",
+              "score": 1
+            },
+            {
+              "id": "hsa-al-badr",
+              "score": -2
+            },
+            {
+              "id": "hm-silk-stone",
+              "score": -11
+            },
+            {
+              "id": "lv-pacific-chill",
+              "score": -27
+            },
+            {
+              "id": "lv-afternoon-swim",
+              "score": -41
+            },
+            {
+              "id": "heritage-berbere-fleurs-de-neroli",
+              "score": -44
+            }
+          ]
+        }
+      },
+      {
+        "id": "rouen-5-bureau",
+        "libelle": "Rouen, 5 °C, bureau",
+        "entree": {
+          "temperature_c": 5,
+          "humidite_pct": 85,
+          "vent_moyen_kmh": 12,
+          "rafales_kmh": 18,
+          "moment": "jour",
+          "occasion": "bureau",
+          "lieu": "dedans"
+        },
+        "attendu": {
+          "niveau_vent": "sensible",
+          "temperature_ressentie_c": 19.45,
+          "bande": "doux",
+          "top3": [
+            {
+              "id": "essential-parfums-bois-imperial",
+              "score": 125
+            },
+            {
+              "id": "crivelli-musc-nurasana",
+              "score": 122
+            },
+            {
+              "id": "hm-silk-stone",
+              "score": 122
+            }
+          ],
+          "ecartes_par_regle_peau": [
+            "ibraq-dor-tresor"
+          ],
+          "classement_complet": [
+            {
+              "id": "essential-parfums-bois-imperial",
+              "score": 125
+            },
+            {
+              "id": "crivelli-musc-nurasana",
+              "score": 122
+            },
+            {
+              "id": "hm-silk-stone",
+              "score": 122
+            },
+            {
+              "id": "saff-solaris",
+              "score": 122
+            },
+            {
+              "id": "ysl-myslf-edp",
+              "score": 119
+            },
+            {
+              "id": "heritage-berbere-fleurs-de-neroli",
+              "score": 119
+            },
+            {
+              "id": "lv-imagination",
+              "score": 118
+            },
+            {
+              "id": "saff-maleali",
+              "score": 117
+            },
+            {
+              "id": "prada-paradigme-edp",
+              "score": 116
+            },
+            {
+              "id": "asaq-qurashi-blend-blue",
+              "score": 109
+            },
+            {
+              "id": "saff-rae-nira",
+              "score": 97
+            },
+            {
+              "id": "lv-attrape-reves",
+              "score": 95
+            },
+            {
+              "id": "ojar-encens-cuivre",
+              "score": 93
+            },
+            {
+              "id": "xerjoff-purple-accento",
+              "score": 92
+            },
+            {
+              "id": "hsa-al-badr",
+              "score": 89
+            },
+            {
+              "id": "matiere-premiere-vanilla-powder",
+              "score": 83
+            },
+            {
+              "id": "lv-pacific-chill",
+              "score": 82
+            },
+            {
+              "id": "asaq-safari-extreme",
+              "score": 78
+            },
+            {
+              "id": "french-avenue-liquid-brun",
+              "score": 74
+            },
+            {
+              "id": "ysl-babycat",
+              "score": 72
+            },
+            {
+              "id": "lep-ambre-supermassive",
+              "score": 70
+            },
+            {
+              "id": "saff-ostara",
+              "score": 69
+            },
+            {
+              "id": "tom-ford-oud-voyager",
+              "score": 68
+            },
+            {
+              "id": "mfk-grand-soir",
+              "score": 65
+            },
+            {
+              "id": "armani-prive-oud-royal",
+              "score": 65
+            },
+            {
+              "id": "ibraq-elixir-de-bronze",
+              "score": 63
+            },
+            {
+              "id": "le-bonheur-kayan",
+              "score": 62
+            },
+            {
+              "id": "xerjoff-erba-pura",
+              "score": 58
+            },
+            {
+              "id": "tiziana-terenzi-kirke",
+              "score": 57
+            },
+            {
+              "id": "reef-33",
+              "score": 56
+            },
+            {
+              "id": "ibraq-mexican-tobacco",
+              "score": 49
+            },
+            {
+              "id": "lv-afternoon-swim",
+              "score": 43
+            }
+          ]
+        }
+      },
+      {
+        "id": "rouen-17-jour",
+        "libelle": "Rouen, 17 °C, journée dehors",
+        "entree": {
+          "temperature_c": 17,
+          "humidite_pct": 60,
+          "vent_moyen_kmh": 12,
+          "rafales_kmh": 18,
+          "moment": "jour",
+          "occasion": "quotidien",
+          "lieu": "dehors"
+        },
+        "attendu": {
+          "niveau_vent": "sensible",
+          "temperature_ressentie_c": 17,
+          "bande": "frais",
+          "top3": [
+            {
+              "id": "crivelli-musc-nurasana",
+              "score": 131
+            },
+            {
+              "id": "saff-rae-nira",
+              "score": 129
+            },
+            {
+              "id": "saff-maleali",
+              "score": 128
+            }
+          ],
+          "ecartes_par_regle_peau": [
+            "ibraq-dor-tresor"
+          ],
+          "classement_complet": [
+            {
+              "id": "crivelli-musc-nurasana",
+              "score": 131
+            },
+            {
+              "id": "saff-rae-nira",
+              "score": 129
+            },
+            {
+              "id": "saff-maleali",
+              "score": 128
+            },
+            {
+              "id": "essential-parfums-bois-imperial",
+              "score": 127
+            },
+            {
+              "id": "prada-paradigme-edp",
+              "score": 117
+            },
+            {
+              "id": "matiere-premiere-vanilla-powder",
+              "score": 113
+            },
+            {
+              "id": "xerjoff-purple-accento",
+              "score": 111
+            },
+            {
+              "id": "lv-attrape-reves",
+              "score": 110
+            },
+            {
+              "id": "hm-silk-stone",
+              "score": 110
+            },
+            {
+              "id": "hsa-al-badr",
+              "score": 110
+            },
+            {
+              "id": "ysl-myslf-edp",
+              "score": 108
+            },
+            {
+              "id": "ojar-encens-cuivre",
+              "score": 106
+            },
+            {
+              "id": "saff-solaris",
+              "score": 106
+            },
+            {
+              "id": "asaq-qurashi-blend-blue",
+              "score": 105
+            },
+            {
+              "id": "lv-imagination",
+              "score": 103
+            },
+            {
+              "id": "french-avenue-liquid-brun",
+              "score": 95
+            },
+            {
+              "id": "asaq-safari-extreme",
+              "score": 89
+            },
+            {
+              "id": "mfk-grand-soir",
+              "score": 86
+            },
+            {
+              "id": "ysl-babycat",
+              "score": 84
+            },
+            {
+              "id": "lep-ambre-supermassive",
+              "score": 80
+            },
+            {
+              "id": "armani-prive-oud-royal",
+              "score": 79
+            },
+            {
+              "id": "reef-33",
+              "score": 78
+            },
+            {
+              "id": "ibraq-mexican-tobacco",
+              "score": 72
+            },
+            {
+              "id": "le-bonheur-kayan",
+              "score": 71
+            },
+            {
+              "id": "ibraq-elixir-de-bronze",
+              "score": 70
+            },
+            {
+              "id": "tom-ford-oud-voyager",
+              "score": 68
+            },
+            {
+              "id": "heritage-berbere-fleurs-de-neroli",
+              "score": 66
+            },
+            {
+              "id": "tiziana-terenzi-kirke",
+              "score": 65
+            },
+            {
+              "id": "xerjoff-erba-pura",
+              "score": 64
+            },
+            {
+              "id": "saff-ostara",
+              "score": 64
+            },
+            {
+              "id": "lv-pacific-chill",
+              "score": 64
+            },
+            {
+              "id": "lv-afternoon-swim",
+              "score": 36
+            }
+          ]
+        }
+      },
+      {
+        "id": "22-evenement-soir",
+        "libelle": "22 °C, événement le soir, sans vent",
+        "entree": {
+          "temperature_c": 22,
+          "humidite_pct": 50,
+          "vent_moyen_kmh": 3,
+          "rafales_kmh": 5,
+          "moment": "soir",
+          "occasion": "evenement",
+          "lieu": "dehors"
+        },
+        "attendu": {
+          "niveau_vent": "calme",
+          "temperature_ressentie_c": 22,
+          "bande": "doux",
+          "top3": [
+            {
+              "id": "mfk-grand-soir",
+              "score": 134
+            },
+            {
+              "id": "asaq-safari-extreme",
+              "score": 134
+            },
+            {
+              "id": "crivelli-musc-nurasana",
+              "score": 133
+            }
+          ],
+          "ecartes_par_regle_peau": [],
+          "classement_complet": [
+            {
+              "id": "mfk-grand-soir",
+              "score": 134
+            },
+            {
+              "id": "asaq-safari-extreme",
+              "score": 134
+            },
+            {
+              "id": "crivelli-musc-nurasana",
+              "score": 133
+            },
+            {
+              "id": "ojar-encens-cuivre",
+              "score": 123
+            },
+            {
+              "id": "armani-prive-oud-royal",
+              "score": 122
+            },
+            {
+              "id": "tom-ford-oud-voyager",
+              "score": 122
+            },
+            {
+              "id": "essential-parfums-bois-imperial",
+              "score": 121
+            },
+            {
+              "id": "reef-33",
+              "score": 120
+            },
+            {
+              "id": "xerjoff-erba-pura",
+              "score": 118
+            },
+            {
+              "id": "tiziana-terenzi-kirke",
+              "score": 118
+            },
+            {
+              "id": "xerjoff-purple-accento",
+              "score": 118
+            },
+            {
+              "id": "lv-imagination",
+              "score": 113
+            },
+            {
+              "id": "ysl-babycat",
+              "score": 103
+            },
+            {
+              "id": "saff-rae-nira",
+              "score": 99
+            },
+            {
+              "id": "saff-ostara",
+              "score": 96
+            },
+            {
+              "id": "ibraq-elixir-de-bronze",
+              "score": 93
+            },
+            {
+              "id": "ysl-myslf-edp",
+              "score": 93
+            },
+            {
+              "id": "hsa-al-badr",
+              "score": 93
+            },
+            {
+              "id": "lv-attrape-reves",
+              "score": 92
+            },
+            {
+              "id": "saff-solaris",
+              "score": 92
+            },
+            {
+              "id": "asaq-qurashi-blend-blue",
+              "score": 91
+            },
+            {
+              "id": "saff-maleali",
+              "score": 91
+            },
+            {
+              "id": "le-bonheur-kayan",
+              "score": 90
+            },
+            {
+              "id": "prada-paradigme-edp",
+              "score": 87
+            },
+            {
+              "id": "matiere-premiere-vanilla-powder",
+              "score": 86
+            },
+            {
+              "id": "hm-silk-stone",
+              "score": 69
+            },
+            {
+              "id": "lep-ambre-supermassive",
+              "score": 64
+            },
+            {
+              "id": "heritage-berbere-fleurs-de-neroli",
+              "score": 63
+            },
+            {
+              "id": "ibraq-dor-tresor",
+              "score": 61
+            },
+            {
+              "id": "lv-pacific-chill",
+              "score": 57
+            },
+            {
+              "id": "ibraq-mexican-tobacco",
+              "score": 53
+            },
+            {
+              "id": "french-avenue-liquid-brun",
+              "score": 50
+            },
+            {
+              "id": "lv-afternoon-swim",
+              "score": 17
+            }
+          ]
+        }
+      },
+      {
+        "id": "dubai-30-jour-vent",
+        "libelle": "Dubaï, 30 °C, un peu de vent",
+        "entree": {
+          "temperature_c": 30,
+          "humidite_pct": 55,
+          "vent_moyen_kmh": 12,
+          "rafales_kmh": 18,
+          "moment": "jour",
+          "occasion": "quotidien",
+          "lieu": "dehors"
+        },
+        "attendu": {
+          "niveau_vent": "sensible",
+          "temperature_ressentie_c": 30,
+          "bande": "chaud",
+          "top3": [
+            {
+              "id": "hm-silk-stone",
+              "score": 134
+            },
+            {
+              "id": "lv-imagination",
+              "score": 133
+            },
+            {
+              "id": "lv-pacific-chill",
+              "score": 132
+            }
+          ],
+          "ecartes_par_regle_peau": [],
+          "classement_complet": [
+            {
+              "id": "hm-silk-stone",
+              "score": 134
+            },
+            {
+              "id": "lv-imagination",
+              "score": 133
+            },
+            {
+              "id": "lv-pacific-chill",
+              "score": 132
+            },
+            {
+              "id": "asaq-qurashi-blend-blue",
+              "score": 131
+            },
+            {
+              "id": "heritage-berbere-fleurs-de-neroli",
+              "score": 131
+            },
+            {
+              "id": "lv-afternoon-swim",
+              "score": 125
+            },
+            {
+              "id": "essential-parfums-bois-imperial",
+              "score": 122
+            },
+            {
+              "id": "ysl-myslf-edp",
+              "score": 114
+            },
+            {
+              "id": "ibraq-dor-tresor",
+              "score": 110
+            },
+            {
+              "id": "saff-solaris",
+              "score": 110
+            },
+            {
+              "id": "xerjoff-purple-accento",
+              "score": 104
+            },
+            {
+              "id": "hsa-al-badr",
+              "score": 104
+            },
+            {
+              "id": "crivelli-musc-nurasana",
+              "score": 76
+            },
+            {
+              "id": "saff-maleali",
+              "score": 70
+            },
+            {
+              "id": "lv-attrape-reves",
+              "score": 68
+            },
+            {
+              "id": "prada-paradigme-edp",
+              "score": 68
+            },
+            {
+              "id": "saff-rae-nira",
+              "score": 62
+            },
+            {
+              "id": "ojar-encens-cuivre",
+              "score": 31
+            },
+            {
+              "id": "matiere-premiere-vanilla-powder",
+              "score": 28
+            },
+            {
+              "id": "reef-33",
+              "score": 17
+            },
+            {
+              "id": "tom-ford-oud-voyager",
+              "score": 11
+            },
+            {
+              "id": "asaq-safari-extreme",
+              "score": 10
+            },
+            {
+              "id": "xerjoff-erba-pura",
+              "score": 8
+            },
+            {
+              "id": "tiziana-terenzi-kirke",
+              "score": 8
+            },
+            {
+              "id": "saff-ostara",
+              "score": 3
+            },
+            {
+              "id": "french-avenue-liquid-brun",
+              "score": -5
+            },
+            {
+              "id": "mfk-grand-soir",
+              "score": -9
+            },
+            {
+              "id": "ysl-babycat",
+              "score": -10
+            },
+            {
+              "id": "armani-prive-oud-royal",
+              "score": -12
+            },
+            {
+              "id": "le-bonheur-kayan",
+              "score": -16
+            },
+            {
+              "id": "lep-ambre-supermassive",
+              "score": -18
+            },
+            {
+              "id": "ibraq-elixir-de-bronze",
+              "score": -18
+            },
+            {
+              "id": "ibraq-mexican-tobacco",
+              "score": -29
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

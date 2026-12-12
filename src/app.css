@@ -435,3 +435,11 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* Pied collé d'une feuille : il recouvre aussi la marge du bas, pour que rien ne dépasse dessous. */
+.pied-feuille {
+  position: sticky;
+  bottom: calc(-1 * (env(safe-area-inset-bottom) + 1.25rem));
+  margin-bottom: calc(-1 * (env(safe-area-inset-bottom) + 1.25rem));
+  padding-bottom: calc(env(safe-area-inset-bottom) + 1.25rem);
+}

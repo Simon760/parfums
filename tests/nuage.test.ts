@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { ajouterAuJournal, journal, journalRetires, retirerDuJournal, type EntreeJournal } from "../src/etat/journal";
+import { enregistrerImpression, fichesPerso, noterAppreciation, retirerImpression, validerGouts, vueDe, changerGout } from "../src/etat/perso";
 import { theme, villeCourante, villes, VILLES_PREREGLEES } from "../src/etat/reglages";
-import { compteDesReglages, suivre } from "../src/nuage/nuage";
+import { compteDesFiches, compteDesReglages, suivre } from "../src/nuage/nuage";
 
 /** Une base en mémoire qui se comporte comme Firestore pour ce que l'app en utilise. */
 function fausseBase() {
@@ -52,6 +53,7 @@ const repos = () => new Promise((r) => setTimeout(r, 5));
 const port = { parfumId: "mfk-grand-soir", comboId: null, ville: "dubai", meteo: null, moment: "soir", occasion: null, dedans: false } as const;
 const J = "users/moi/journal";
 const R = "users/moi/reglages/app";
+const P = "users/moi/perso";
 
 function entreeDAilleurs(id: string): EntreeJournal {
   return { ...port, id, date: "2026-12-01", creeLe: "2026-12-01T18:00:00.000Z" };
@@ -68,6 +70,8 @@ beforeEach(async () => {
   villeCourante.ecrire("dubai");
   theme.ecrire("sombre");
   compteDesReglages.ecrire(null);
+  fichesPerso.ecrire([]);
+  compteDesFiches.ecrire(null);
   await repos();
 });
 
@@ -187,5 +191,76 @@ describe("synchronisation des réglages", () => {
     await repos();
     expect(theme.lire()).toBe("clair");
     expect(b.docs.get(R)).toMatchObject({ theme: "clair", villeCourante: "dubai" });
+  });
+});
+
+describe("synchronisation de mes données personnelles", () => {
+  const dAilleurs = (note: number, modifieLe: string) => ({ id: "app-mfk-grand-soir", genre: "appreciation", parfumId: "mfk-grand-soir", note, modifieLe });
+
+  it("une appréciation, une impression et mes goûts partent en ligne", async () => {
+    const b = fausseBase();
+    arreter = suivre(b.base, "moi");
+    await repos();
+    noterAppreciation("mfk-grand-soir", 5);
+    const imp = enregistrerImpression("mfk-grand-soir", { tenue: 8.5, sillage: 7, projection: null, commentaire: "Tient toute la soirée." }, { ville: "Dubaï", temperature: 24 })!;
+    changerGout("frais", "doux", 2);
+    await repos();
+    expect(b.docs.get(`${P}/app-mfk-grand-soir`)).toMatchObject({ genre: "appreciation", note: 5 });
+    expect(b.docs.get(`${P}/${imp.id}`)).toMatchObject({ genre: "impression", tenue: 8.5, sillage: 7, projection: null, ville: "Dubaï", temperature: 24 });
+    expect(b.docs.get(`${P}/gouts`)).toMatchObject({ genre: "gouts", valideLe: null });
+    expect((b.docs.get(`${P}/gouts`) as { grille: Record<string, Record<string, number>> }).grille.frais!.doux).toBe(2);
+  });
+
+  it("à la connexion, ce que l'appareil a déjà part en ligne et ce qui est en ligne arrive ici", async () => {
+    const b = fausseBase();
+    noterAppreciation("ysl-babycat", 4);
+    b.docs.set(`${P}/app-mfk-grand-soir`, dAilleurs(5, "2026-12-01T10:00:00.000Z"));
+    arreter = suivre(b.base, "moi");
+    await repos();
+    expect(vueDe(fichesPerso.lire()).appreciation).toEqual({ "ysl-babycat": 4, "mfk-grand-soir": 5 });
+    expect(b.docs.get(`${P}/app-ysl-babycat`)).toMatchObject({ note: 4 });
+  });
+
+  it("une impression retirée ici laisse sa trace en ligne et ne revient pas", async () => {
+    const b = fausseBase();
+    arreter = suivre(b.base, "moi");
+    const imp = enregistrerImpression("mfk-grand-soir", { tenue: 8, sillage: null, projection: null, commentaire: "" }, { ville: null, temperature: null })!;
+    await repos();
+    retirerImpression(imp.id);
+    await repos();
+    expect(b.docs.get(`${P}/${imp.id}`)).toMatchObject({ supprime: true });
+    expect(vueDe(fichesPerso.lire()).impressions).toEqual({});
+  });
+
+  it("une fiche plus récente venue d'ailleurs s'applique ici, sans repartir", async () => {
+    const b = fausseBase();
+    arreter = suivre(b.base, "moi");
+    noterAppreciation("mfk-grand-soir", 2);
+    await repos();
+    const avant = b.ecritures();
+    b.ailleurs(`${P}/app-mfk-grand-soir`, dAilleurs(5, "2999-01-01T00:00:00.000Z"));
+    await repos();
+    expect(vueDe(fichesPerso.lire()).appreciation["mfk-grand-soir"]).toBe(5);
+    expect(b.ecritures()).toBe(avant);
+  });
+
+  it("à la première connexion d'un appareil, mes goûts déjà en ligne l'emportent sur ceux d'un appareil neuf", async () => {
+    const b = fausseBase();
+    validerGouts();
+    b.docs.set(`${P}/gouts`, { id: "gouts", genre: "gouts", grille: { frais: { doux: -2 } }, coupes: ["soir"], valideLe: "2026-11-01T10:00:00.000Z", parcoursLe: null, modifieLe: "2026-11-01T10:00:00.000Z" });
+    arreter = suivre(b.base, "moi");
+    await repos();
+    const gouts = vueDe(fichesPerso.lire()).gouts!;
+    expect(gouts.coupes).toEqual(["soir"]);
+    expect(gouts.valideLe).toBe("2026-11-01T10:00:00.000Z");
+    expect(b.docs.get(`${P}/gouts`)).toMatchObject({ coupes: ["soir"] });
+  });
+
+  it("un document en ligne mal formé est ignoré", async () => {
+    const b = fausseBase();
+    b.docs.set(`${P}/casse`, { id: "casse", genre: "appreciation", parfumId: "x", note: 42, modifieLe: "2026-12-01T10:00:00.000Z" });
+    arreter = suivre(b.base, "moi");
+    await repos();
+    expect(fichesPerso.lire()).toEqual([]);
   });
 });

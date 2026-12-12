@@ -66,6 +66,68 @@ describe("npm run valider", () => {
     expect(e.some((x) => x.includes("aucune grande famille"))).toBe(true);
   });
 
+  it("refuse ce que la version 1.2 a retiré : « rare », le favori, les ajustements", () => {
+    expect(erreursApres((db) => (db.parfums[0].perso.reco = "rare")).length).toBeGreaterThan(0);
+    expect(erreursApres((db) => (db.parfums[0].perso.favori = true)).length).toBeGreaterThan(0);
+    expect(erreursApres((db) => (db.parfums[0].perso.ajustements = [])).length).toBeGreaterThan(0);
+  });
+
+  it("refuse une note globale mal rangée", () => {
+    const avecGlobale = (db: any) => db.parfums.find((p: any) => p.performance.note_globale);
+    const avecSite = (db: any) => db.parfums.find((p: any) => p.performance.sillage);
+    expect(erreursApres((db) => (avecGlobale(db).performance.niveau_preuve = "avis_isoles")).some((x) => x.includes("attendu : synthese_avis"))).toBe(true);
+    expect(erreursApres((db) => (avecGlobale(db).performance.note_globale = null)).some((x) => x.includes("sans note globale"))).toBe(true);
+    expect(erreursApres((db) => (avecGlobale(db).performance.note_globale.confiance = "totale")).length).toBeGreaterThan(0);
+    expect(erreursApres((db) => (avecGlobale(db).performance.note_globale.sillage_sur_10 = 11)).length).toBeGreaterThan(0);
+    expect(erreursApres((db) => (avecGlobale(db).performance.puissance = 4)).some((x) => x.includes("incohérente"))).toBe(true);
+    expect(erreursApres((db) => (avecSite(db).performance.niveau_preuve = "synthese_avis")).length).toBeGreaterThan(0);
+  });
+
+  it("refuse une appréciation ou une impression hors échelle", () => {
+    expect(erreursApres((db) => (db.parfums[0].perso.appreciation = 6)).length).toBeGreaterThan(0);
+    expect(erreursApres((db) => (db.parfums[0].perso.appreciation = 3.5)).length).toBeGreaterThan(0);
+    const e = erreursApres((db) => {
+      db.parfums[0].perso.appreciation = null;
+      db.parfums[0].perso.appreciation_source = "saisie";
+    });
+    expect(e.some((x) => x.includes("appreciation_source renseignée sans appréciation"))).toBe(true);
+    expect(
+      erreursApres((db) => (db.parfums[0].perso.impression_peau = { tenue_sur_10: 12, sillage_sur_10: null, projection_sur_10: null, commentaire: null, notee_le: "2026-12-01" })).length,
+    ).toBeGreaterThan(0);
+  });
+
+  it("refuse une règle peau mal formée", () => {
+    const regle = (r: object) => erreursApres((db) => db.parfums[0].perso.regles_peau.push(r));
+    expect(regle({ si: {}, effet: "ecarter", raison: "Test." })).toEqual([]);
+    expect(regle({ si: {}, effet: "malus", raison: "Sans points." }).length).toBeGreaterThan(0);
+    expect(regle({ si: {}, effet: "malus", points: 15, raison: "Points positifs." }).length).toBeGreaterThan(0);
+    expect(regle({ si: {}, effet: "dosage", raison: "Sans dosage." }).length).toBeGreaterThan(0);
+    expect(regle({ si: {}, effet: "interdire", raison: "Effet inconnu." }).length).toBeGreaterThan(0);
+    expect(regle({ si: { vent_min: "tempete" }, effet: "ecarter", raison: "Vent inconnu." }).length).toBeGreaterThan(0);
+    expect(regle({ si: { altitude_min: 2000 }, effet: "ecarter", raison: "Condition inconnue." }).length).toBeGreaterThan(0);
+    expect(regle({ si: {}, effet: "ecarter" }).length).toBeGreaterThan(0);
+    expect(regle({ si: { temperature_min_c: 30, temperature_max_c: 20 }, effet: "ecarter", raison: "Inversée." }).some((x) => x.includes("températures inversées"))).toBe(true);
+  });
+
+  it("refuse des goûts incohérents", () => {
+    expect(erreursApres((db) => delete db.preferences.grille.frais.canicule).some((x) => x.includes("ne couvre pas exactement les bandes"))).toBe(true);
+    expect(erreursApres((db) => delete db.preferences.grille.frais).some((x) => x.includes("ne couvre pas exactement les familles"))).toBe(true);
+    expect(erreursApres((db) => (db.preferences.grille.frais.doux = 3)).length).toBeGreaterThan(0);
+    expect(erreursApres((db) => db.preferences.familles_de_gout.frais.accords.push(db.preferences.familles_de_gout.boise.accords[0])).some((x) => x.includes("rangé dans deux familles"))).toBe(true);
+    expect(erreursApres((db) => (db.preferences.modificateurs[0].deltas = { inconnue: 1 })).some((x) => x.includes("famille inconnue"))).toBe(true);
+  });
+
+  it("refuse un barème du moteur incohérent", () => {
+    expect(erreursApres((db) => (db.regles_reco.bandes_temperature_c[1].min = 12)).some((x) => x.includes("ne se touchent pas"))).toBe(true);
+    expect(erreursApres((db) => (db.regles_reco.seuils.vent.sensible.vent_moyen_kmh = 40)).some((x) => x.includes("sous le seuil « fort »"))).toBe(true);
+    expect(erreursApres((db) => (db.regles_reco.version_moteur = 1)).length).toBeGreaterThan(0);
+  });
+
+  it("n'accepte dans meta que les journaux de changements", () => {
+    expect(erreursApres((db) => (db.meta.changements_v1_3 = ["Un changement."]))).toEqual([]);
+    expect(erreursApres((db) => (db.meta.humeur = "bonne")).length).toBeGreaterThan(0);
+  });
+
   it("applique la règle de puissance aux bornes", () => {
     expect([6.4, 6.5, 7.4, 7.5, 8.2, 8.3].map(puissanceAttendue)).toEqual([1, 2, 2, 3, 3, 4]);
   });

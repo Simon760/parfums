@@ -8,7 +8,13 @@ const METEO = "https://api.open-meteo.com/v1/forecast";
 const GEOCODAGE = "https://geocoding-api.open-meteo.com/v1/search";
 
 interface ReponseMeteo {
-  current?: { time?: string; temperature_2m?: number; relative_humidity_2m?: number; wind_speed_10m?: number };
+  current?: {
+    time?: string;
+    temperature_2m?: number;
+    relative_humidity_2m?: number;
+    wind_speed_10m?: number;
+    wind_gusts_10m?: number;
+  };
 }
 
 interface ReponseGeocodage {
@@ -22,27 +28,51 @@ interface ReponseGeocodage {
   }[];
 }
 
+class ErreurMeteo extends Error {
+  constructor(readonly statut: number) {
+    super(`Open-Meteo a répondu ${statut}`);
+  }
+}
+
 async function lireJson<T>(url: string, signal?: AbortSignal): Promise<T> {
   const reponse = await fetch(url, { signal });
-  if (!reponse.ok) throw new Error(`Open-Meteo a répondu ${reponse.status}`);
+  if (!reponse.ok) throw new ErreurMeteo(reponse.status);
   return (await reponse.json()) as T;
 }
 
-export async function meteoActuelle(ville: Pick<Ville, "latitude" | "longitude">, signal?: AbortSignal): Promise<Releve> {
+/**
+ * Vent moyen et rafales sont deux variables distinctes chez Open-Meteo : `wind_speed_10m` (valeur du moment)
+ * et `wind_gusts_10m` (rafale la plus forte de l'heure écoulée). Le moteur a besoin des deux.
+ */
+const VARIABLES = ["temperature_2m", "relative_humidity_2m", "wind_speed_10m", "wind_gusts_10m"];
+
+function adresseMeteo(ville: Pick<Ville, "latitude" | "longitude">, variables: string[]): string {
   const params = new URLSearchParams({
     latitude: String(ville.latitude),
     longitude: String(ville.longitude),
-    current: "temperature_2m,relative_humidity_2m,wind_speed_10m",
+    current: variables.join(","),
     wind_speed_unit: "kmh",
     timezone: "auto",
   });
-  const json = await lireJson<ReponseMeteo>(`${METEO}?${params}`, signal);
+  return `${METEO}?${params}`;
+}
+
+export async function meteoActuelle(ville: Pick<Ville, "latitude" | "longitude">, signal?: AbortSignal): Promise<Releve> {
+  let json: ReponseMeteo;
+  try {
+    json = await lireJson<ReponseMeteo>(adresseMeteo(ville, VARIABLES), signal);
+  } catch (e) {
+    // Requête refusée telle quelle (400) : on garde au moins la température et le vent moyen.
+    if (!(e instanceof ErreurMeteo) || e.statut !== 400) throw e;
+    json = await lireJson<ReponseMeteo>(adresseMeteo(ville, VARIABLES.filter((v) => v !== "wind_gusts_10m")), signal);
+  }
   const c = json.current;
   if (!c || typeof c.temperature_2m !== "number") throw new Error("Réponse météo incomplète");
   return {
     temperature: Math.round(c.temperature_2m),
     humidite: typeof c.relative_humidity_2m === "number" ? Math.round(c.relative_humidity_2m) : null,
     vent: typeof c.wind_speed_10m === "number" ? Math.round(c.wind_speed_10m) : null,
+    rafales: typeof c.wind_gusts_10m === "number" ? Math.round(c.wind_gusts_10m) : null,
     source: "auto",
     le: new Date().toISOString(),
   };
