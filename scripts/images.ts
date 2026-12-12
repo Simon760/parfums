@@ -14,7 +14,8 @@
  *   npm run images -- <id> <id>    seulement ceux-là
  *   npm run images -- --tout       tout reprendre, même les visuels déjà présents
  *   npm run images -- --depuis <id> <fichier> [adresse d'origine]
- *                                  prendre une image enregistrée à la main (site qui refuse le script)
+ *                                  prendre une image enregistrée à la main (site qui refuse le script) ;
+ *                                  elle est ensuite protégée : seul un nouvel appel avec son identifiant la remplace
  *   npm run images -- --retraiter  refaire le traitement depuis les originaux gardés dans .cache/visuels
  *
  * Détourage : les packshots sur fond blanc sont rendus transparents. Si l'outil de segmentation
@@ -192,7 +193,8 @@ async function garderOriginal(id: string, octets: Buffer): Promise<void> {
 }
 
 /** Le registre des visuels en place : nature du fond (pour l'affichage) et provenance. */
-type Registre = Record<string, { fond: Fond; source: string; le: string }>;
+/** `aLaMain` : image fournie avec `--depuis`. La récupération automatique ne la remplace ni ne la retire jamais. */
+type Registre = Record<string, { fond: Fond; source: string; le: string; aLaMain?: true }>;
 
 async function lireRegistre(): Promise<Registre> {
   try {
@@ -313,7 +315,7 @@ async function principal(): Promise<void> {
     await mkdir(dirname(sortie), { recursive: true });
     await writeFile(sortie, image);
     const registre = await lireRegistre();
-    registre[parfum.id] = { fond, source: args[3] ?? "image enregistrée à la main", le: aujourdHui() };
+    registre[parfum.id] = { fond, source: args[3] ?? "image enregistrée à la main", le: aujourdHui(), aLaMain: true };
     await ecrireRegistre(registre, new Set(catalogue.parfums.map((p) => p.id)));
     console.log(`✓ ${parfum.id} : ${largeur} × ${hauteur} px, ${Math.round(image.length / 1024)} ko, ${enClair(fond, detourage)}`);
     return;
@@ -352,7 +354,10 @@ async function principal(): Promise<void> {
     const fichier = resolve(PUBLIC, parfum.image.fichier);
     const demande = demandes.has(parfum.id);
     let r: Resultat;
-    if (ecartees[parfum.id] && !demande) {
+    if (registre[parfum.id]?.aLaMain && existsSync(fichier) && !demande) {
+      // Avant tout le reste : ni `--tout` ni la liste des visuels écartés ne touchent à une image fournie à la main.
+      r = { parfum, etat: "present", detail: "fourni à la main" };
+    } else if (ecartees[parfum.id] && !demande) {
       await rm(fichier, { force: true });
       r = { parfum, etat: "ecarte", detail: ecartees[parfum.id]! };
     } else if (existsSync(fichier) && !tout && !demande) {

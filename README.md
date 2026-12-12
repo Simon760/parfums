@@ -42,7 +42,8 @@ Variantes de la commande :
 
 - `npm run images -- <id> <id>` : seulement ces parfums ;
 - `npm run images -- --depuis <id> <fichier> [adresse d'origine]` : une image enregistrée à la main,
-  quand le site refuse le script ;
+  quand le site refuse le script. Elle est ensuite protégée :
+  ni `--tout` ni la liste des visuels écartés ne la remplacent ou ne la retirent ;
 - `npm run images -- --retraiter` : refaire le traitement depuis les originaux gardés dans `.cache/visuels` ;
 - un visuel faux s'écarte dans `scripts/images-ecartees.json`.
 

@@ -1,4 +1,10 @@
 {
+  "armani-prive-oud-royal": {
+    "fond": "blanc",
+    "source": "image fournie par Simon",
+    "le": "2026-12-12",
+    "aLaMain": true
+  },
   "asaq-qurashi-blend-blue": {
     "fond": "blanc",
     "source": "https://filledwithbarakah.com/cdn/shop/files/8D9AC166-781A-40BD-A177-64286411A4B1_3584x.jpg?v=1770339272",
@@ -13,6 +19,18 @@
     "fond": "blanc",
     "source": "https://maisoncrivelli.com/cdn/shop/files/MN100mlbox.png?v=1774360587&width=1920",
     "le": "2026-12-12"
+  },
+  "essential-parfums-bois-imperial": {
+    "fond": "blanc",
+    "source": "image fournie par Simon",
+    "le": "2026-12-12",
+    "aLaMain": true
+  },
+  "french-avenue-liquid-brun": {
+    "fond": "blanc",
+    "source": "image fournie par Simon",
+    "le": "2026-12-12",
+    "aLaMain": true
   },
   "heritage-berbere-fleurs-de-neroli": {
     "fond": "blanc",
@@ -49,10 +67,46 @@
     "source": "https://www.jovoyparis.com/5207-large_default/ambre-supermassive.jpg",
     "le": "2026-12-12"
   },
+  "lv-afternoon-swim": {
+    "fond": "blanc",
+    "source": "image fournie par Simon",
+    "le": "2026-12-12",
+    "aLaMain": true
+  },
+  "lv-attrape-reves": {
+    "fond": "blanc",
+    "source": "image fournie par Simon",
+    "le": "2026-12-12",
+    "aLaMain": true
+  },
+  "lv-pacific-chill": {
+    "fond": "blanc",
+    "source": "image fournie par Simon",
+    "le": "2026-12-12",
+    "aLaMain": true
+  },
+  "matiere-premiere-vanilla-powder": {
+    "fond": "blanc",
+    "source": "image fournie par Simon",
+    "le": "2026-12-12",
+    "aLaMain": true
+  },
+  "mfk-grand-soir": {
+    "fond": "blanc",
+    "source": "image fournie par Simon",
+    "le": "2026-12-12",
+    "aLaMain": true
+  },
   "ojar-encens-cuivre": {
     "fond": "blanc",
     "source": "https://www.jovoyparis.com/7460-large_default/encens-cuivre.jpg",
     "le": "2026-12-12"
+  },
+  "prada-paradigme-edp": {
+    "fond": "blanc",
+    "source": "image fournie par Simon",
+    "le": "2026-12-12",
+    "aLaMain": true
   },
   "reef-33": {
     "fond": "blanc",
@@ -84,9 +138,39 @@
     "source": "https://saffnco.com/cdn/shop/files/PDP_FULL_SIZE_WEBSITE-19.jpg?v=1793180002&width=1920",
     "le": "2026-12-12"
   },
+  "tiziana-terenzi-kirke": {
+    "fond": "blanc",
+    "source": "image fournie par Simon",
+    "le": "2026-12-12",
+    "aLaMain": true
+  },
+  "tom-ford-oud-voyager": {
+    "fond": "blanc",
+    "source": "image fournie par Simon",
+    "le": "2026-12-12",
+    "aLaMain": true
+  },
+  "xerjoff-erba-pura": {
+    "fond": "blanc",
+    "source": "image fournie par Simon",
+    "le": "2026-12-12",
+    "aLaMain": true
+  },
   "xerjoff-purple-accento": {
     "fond": "blanc",
     "source": "https://www.xerjoff.com/cdn/shop/files/listing-xerjoff-purpleaccento-eau-de-parfum-100ml.png?v=1748606797&width=1920",
     "le": "2026-12-12"
+  },
+  "ysl-babycat": {
+    "fond": "blanc",
+    "source": "image fournie par Simon",
+    "le": "2026-12-12",
+    "aLaMain": true
+  },
+  "ysl-myslf-edp": {
+    "fond": "blanc",
+    "source": "image fournie par Simon",
+    "le": "2026-12-12",
+    "aLaMain": true
   }
 }
