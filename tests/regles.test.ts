@@ -16,7 +16,7 @@ import {
 import { reglePeauSchema, type Moment, type Occasion } from "../src/domaine/schema";
 
 const db = validerCatalogue(JSON.parse(readFileSync("data/olfactotheque_db.json", "utf8"))).catalogue!;
-const scenarios = JSON.parse(readFileSync("data/maj/olfactotheque_maj_v1.2.json", "utf8")).tests_moteur.scenarios as {
+const scenarios = JSON.parse(readFileSync("data/maj/olfactotheque_maj_v1.3.json", "utf8")).tests_moteur.scenarios as {
   id: string;
   entree: { temperature_c: number; humidite_pct: number; vent_moyen_kmh: number; rafales_kmh: number; moment: Moment; occasion: Occasion | null; lieu: "dehors" | "dedans" };
 }[];
@@ -36,8 +36,10 @@ describe("« Pourquoi ? » : le détail des points en clair", () => {
     for (const p of recommander(db, ctx, perso).classement) {
       const lignes = detailEnClair(db, p, ctx, perso);
       expect(lignes.reduce((n, l) => n + l.points, 0), p.parfum.id).toBe(p.score);
-      // Les six rubriques demandées sont toujours là, même à zéro.
-      expect(lignes.map((l) => l.rubrique)).toEqual(expect.arrayContaining(["Température", "Vent", "Occasion", "Moment", "Mes goûts", "Mon appréciation"]));
+      // Les sept rubriques demandées sont toujours là, même à zéro ; « Puissance » a laissé la place à « Être senti ».
+      expect(lignes.map((l) => l.rubrique)).toEqual(expect.arrayContaining(["Température", "Vent", "Occasion", "Moment", "Être senti", "Mes goûts", "Mon appréciation"]));
+      expect(lignes.map((l) => l.rubrique)).not.toContain("Puissance");
+      expect(lignes.filter((l) => l.rubrique === "Être senti")).toEqual([{ rubrique: "Être senti", texte: p.facteurs.find((f) => f.cle === "etre_senti")!.texte, points: p.detail.etre_senti }]);
       expect(lignes.every((l) => l.texte.length > 0)).toBe(true);
     }
   });
@@ -50,6 +52,17 @@ describe("« Pourquoi ? » : le détail des points en clair", () => {
     expect(lignes.find((l) => l.rubrique === "Occasion")).toMatchObject({ points: 0, texte: "Aucune occasion choisie" });
     const calme: Contexte = { ...dedans, dedans: false, vent: "calme" };
     expect(detailEnClair(db, recommander(db, calme, perso).classement[0]!, calme, perso).find((l) => l.rubrique === "Vent")!.texte).toBe("Pas de vent");
+  });
+
+  it("« Être senti » : les points et une raison courte, comme dans le cas signalé à Rouen", () => {
+    const perso = donneesPersoVides("2026-12-16");
+    const rouen = contexteDe(scenarios.find((s) => s.id === "rouen-11-jour-dehors")!.entree);
+    const ligne = (id: string, p = perso) => detailEnClair(db, recommander(db, rouen, p).classement.find((x) => x.parfum.id === id)!, rouen, p).find((l) => l.rubrique === "Être senti")!;
+    expect(ligne("crivelli-musc-nurasana")).toMatchObject({ points: 12, texte: "Projette fort, et il fait froid dehors" });
+    expect(ligne("ojar-encens-cuivre")).toMatchObject({ points: -9, texte: "Reste près de la peau, et il fait froid dehors" });
+    // Réglé sur « peu important », la ligne reste là, à zéro, et dit pourquoi.
+    const peu = { ...perso, etreSenti: "peu_important" as const };
+    expect(ligne("ojar-encens-cuivre", peu)).toMatchObject({ points: 0, texte: "Reste près de la peau : ne compte pas (être senti réglé sur « peu important »)" });
   });
 
   it("montre le malus d'une de mes règles comme venant de ma peau", () => {
@@ -77,6 +90,8 @@ describe("règles peau en clair", () => {
     expect(effetEnClair({ si: {}, effet: "dosage", dosage: "1 spray", raison: "x" })).toBe("Dosage : 1 spray");
     expect(questionDeLaRegle("ecarter", { temperature_max_c: 26, vent_min: "sensible" })).toBe("Ne plus proposer ce parfum jusqu'à 26 °C, dès qu'il y a un peu de vent ?");
     expect(questionDeLaRegle("dosage", { dehors: true, temperature_min_c: 30 }, "1–2 sprays")).toBe("Passer à 1–2 sprays dehors, à partir de 30 °C ?");
+    expect(questionDeLaRegle("malus", { dehors: true, temperature_max_c: 11 })).toBe("Lui retirer 15 points dehors, jusqu'à 11 °C ?");
+    expect(questionDeLaRegle("malus", {}, undefined, -20)).toBe("Lui retirer 20 points dans tous les cas ?");
   });
 
   it("retire un spray au dosage conseillé, sans descendre sous un", () => {
@@ -108,6 +123,36 @@ describe("la règle proposée après un retour du Journal", () => {
     expect(conditionsDuJour("trop_lourd", { ...dubai, temperature: 31 })).toEqual({ dehors: true, temperature_min_c: 31 });
     expect(conditionsDuJour("trop_fort", { ...dubai, temperature: 31, dedans: true })).toEqual({ dehors: false, temperature_min_c: 31 });
     expect(conditionsDuJour("trop_lourd", { ...dubai, temperature: null })).toEqual({ dehors: true });
+  });
+
+  it("« on ne me sentait pas » : le lieu du jour ; dehors, cette température ou moins, et le vent seulement s'il était fort", () => {
+    const rouen: JourPorte = { date: "2026-12-16", temperature: 10.6, vent: "sensible", dedans: false, occasion: null };
+    expect(conditionsDuJour("pas_senti", rouen)).toEqual({ dehors: true, temperature_max_c: 11 });
+    expect(conditionsDuJour("pas_senti", { ...rouen, vent: "fort" })).toEqual({ dehors: true, temperature_max_c: 11, vent_min: "fort" });
+    expect(conditionsDuJour("pas_senti", { ...rouen, temperature: null })).toEqual({ dehors: true });
+    // Porté à l'intérieur : la météo n'y est pour rien, la règle ne vaut que dedans.
+    expect(conditionsDuJour("pas_senti", { ...rouen, vent: "fort", dedans: true })).toEqual({ dehors: false });
+    expect(raisonDuRetour("pas_senti", rouen, (x) => x.replace("2026-12-16", "16 décembre 2026"))).toBe("Retour du 16 décembre 2026 : on ne me sentait pas (11 °C, un peu de vent, dehors).");
+  });
+
+  it("« on ne me sentait pas » propose un malus de 15 points : le parfum reste dans le classement, 15 points plus bas ce jour-là", () => {
+    const rouen: JourPorte = { date: "2026-12-16", temperature: 11, vent: "sensible", dedans: false, occasion: null };
+    const si = conditionsDuJour("pas_senti", rouen);
+    const regle = { si, effet: "malus" as const, points: MALUS_PENALISER, raison: raisonDuRetour("pas_senti", rouen, (x) => x) };
+    expect(MALUS_PENALISER).toBe(-15);
+    expect(reglePeauSchema.safeParse(regle).success).toBe(true);
+    expect(reglePeauSchema.safeParse({ si, effet: "ecarter", raison: regle.raison }).success).toBe(true);
+    const id = "matiere-premiere-vanilla-powder";
+    const ctx: Contexte = { temperature: 11, humidite: 85, vent: "sensible", moment: "jour", occasion: null, dedans: false };
+    const sans = recommander(db, ctx, donneesPersoVides("2026-12-17")).classement.find((x) => x.parfum.id === id)!;
+    const perso = donneesPersoVides("2026-12-17");
+    perso.regles[id] = [regle];
+    const avec = recommander(db, ctx, perso);
+    expect(avec.ecartes.map((x) => x.parfum.id)).not.toContain(id);
+    expect(avec.classement.find((x) => x.parfum.id === id)!.score).toBe(sans.score - 15);
+    // Au-dessus de la température du jour, ou à l'intérieur, la règle ne joue plus.
+    expect(recommander(db, { ...ctx, temperature: 14 }, perso).classement.find((x) => x.parfum.id === id)!.detail.regle_peau).toBeUndefined();
+    expect(recommander(db, { ...ctx, dedans: true }, perso).classement.find((x) => x.parfum.id === id)!.detail.regle_peau).toBeUndefined();
   });
 
   it("la raison garde la date et les conditions du jour", () => {

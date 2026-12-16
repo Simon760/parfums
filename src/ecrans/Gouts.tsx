@@ -1,10 +1,11 @@
 import { useMemo, useState } from "react";
 import { catalogue, parfums } from "../domaine/catalogue";
-import { bandeDe, estProposable } from "../domaine/reco";
+import { NIVEAUX_ETRE_SENTI } from "../domaine/listes";
+import { bandeDe, estProposable, pointsEtreSenti, type Contexte } from "../domaine/reco";
 import { conditionsEnClair } from "../domaine/regles";
-import type { Preferences } from "../domaine/schema";
-import { nombre } from "../domaine/texte";
-import { basculerAjustement, changerGout, decalageDe, reinitialiserGouts, usePerso, validerGouts } from "../etat/perso";
+import type { NiveauEtreSenti, Preferences } from "../domaine/schema";
+import { LIBELLE_ETRE_SENTI, nombre } from "../domaine/texte";
+import { basculerAjustement, changerGout, decalageDe, reglerEtreSenti, reinitialiserGouts, usePerso, validerGouts } from "../etat/perso";
 import { releves, villeCourante, villes, type Ville } from "../etat/reglages";
 import { useStock } from "../etat/stock";
 import { retour } from "../routeur";
@@ -120,7 +121,72 @@ export function GrilleGouts({ bande }: { bande: string }) {
   );
 }
 
-/** « Mes goûts » : ce que j'ai envie de porter selon la température, et trois ajustements de contexte. */
+/** Ce que chaque niveau veut dire, dit à Simon. */
+const PHRASE_ETRE_SENTI: Record<NiveauEtreSenti, string> = {
+  peu_important: "La projection ne compte pas dans le classement.",
+  important: "La projection compte à moitié.",
+  essentiel: "La projection compte pleinement : tu veux être senti, dehors comme à l'intérieur.",
+};
+
+/** Les quatre situations du barème, pour montrer ce que le réglage pèse : du parfum le plus discret au plus puissant. */
+const SITUATIONS_ETRE_SENTI: { libelle: string; ctx: Contexte }[] = (() => {
+  const { froid_c, chaleur_c } = catalogue.regles_reco.seuils;
+  const dehors = (temperature: number): Contexte => ({ temperature, humidite: null, vent: "calme", moment: "jour", occasion: null, dedans: false });
+  return [
+    { libelle: `Dehors, sous ${nombre(froid_c)} °C ou par vent fort`, ctx: dehors(froid_c - 1) },
+    { libelle: `Dehors, de ${nombre(froid_c)} à ${nombre(chaleur_c - 1)} °C`, ctx: dehors(froid_c) },
+    { libelle: `Dehors, à partir de ${nombre(chaleur_c)} °C`, ctx: dehors(chaleur_c) },
+    { libelle: "À l'intérieur", ctx: { ...dehors(froid_c), dedans: true } },
+  ];
+})();
+
+/** Ma priorité à la projection : trois positions, et ce qu'elles pèsent dans « Que porter ? ». */
+function EtreSenti() {
+  const { gouts } = usePerso();
+  const es = pr.etre_senti;
+  const niveau = gouts?.etreSenti ?? es.niveau;
+  const compte = es.coefficients[niveau] > 0;
+  return (
+    <section className="mt-8 px-5">
+      <h2 className="nom text-[22px]">{es.libelle}</h2>
+      <p className="mt-2 text-[13px] leading-snug text-sourdine">
+        Ce que pèse la projection dans le classement. Un parfum qu'on sent autour de toi gagne des points, un parfum qui reste près de la peau en perd.
+      </p>
+      <div className="mt-3.5">
+        <Segmente<NiveauEtreSenti>
+          libelle={es.libelle}
+          valeur={niveau}
+          onChange={reglerEtreSenti}
+          options={NIVEAUX_ETRE_SENTI.map((n) => ({ valeur: n, libelle: LIBELLE_ETRE_SENTI[n] }))}
+        />
+      </div>
+      <div className="mt-3 rounded-[24px] bg-surface p-4">
+        <p className="text-[14.5px] font-bold leading-snug">{PHRASE_ETRE_SENTI[niveau]}</p>
+        {compte && (
+          <>
+            <ul className="mt-3 grid grid-cols-1 gap-1.5">
+              {SITUATIONS_ETRE_SENTI.map((s) => (
+                <li key={s.libelle} className="flex items-baseline justify-between gap-3 text-[13px] leading-snug">
+                  <span className="min-w-0 text-texte-2">{s.libelle}</span>
+                  <span className="chiffre shrink-0 font-bold tabular-nums">
+                    {signe(pointsEtreSenti(catalogue, 1, s.ctx, niveau))} à {signe(pointsEtreSenti(catalogue, 4, s.ctx, niveau))}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-2 text-[12px] leading-snug text-sourdine">En points, du parfum le plus discret au plus puissant. Le froid garde un parfum près du corps, la chaleur le fait diffuser d'elle-même.</p>
+          </>
+        )}
+        <p className="mt-3 border-t border-trait pt-3 text-[12px] leading-snug text-sourdine">
+          {niveau === es.niveau ? "Réglage de départ. " : `Réglé par toi (au départ : ${LIBELLE_ETRE_SENTI[es.niveau].toLowerCase()}). `}
+          Origine : {es.origine}
+        </p>
+      </div>
+    </section>
+  );
+}
+
+/** « Mes goûts » : être senti, ce que j'ai envie de porter selon la température, et trois ajustements de contexte. */
 export function Gouts() {
   const { gouts } = usePerso();
   const duMoment = useBandeDuMoment();
@@ -131,6 +197,7 @@ export function Gouts() {
   const mesVilles = useStock(villes);
   const coupes = gouts?.coupes ?? [];
   const modifiee = useMemo(() => gouts?.grille != null && JSON.stringify(gouts.grille) !== JSON.stringify(pr.grille), [gouts]);
+  const etreSentiRegle = gouts?.etreSenti != null && gouts.etreSenti !== pr.etre_senti.niveau;
 
   return (
     <>
@@ -138,20 +205,28 @@ export function Gouts() {
         <BoutonRond libelle="Retour" onClick={() => retour("/plus")}>
           <IcGauche taille={20} />
         </BoutonRond>
-        <p className="surtitre mt-5">Ce que j'ai envie de porter</p>
+        <p className="surtitre mt-5">Ce que j'attends d'un parfum</p>
         <h1 className="nom mt-1.5 text-[36px]">Mes goûts</h1>
         <p className="mt-3 text-[14px] leading-snug text-texte-2">
-          Pour chaque famille, de « {mot(-2).toLowerCase()} » à « {mot(2).toLowerCase()} », selon la température. Tes goûts passent après tes règles
-          et comptent jusqu'à {pr.calcul.points_max} points, en plus ou en moins : chaque changement modifie aussitôt les propositions.
+          Être senti, et ce que tu as envie de porter selon la température. Chaque changement modifie aussitôt les propositions.
         </p>
       </header>
 
-      <div className="mt-6 px-5">
-        <OngletsBandes bande={bande} onChange={setBande} />
+      <EtreSenti />
+
+      <section className="mt-10 px-5">
+        <h2 className="nom text-[22px]">Selon la température</h2>
+        <p className="mt-2 text-[13px] leading-snug text-sourdine">
+          Pour chaque famille, de « {mot(-2).toLowerCase()} » à « {mot(2).toLowerCase()} ». Tes goûts passent après tes règles et comptent jusqu'à{" "}
+          {pr.calcul.points_max} points, en plus ou en moins.
+        </p>
+        <div className="mt-4">
+          <OngletsBandes bande={bande} onChange={setBande} />
+        </div>
         <div className="mt-4">
           <GrilleGouts bande={bande} />
         </div>
-      </div>
+      </section>
 
       <section className="mt-10 px-5">
         <h2 className="nom text-[22px]">Selon le contexte</h2>
@@ -224,7 +299,7 @@ export function Gouts() {
         ) : (
           <button
             type="button"
-            disabled={!modifiee && coupes.length === 0}
+            disabled={!modifiee && coupes.length === 0 && !etreSentiRegle}
             onClick={() => setAConfirmer(true)}
             className="presse min-h-[52px] rounded-full bg-surface text-[14.5px] font-bold text-texte-2 disabled:opacity-40"
           >
@@ -232,7 +307,8 @@ export function Gouts() {
           </button>
         )}
         <p className="px-1 text-[12px] leading-snug text-sourdine">
-          La grille de départ est déduite de ce que tu as dit. Elle est à toi : tes changements sont gardés avec tes données, et la base n'est pas modifiée.
+          La grille et le réglage « Être senti » de départ sont déduits de ce que tu as dit. Ils sont à toi : tes changements sont gardés avec tes
+          données, et la base n'est pas modifiée.
         </p>
       </div>
       {villeReglee && <FeuilleClimat ville={villeReglee} onFermer={() => setVilleReglee(null)} />}

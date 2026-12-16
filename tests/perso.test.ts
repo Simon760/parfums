@@ -17,6 +17,7 @@ import {
   noterAppreciation,
   oublierClimat,
   reglerClimat,
+  reglerEtreSenti,
   reinitialiserGouts,
   retirerImpression,
   retirerRegle,
@@ -115,15 +116,18 @@ describe("mon impression sur ma peau", () => {
 
   it("mes notes arrivent jusqu'au moteur", () => {
     const id = "crivelli-musc-nurasana";
-    const bureau: Contexte = { ...ctx, vent: "calme", occasion: "bureau" };
-    const avant = recommander(db, bureau, donneesPourMoteur(vue(), [])).classement.find((x) => x.parfum.id === id)!;
-    enregistrerImpression(id, { tenue: null, sillage: 6, projection: 6.5, commentaire: "" }, { ville: null, temperature: null });
-    const apres = recommander(db, bureau, donneesPourMoteur(vue(), [])).classement.find((x) => x.parfum.id === id)!;
-    expect(avant.detail.puissance).toBe(-10);
-    expect(apres.detail.puissance).toBe(0);
-    // Devenu discret sur ma peau : dehors avec du vent, il perd des points au lieu d'en perdre au bureau.
-    const auVent = recommander(db, { ...bureau, vent: "fort" }, donneesPourMoteur(vue(), [])).classement.find((x) => x.parfum.id === id)!;
-    expect(auVent.detail.puissance).toBe(-8);
+    const dehors: Contexte = { ...ctx, vent: "calme", occasion: "quotidien" };
+    const de = (c: Contexte) => recommander(db, c, donneesPourMoteur(vue(), [])).classement.find((x) => x.parfum.id === id)!;
+    const avant = de(dehors);
+    enregistrerImpression(id, { tenue: null, sillage: 7, projection: 6, commentaire: "" }, { ville: null, temperature: null });
+    const apres = de(dehors);
+    // Puissance 4 sur sa fiche : il se fait sentir. Discret sur ma peau : il perd des points « être senti ».
+    expect(avant.detail.etre_senti).toBe(8);
+    expect(avant.projection).toEqual({ puissance: 4, surMaPeau: false });
+    expect(apres.detail.etre_senti).toBe(-6);
+    expect(apres.projection).toEqual({ puissance: 2, surMaPeau: true });
+    // Et davantage quand le vent est fort.
+    expect(de({ ...dehors, vent: "fort" }).detail.etre_senti).toBe(-9);
   });
 });
 
@@ -164,6 +168,36 @@ describe("mon appréciation, mes règles, mes goûts", () => {
     reinitialiserGouts();
     expect(vue().gouts!.grille).toBeNull();
     expect(ordre()).toEqual(depart);
+  });
+
+  it("« être senti » : essentiel au départ ; mon réglage change le classement aussitôt, et revenir au départ le rétablit", () => {
+    // Rouen, 11 °C, en journée dehors : le cas signalé le 16 décembre.
+    const rouen: Contexte = { temperature: 11, humidite: 85, vent: "sensible", moment: "jour", occasion: null, dedans: false };
+    const moteur = () => donneesPourMoteur(vue(), []);
+    const rang = () => recommander(db, rouen, moteur()).classement.findIndex((x) => x.parfum.id === "ojar-encens-cuivre") + 1;
+    expect(db.preferences.etre_senti.niveau).toBe("essentiel");
+    expect(moteur().etreSenti).toBeNull();
+    expect(rang()).toBe(10);
+    reglerEtreSenti("important");
+    expect(vue().gouts!.etreSenti).toBe("important");
+    expect(moteur().etreSenti).toBe("important");
+    expect(rang()).toBe(6);
+    reglerEtreSenti("peu_important");
+    expect(rang()).toBe(4);
+    // Le réglage ne touche ni à ma grille ni à mes ajustements coupés.
+    expect(vue().gouts).toMatchObject({ grille: null, coupes: [] });
+    reinitialiserGouts();
+    expect(vue().gouts!.etreSenti).toBeNull();
+    expect(rang()).toBe(10);
+  });
+
+  it("une fiche de goûts d'avant la 1.3 (sans « être senti ») garde ma grille, et la priorité est celle de la base", () => {
+    changerGout("frais", "doux", 2);
+    const ancienne = fichesPerso.lire().find((f) => f.id === "gouts")!;
+    expect(ancienne).not.toHaveProperty("etreSenti");
+    expect(donneesPourMoteur(vue(), []).etreSenti).toBeNull();
+    reglerEtreSenti("important");
+    expect(vue().gouts!.grille!.frais!.doux).toBe(2);
   });
 
   it("un ajustement se coupe et se rétablit ; valider la grille est daté", () => {
@@ -284,7 +318,8 @@ describe("export et import de mes données", () => {
   });
 
   it("le bloc « pour la base » redit mes règles, appréciations, impressions et goûts avec les champs de la base", () => {
-    const s = composerSauvegarde(remplir());
+    const etat = remplir();
+    const s = composerSauvegarde(etat);
     expect(s.pour_la_base.regles_peau).toEqual([{ parfum: "ysl-babycat", nom: "Babycat", si: {}, effet: "dosage", dosage: "1", raison: "Trop fort." }]);
     expect(s.pour_la_base.appreciations).toEqual([{ parfum: "mfk-grand-soir", nom: "Grand Soir", appreciation: 5 }]);
     expect(s.pour_la_base.impressions_peau).toEqual([
@@ -296,7 +331,12 @@ describe("export et import de mes données", () => {
       { id: "vent_doux", actif: false },
       { id: "humide_chaud", actif: true },
     ]);
-    expect(s.version_de_la_base).toBe("1.2.0");
+    // Sans réglage dans l'app, « être senti » redit le niveau de la base ; réglé, c'est le mien.
+    expect(s.pour_la_base.preferences!.etre_senti).toEqual({ niveau: "essentiel" });
+    reglerEtreSenti("important");
+    const regle = composerSauvegarde({ ...etat, fiches: fichesPerso.lire() });
+    expect(regle.pour_la_base.preferences!.etre_senti).toEqual({ niveau: "important" });
+    expect(s.version_de_la_base).toBe("1.3.0");
   });
 
   it("refuse un fichier qui n'est pas une sauvegarde, sans rien toucher", () => {

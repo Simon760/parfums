@@ -1,5 +1,6 @@
 import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { catalogue } from "../domaine/catalogue";
+import { LIBELLE_ETRE_SENTI } from "../domaine/texte";
 import { journal } from "../etat/journal";
 import { usePerso } from "../etat/perso";
 import { photosPerso } from "../etat/photos";
@@ -66,12 +67,16 @@ export function Plus() {
               <span className={`mt-0.5 block text-[12.5px] leading-snug ${gouts?.valideLe ? "text-sourdine" : "text-accent-fort"}`}>
                 {gouts?.valideLe ? `Grille validée le ${dateEnClair(gouts.valideLe)}` : "Grille de départ, à valider"}
               </span>
+              <span className="mt-0.5 block text-[12.5px] leading-snug text-sourdine">
+                Être senti : {LIBELLE_ETRE_SENTI[gouts?.etreSenti ?? catalogue.preferences.etre_senti.niveau].toLowerCase()}
+              </span>
             </span>
             <IcDroite taille={16} className="shrink-0 text-sourdine" />
           </Lien>
         </Bloc>
         <p className="mt-3 px-1 text-[12.5px] leading-snug text-sourdine">
-          Ce que tu as envie de porter selon la température : huit familles, cinq bandes, trois ajustements de contexte, et ton ressenti du climat de chaque ville.
+          Le poids de la projection (« être senti »), ce que tu as envie de porter selon la température (huit familles, cinq bandes, trois ajustements de
+          contexte), et ton ressenti du climat de chaque ville.
         </p>
 
         <Synchronisation />

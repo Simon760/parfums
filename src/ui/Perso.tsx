@@ -149,7 +149,7 @@ export interface JourImpression {
  * « Mon impression » : trois notes sur 10 par demi-point, chacune facultative, et un champ libre.
  * Une fiche par parfum et par jour : rouvrir la feuille le même jour corrige l'impression du jour.
  */
-export function FeuilleImpression({ parfum, jour, onFermer }: { parfum: Parfum; jour: JourImpression; onFermer: () => void }) {
+export function FeuilleImpression({ parfum, jour, rappel, onFermer }: { parfum: Parfum; jour: JourImpression; /** Pourquoi la feuille s'ouvre, quand ce n'est pas moi qui l'ai demandée. */ rappel?: string; onFermer: () => void }) {
   const vue = usePerso();
   const date = jour.date ?? dateLocale();
   const duJour = vue.impressions[parfum.id]?.find((f) => f.noteeLe === date) ?? null;
@@ -171,6 +171,7 @@ export function FeuilleImpression({ parfum, jour, onFermer }: { parfum: Parfum; 
         <span className="font-bold text-texte">{parfum.nom}</span>, sur ma peau. Chaque note peut rester vide.
       </p>
       <p className="mt-1.5 text-[12.5px] text-sourdine">{contexte}</p>
+      {rappel && <p className="mt-4 rounded-2xl bg-accent/12 px-3.5 py-3 text-[13px] leading-snug text-accent-fort">{rappel}</p>}
 
       {CRITERES.map((c) => (
         <NoteCurseur key={c.cle} libelle={c.libelle} question={c.question} aide={c.aide} valeur={notes[c.cle]} onChange={(v) => setNotes((n) => ({ ...n, [c.cle]: v }))} />
@@ -352,10 +353,8 @@ export function FeuilleRegle({
     onValider(composer(e));
     onFermer();
   };
-  const question =
-    mode === "edition" && effet === "malus"
-      ? `Lui retirer ${nombre(Math.abs(points))} points ${conditionsEnClair(si)} ?`
-      : questionDeLaRegle(effet === "dosage" ? "dosage" : "ecarter", si, dosage.trim() || undefined);
+  // En proposition, l'effet reste celui que l'app propose : écarter, doser, ou (« on ne me sentait pas ») pénaliser.
+  const question = questionDeLaRegle(effet, si, dosage.trim() || undefined, points);
   // Proposée par l'app, la règle est une question ; réglée par moi, c'est une phrase.
   const phrase = mode === "edition" ? question.replace(/ \?$/, ".") : question;
   const principal = "presse min-h-14 w-full rounded-full bg-encre px-5 text-[15px] font-bold text-sur-encre disabled:opacity-40";
@@ -417,6 +416,19 @@ export function FeuilleRegle({
                 Oui, doser moins
               </button>
               <button type="button" onClick={onFermer} className={`${secondaire} col-span-2`}>
+                Non
+              </button>
+            </>
+          ) : depart.effet === "malus" ? (
+            <>
+              <button type="button" disabled={!complet} onClick={() => valider("malus")} className={`${principal} col-span-2`}>
+                Oui, le pénaliser
+              </button>
+              <button type="button" disabled={!complet} onClick={() => valider("ecarter")} className={`${secondaire} px-3! text-[13px]! leading-tight`}>
+                Plutôt l'écarter
+                <span className="block text-[11.5px] font-medium text-sourdine">Il ne sera plus proposé</span>
+              </button>
+              <button type="button" onClick={onFermer} className={secondaire}>
                 Non
               </button>
             </>

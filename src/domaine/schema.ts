@@ -16,6 +16,7 @@ import {
   RECOS,
   STATUTS_COMBO,
   CONTEXTES_DOSAGE,
+  NIVEAUX_ETRE_SENTI,
   NIVEAUX_VENT,
   CONFIANCES,
 } from "./listes";
@@ -188,7 +189,9 @@ export const comboSchema = z.strictObject({
   statut: z.enum(STATUTS_COMBO),
 });
 
-/** Barème du moteur v2 (`regles_reco.score`). */
+const parPuissance = z.strictObject({ "1": z.number().int(), "2": z.number().int(), "3": z.number().int(), "4": z.number().int() });
+
+/** Barème du moteur (`regles_reco.score`). Depuis la 1.3, « être senti » remplace l'ancien terme « puissance ». */
 const baremeSchema = z.strictObject({
   description: texte,
   arrondis: texte,
@@ -221,11 +224,6 @@ const baremeSchema = z.strictObject({
     specialiste: z.number().int(),
     specialiste_regle: texte,
   }),
-  puissance: z.strictObject({
-    interieur_ou_bureau_avec_puissance_4: z.number().int(),
-    exterieur_vent_fort_avec_puissance_1: z.number().int(),
-    exterieur_vent_sensible_avec_puissance_1: z.number().int(),
-  }),
   preferences: texte,
   appreciation: z.strictObject({
     regle: texte,
@@ -242,6 +240,18 @@ const baremeSchema = z.strictObject({
   journal: z.strictObject({ porte_dans_les_2_derniers_jours: z.number().int() }),
   departage: z.array(texte),
   diversite: texte,
+  etre_senti: z.strictObject({
+    description: texte,
+    puissance_utilisee: texte,
+    /** Points selon la puissance utilisée, dehors puis dedans. */
+    dehors: parPuissance,
+    dedans: parPuissance,
+    facteurs_dehors: z.strictObject({ chaleur: z.number().nonnegative(), froid_ou_vent_fort: z.number().nonnegative() }),
+    ordre_des_facteurs: texte,
+    bureau: texte,
+    calcul: texte,
+    pourquoi: texte,
+  }),
 });
 
 const seuilVent = z.strictObject({ vent_moyen_kmh: z.number(), rafales_kmh: z.number() });
@@ -269,6 +279,15 @@ export const preferencesSchema = z.strictObject({
   ),
   calcul: z.strictObject({ etapes: z.array(texte), points_max: z.number().int().positive() }),
   origine_des_valeurs: z.array(texte),
+  /** Ma priorité à la projection : elle règle le poids du terme `regles_reco.score.etre_senti`. */
+  etre_senti: z.strictObject({
+    libelle: texte,
+    niveau: z.enum(NIVEAUX_ETRE_SENTI),
+    niveaux: z.strictObject({ peu_important: texte, important: texte, essentiel: texte }),
+    coefficients: z.strictObject({ peu_important: z.number().min(0).max(1), important: z.number().min(0).max(1), essentiel: z.number().min(0).max(1) }),
+    origine: texte,
+    statut: texte,
+  }),
 });
 
 export const catalogueSchema = z.strictObject({
@@ -321,6 +340,7 @@ export const catalogueSchema = z.strictObject({
       affichage: texte,
     }),
     appreciation: z.strictObject({ "1": texte, "2": texte, "3": texte, "4": texte, "5": texte, regle: texte }),
+    etre_senti: texte,
     regles_peau: texte,
     impression_peau: z.strictObject({
       definition: texte,
@@ -355,7 +375,7 @@ export const catalogueSchema = z.strictObject({
     combos: z.array(comboSchema),
   }),
   regles_reco: z.strictObject({
-    version_moteur: z.literal(2),
+    version_moteur: z.literal(3),
     priorite: texte,
     bandes_temperature_c: z.array(
       z.strictObject({
@@ -414,6 +434,7 @@ export type ImpressionPeau = z.infer<typeof impressionPeauSchema>;
 export type NoteGlobale = z.infer<typeof noteGlobaleSchema>;
 export type Preferences = z.infer<typeof preferencesSchema>;
 export type NiveauVent = (typeof NIVEAUX_VENT)[number];
+export type NiveauEtreSenti = (typeof NIVEAUX_ETRE_SENTI)[number];
 export type Appreciation = 1 | 2 | 3 | 4 | 5;
 export type Bareme = z.infer<typeof baremeSchema>;
 export type Saison = (typeof SAISONS)[number];

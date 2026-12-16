@@ -245,6 +245,16 @@ describe("lecture des fiches personnelles en ligne", () => {
     expect(lireFichePerso("climat-dubai", { id: "climat-dubai", genre: "climat", villeId: "dubai", decalage: 8, modifieLe: le, supprime: true })).not.toBeNull();
   });
 
+  it("« être senti » voyage avec mes goûts ; une valeur inconnue est laissée de côté, pas la fiche", () => {
+    const gouts = { id: "gouts", genre: "gouts", grille: null, coupes: ["soir"], valideLe: null, parcoursLe: null, modifieLe: le };
+    expect(lireFichePerso("gouts", { ...gouts, etreSenti: "important" })).toEqual({ ...gouts, etreSenti: "important" });
+    expect(lireFichePerso("gouts", { ...gouts, etreSenti: null })).toEqual({ ...gouts, etreSenti: null });
+    // Une fiche d'avant la 1.3 n'a pas le champ : elle est lue telle quelle.
+    expect(lireFichePerso("gouts", gouts)).toEqual(gouts);
+    expect(lireFichePerso("gouts", { ...gouts, etreSenti: "énormément" })).toEqual(gouts);
+    expect(lireFichePerso("gouts", { ...gouts, etreSenti: 2 })).toEqual(gouts);
+  });
+
   it("ignore ce qui est mal formé", () => {
     expect(lireFichePerso("app-x", { id: "autre", genre: "appreciation", parfumId: "x", note: 5, modifieLe: le })).toBeNull();
     expect(lireFichePerso("app-x", { id: "app-x", genre: "appreciation", parfumId: "x", note: 9, modifieLe: le })).toBeNull();

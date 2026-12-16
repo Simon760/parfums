@@ -1,4 +1,4 @@
-import type { ContexteDosage, EffetClimat, FacteurClimat, Moment, Occasion, Saison } from "./schema";
+import type { ContexteDosage, EffetClimat, FacteurClimat, Moment, NiveauEtreSenti, Occasion, Puissance, Saison } from "./schema";
 
 /** Minuscules, sans accents ni ponctuation : pour la recherche et les comparaisons. */
 export function normaliser(s: string): string {
@@ -19,6 +19,18 @@ export const LIBELLE_SAISON: Record<Saison, string> = {
 };
 
 export const LIBELLE_MOMENT: Record<Moment, string> = { jour: "Jour", soir: "Soir", nuit: "Nuit" };
+
+/** Ma priorité à la projection (« être senti »). */
+export const LIBELLE_ETRE_SENTI: Record<NiveauEtreSenti, string> = {
+  peu_important: "Peu important",
+  important: "Important",
+  essentiel: "Essentiel",
+};
+
+/** Le petit libellé d'une proposition : puissance 3 ou 4, ou bien 1 ou 2. */
+export function libelleProjection(puissance: Puissance): string {
+  return puissance >= 3 ? "Se fait sentir" : "Près de la peau";
+}
 
 export const LIBELLE_OCCASION: Record<Occasion, string> = {
   quotidien: "Quotidien",

@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { catalogue, parfumParId } from "../domaine/catalogue";
-import { contexteDosage, niveauDeVent } from "../domaine/reco";
-import { conditionsDuJour, LIBELLE_VENT, raisonDuRetour, unSprayDeMoins, type JourPorte, type RetourAvecRegle } from "../domaine/regles";
+import { conditionsReunies, contexteDosage, niveauDeVent } from "../domaine/reco";
+import { conditionsDuJour, effetEnClair, LIBELLE_VENT, MALUS_PENALISER, raisonDuRetour, unSprayDeMoins, type JourPorte, type RetourAvecRegle } from "../domaine/regles";
 import type { NiveauVent, Parfum, ReglePeau } from "../domaine/schema";
 import { LIBELLE_MOMENT, LIBELLE_OCCASION, nombre } from "../domaine/texte";
 import { journal, LIBELLE_RESSENTI, noterRessenti, RESSENTIS, retirerDuJournal, type EntreeJournal, type Ressenti } from "../etat/journal";
-import { ajouterRegle } from "../etat/perso";
+import { ajouterRegle, usePerso } from "../etat/perso";
 import { useStock } from "../etat/stock";
 import { Lien } from "../routeur";
 import { Puce, Titre, Vide } from "../ui/Composants";
@@ -39,13 +39,39 @@ interface Proposition {
   parfum: Parfum;
   depart: ReglePeau;
   intro: string;
+  /** « On ne me sentait pas » : une fois la règle décidée, « Mon impression » s'ouvre pour noter la projection. */
+  puisImpression?: true;
 }
 
-function proposer(e: EntreeJournal, parfum: Parfum, retour: RetourAvecRegle): Proposition {
+/**
+ * Les règles du parfum (celles de la base, puis les miennes) qui retiraient déjà des points ou l'écartaient ce jour-là.
+ * Les malus s'additionnent : autant le savoir avant d'en accepter un de plus.
+ */
+function reglesDejaEnJeu(e: EntreeJournal, parfum: Parfum, miennes: ReglePeau[]): ReglePeau[] {
+  if (!e.meteo) return [];
+  const ctx = { temperature: e.meteo.temperature, humidite: e.meteo.humidite, vent: ventDe(e) ?? ("calme" as const), moment: e.moment, occasion: e.occasion, dedans: e.dedans };
+  return [...parfum.perso.regles_peau, ...miennes].filter((r) => r.effet !== "dosage" && conditionsReunies(r.si, ctx));
+}
+
+function proposer(e: EntreeJournal, parfum: Parfum, retour: RetourAvecRegle, miennes: ReglePeau[]): Proposition {
   const jour = jourDe(e);
   const si = conditionsDuJour(retour, jour);
   const raison = raisonDuRetour(retour, jour, dateEnClair);
   const le = `le ${dateEnClair(e.date)}`;
+  if (retour === "pas_senti") {
+    const deja = reglesDejaEnJeu(e, parfum, miennes);
+    const rappel = deja.length
+      ? ` ${deja.length > 1 ? "Des règles jouaient" : "Une règle jouait"} déjà ce jour-là (${deja.map((r) => effetEnClair(r).toLowerCase()).join(", ")}). Celle-ci s'y ajouterait.`
+      : "";
+    // Il va moins bien dans ces conditions, sans être à bannir : un malus d'abord, l'écarter reste possible.
+    return {
+      entree: e,
+      parfum,
+      depart: { si, effet: "malus", points: MALUS_PENALISER, raison },
+      intro: `On ne te sentait pas ${le}.${rappel} Les conditions sont celles de ce jour-là, change-les si besoin. Ensuite, tu pourras noter sa projection.`,
+      puisImpression: true,
+    };
+  }
   if (retour === "trop_fort") {
     // Un spray de moins que le dosage conseillé ce jour-là.
     const contexte = contexteDosage(catalogue, { temperature: e.meteo?.temperature ?? 20, humidite: null, vent: "calme", moment: e.moment, occasion: e.occasion, dedans: e.dedans });
@@ -79,11 +105,12 @@ export function Journal() {
   /** L'entrée dont je rouvre les réponses pour en changer. */
   const [aRevoir, setARevoir] = useState<string | null>(null);
   const [proposition, setProposition] = useState<Proposition | null>(null);
-  const [impression, setImpression] = useState<{ entree: EntreeJournal; parfum: Parfum } | null>(null);
+  const [impression, setImpression] = useState<{ entree: EntreeJournal; parfum: Parfum; rappel?: string } | null>(null);
   const [confirme, setConfirme] = useState<{ id: string; texte: string } | null>(null);
   /** L'entrée dont je précise ou change l'occasion. */
   const [occasionDe, setOccasionDe] = useState<string | null>(null);
   const aPreciser = occasionDe ? entrees.find((e) => e.id === occasionDe) : undefined;
+  const perso = usePerso();
 
   const parJour = new Map<string, EntreeJournal[]>();
   for (const e of entrees) parJour.set(e.date, [...(parJour.get(e.date) ?? []), e]);
@@ -95,7 +122,7 @@ export function Journal() {
     setConfirme(null);
     if (!parfum) return;
     if (r === "pas_assez_de_tenue") setImpression({ entree: e, parfum });
-    else if (r !== "parfait") setProposition(proposer(e, parfum, r));
+    else if (r !== "parfait") setProposition(proposer(e, parfum, r, (perso.regles[parfum.id] ?? []).map((f) => f.regle)));
   };
 
   return (
@@ -233,7 +260,16 @@ export function Journal() {
             ajouterRegle(proposition.parfum.id, regle);
             setConfirme({ id: proposition.entree.id, texte: "Règle enregistrée : elle s'applique dès maintenant." });
           }}
-          onFermer={() => setProposition(null)}
+          onFermer={() => {
+            setProposition(null);
+            if (proposition.puisImpression) {
+              setImpression({
+                entree: proposition.entree,
+                parfum: proposition.parfum,
+                rappel: "Note sa projection ce jour-là : c'est elle, avec le sillage, qui dit à « Que porter ? » si ce parfum se fait sentir sur toi.",
+              });
+            }
+          }}
         />
       )}
       {aPreciser && (
@@ -247,6 +283,7 @@ export function Journal() {
         <FeuilleImpression
           parfum={impression.parfum}
           jour={{ date: impression.entree.date, ville: impression.entree.ville, temperature: impression.entree.meteo?.temperature ?? null }}
+          rappel={impression.rappel}
           onFermer={() => setImpression(null)}
         />
       )}

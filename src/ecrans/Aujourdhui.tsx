@@ -6,7 +6,7 @@ import { detailEnClair } from "../domaine/explication";
 import { estProposable, recommander, type Contexte, type DonneesPerso, type Facteur, type Proposition, type Resultat } from "../domaine/reco";
 import { conditionsEnClair, LIBELLE_VENT } from "../domaine/regles";
 import type { Moment, NiveauVent, Parfum } from "../domaine/schema";
-import { LIBELLE_DOSAGE, LIBELLE_MOMENT, LIBELLE_OCCASION, nombre } from "../domaine/texte";
+import { LIBELLE_DOSAGE, LIBELLE_MOMENT, LIBELLE_OCCASION, nombre, libelleProjection } from "../domaine/texte";
 import { ajouterAuJournal, journal, retirerDuJournal, type PlaceAuClassement } from "../etat/journal";
 import { decalageDe, donneesPourMoteur, usePerso } from "../etat/perso";
 import {
@@ -427,6 +427,7 @@ export function Aujourdhui() {
               {resultat.compatibles.map((p) => (
                 <LignePort key={p.parfum.id} parfum={p.parfum} porte={porteAujourdHui(p.parfum.id)?.id ?? null} onPorter={() => porter(p.parfum)}>
                   Adéquation {p.adequation} %
+                  <span className={`block ${p.projection.surMaPeau ? "text-accent-fort" : ""}`}>{libelleProjection(p.projection.puissance)}</span>
                 </LignePort>
               ))}
             </ul>
@@ -685,7 +686,7 @@ function Affiche({ p, rang, courante }: { p: Proposition; rang: number; courante
           parfum={parfum}
           prioritaire={rang === 1}
           flotte={courante}
-          className="aspect-[5/6] rounded-[36px] shadow-carte [--marge:11%_17%_33%]"
+          className="aspect-[5/6] rounded-[36px] shadow-carte [--marge:9%_18%_38%]"
         />
         <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[2] rounded-b-[36px] bg-linear-to-t from-[var(--scene)] via-[color-mix(in_oklab,var(--scene)_78%,transparent)] to-transparent px-5 pt-20 pb-5">
           <p className="surtitre text-texte-2!">{parfum.marque}</p>
@@ -694,6 +695,13 @@ function Affiche({ p, rang, courante }: { p: Proposition; rang: number; courante
             <PastilleFamille idParfum={parfum.id} />
             <span className="text-sourdine">·</span>
             {parfum.concentration}
+          </p>
+          {/* D'après la puissance utilisée par le moteur : en couleur d'accent quand elle vient de mon impression. */}
+          <p className="mt-2.5">
+            <Badge ton={p.projection.surMaPeau ? "accent" : "verre"}>
+              {libelleProjection(p.projection.puissance)}
+              {p.projection.surMaPeau && " sur ma peau"}
+            </Badge>
           </p>
         </div>
         <div className="absolute top-4 left-4 z-[2] flex items-center gap-1.5">
@@ -781,7 +789,11 @@ function Detail({ p, porte, onPorter, onPourquoi }: { p: Proposition; porte: str
         <Fait terme="Dosage">
           <span className="nom block text-[20px]">{dosageEnClair(p.dosage.sprays)}</span>
           <span className={`mt-1.5 block text-[12px] leading-snug ${p.dosage.regle ? "text-accent-fort" : "text-sourdine"}`}>
-            {p.dosage.regle ? `Ma règle : ${p.dosage.regle.raison}` : LIBELLE_DOSAGE[p.dosage.contexte]}
+            {p.dosage.regle
+              ? `Ma règle : ${p.dosage.regle.raison}`
+              : p.dosage.reduitAuBureau
+                ? "Réduit pour le bureau : il projette très fort"
+                : LIBELLE_DOSAGE[p.dosage.contexte]}
           </span>
         </Fait>
         <Fait terme="Zones">
@@ -869,6 +881,12 @@ function FeuillePourquoi({ p, contexte, donnees, onFermer }: { p: Proposition; c
       {p.dosage.regle && (
         <p className="mt-4 rounded-[22px] bg-accent/12 p-4 text-[13.5px] leading-snug text-accent-fort">
           Dosage : {dosageEnClair(p.dosage.sprays)}, d'après ma règle. {p.dosage.regle.raison}
+        </p>
+      )}
+      {p.dosage.reduitAuBureau && (
+        <p className="mt-4 rounded-[22px] border border-dashed border-trait-fort px-4 py-3.5 text-[13.5px] leading-snug text-texte-2">
+          Dosage : {dosageEnClair(p.dosage.sprays)} au bureau, au lieu de {dosageEnClair(p.parfum.usage.dosage_sprays[p.dosage.contexte])} sur sa fiche. Il
+          projette très fort : dans un bureau, il se fait sentir avec moins.
         </p>
       )}
       {p.retoursPeau.length > 0 && (

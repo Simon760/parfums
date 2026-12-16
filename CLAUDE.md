@@ -3,7 +3,8 @@
 Web app installable sur iPhone (PWA) qui gère la collection de parfums de Simon : « Que porter ? »
 selon la météo et le moment, layering, journal de port. Usage strictement personnel.
 
-- Cahier des charges : [`docs/brief.md`](docs/brief.md). Mise à jour 1.2 : [`docs/maj-1.2.md`](docs/maj-1.2.md).
+- Cahier des charges : [`docs/brief.md`](docs/brief.md). Mises à jour : [`docs/maj-1.2.md`](docs/maj-1.2.md)
+  (notes, règles peau, goûts) et [`docs/maj-1.3.md`](docs/maj-1.3.md) (critère « être senti », moteur v3).
 - Le catalogue est le fichier [`data/olfactotheque_db.json`](data/olfactotheque_db.json) : seule source des fiches.
 - Tout se dit en français, dans l'interface comme dans les échanges avec Simon (tutoiement).
 
@@ -43,10 +44,11 @@ où que ce soit, anglais dans l'interface, formulaire d'ajout de parfum dans l'a
 | Où | Quoi | Qui écrit |
 | --- | --- | --- |
 | `data/olfactotheque_db.json` (dépôt) | Le catalogue : fiches, layerings, barème, goûts de départ | Claude Code, à la demande de Simon, par les procédures ci-dessous |
-| Le téléphone (`localStorage`, clés `olfacto.*`), recopié dans Firestore sous `users/{uid}/…` | Journal, appréciations, impressions sur sa peau, règles acceptées, grille de goûts, ressenti du climat de chaque ville, villes, thème | Simon, dans l'app |
+| Le téléphone (`localStorage`, clés `olfacto.*`), recopié dans Firestore sous `users/{uid}/…` | Journal, appréciations, impressions sur sa peau, règles acceptées, grille de goûts, priorité « être senti », ressenti du climat de chaque ville, villes, thème | Simon, dans l'app |
 
 L'app ne modifie jamais la base. Partout, ce que Simon a saisi dans l'app passe devant la valeur de la
-base : son appréciation, ses notes, ses règles (elles s'ajoutent à celles de la base), sa grille de goûts.
+base : son appréciation, ses notes, ses règles (elles s'ajoutent à celles de la base), sa grille de goûts, sa
+priorité « être senti ».
 Les photos prises dans l'app restent sur le téléphone (IndexedDB).
 
 ## Organisation du code
@@ -54,28 +56,30 @@ Les photos prises dans l'app restent sur le téléphone (IndexedDB).
 - `src/domaine/` : schéma (`schema.ts`, `listes.ts`), contrôles croisés (`controles.ts`), moteur
   (`reco.ts`), priorité des notes (`notes.ts`), règles peau en clair (`regles.ts`), détail des points
   (`explication.ts`). Sans interface ni réseau.
-- `src/etat/` : données d'usage. `perso.ts` (appréciations, impressions, règles, goûts, ressenti du climat), `journal.ts`,
+- `src/etat/` : données d'usage. `perso.ts` (appréciations, impressions, règles, goûts et « être senti », ressenti du climat), `journal.ts`,
   `reglages.ts` (villes, météo, vent choisi), `sauvegarde.ts` (export et import).
 - `src/nuage/` : connexion et synchronisation Firestore (`fusion.ts` : la version la plus récente l'emporte).
 - `src/ecrans/`, `src/ui/` : l'interface.
 - `scripts/` : `valider.ts`, `maj.ts` + `maj-format.ts`, photos, icônes.
-- `tests/` : un fichier par sujet. Les quinze scénarios du moteur sont lus dans
-  `data/maj/olfactotheque_maj_v1.2.json` (`tests_moteur`).
+- `tests/` : un fichier par sujet. Les résultats attendus du moteur sont lus dans
+  `data/maj/olfactotheque_maj_v1.3.json` (`tests_moteur`) : vingt-deux scénarios (classement complet et
+  scores), les points « être senti » par puissance, et le cas de Rouen aux trois niveaux de priorité.
+  Ils remplacent ceux de la 1.2.
 
 Les types TypeScript sont déduits du schéma zod : ne jamais les écrire à la main. Les objets sont
 stricts : une clé inconnue dans la base fait échouer `npm run valider`.
 
-## Schéma de la base (version 1.2.0)
+## Schéma de la base (version 1.3.0)
 
 Blocs de premier niveau : `meta`, `echelles`, `preferences`, `parfums[]`, `layerings`, `regles_reco`, `wishlist`.
 
 | Bloc | Contenu |
 | --- | --- |
 | `meta` | `titre`, `version`, `date`, `langue`, `nombre_de_parfums`, `methode[]`, `hors_base[]`, `historique_retires[]`, et un journal par version (`changements_v1_2`…). |
-| `echelles` | Définition des valeurs fermées : `puissance`, `niveau_preuve`, `fiabilite`, `climat`, `reco`, `saisons`, `moments`, `occasions`, et depuis la 1.2 `note_globale`, `appreciation`, `regles_peau`, `impression_peau`. |
-| `preferences` | Les goûts de Simon : `familles_de_gout` (8 familles, chacune avec ses accords), `accords_ignores`, `bandes` (5 bandes de température), `grille` (famille × bande, de −2 à +2), `modificateurs[]` (ajustements de contexte : `si`, `deltas`, `origine`, `actif`), `calcul`. |
+| `echelles` | Définition des valeurs fermées : `puissance`, `niveau_preuve`, `fiabilite`, `climat`, `reco`, `saisons`, `moments`, `occasions`, depuis la 1.2 `note_globale`, `appreciation`, `regles_peau`, `impression_peau`, et depuis la 1.3 `etre_senti`. |
+| `preferences` | Les goûts de Simon : `familles_de_gout` (8 familles, chacune avec ses accords), `accords_ignores`, `bandes` (5 bandes de température), `grille` (famille × bande, de −2 à +2), `modificateurs[]` (ajustements de contexte : `si`, `deltas`, `origine`, `actif`), `calcul`, et depuis la 1.3 `etre_senti` (`niveau` : `peu_important`, `important` ou `essentiel` ; `coefficients` : 0, 0,5 et 1 ; `origine`). |
 | `layerings` | `regles` (ordre, dosage, une huile, saturation Ambroxan) et `combos[]` (`base`, `dessus`, `accord_resultant`, `pourquoi`, `comment`, `quand`, `statut` : `valide`, `a_tester`, `a_eviter`). |
-| `regles_reco` | Moteur v2 : `version_moteur: 2`, `bandes_temperature_c`, `seuils` (dont `vent`), `principes`, `score` (le barème), `garde_fous`, `dosage`, `application`. |
+| `regles_reco` | Moteur v3 : `version_moteur: 3`, `bandes_temperature_c`, `seuils` (dont `vent`), `principes`, `score` (le barème ; `score.etre_senti` remplace `score.puissance`), `garde_fous`, `dosage`, `application`. |
 | `wishlist` | Priorités, envies, en suspens, écartés. |
 
 Chaque fiche de `parfums[]` :
@@ -127,15 +131,38 @@ site, avec ses votes ; 3. la note globale (« ≈ », « synthèse de N avis »,
 (« Aucun avis trouvé »). Une note globale ne doit jamais ressembler à la note officielle d'un site.
 La puissance utilisée par le moteur est recalculée d'après la moyenne de son sillage et de sa projection.
 
-## Moteur « Que porter ? » (v2)
+## Moteur « Que porter ? » (v3)
 
 Déterministe, sans appel à un modèle. Le barème est dans `regles_reco.score`, le code dans
-`src/domaine/reco.ts`, la référence dans `docs/maj-1.2.md` (§5). Dans l'ordre : règles peau d'abord
-(une règle `ecarter` qui s'applique sort le parfum), température, climat (dehors seulement ; le vent a
-trois niveaux, `calme`, `sensible`, `fort`, d'après le vent moyen et les rafales), occasion, moment,
-puissance, goûts (jusqu'à ±15), appréciation (de −12 à +12), layering, journal. Chaque proposition
-détaille ses points derrière « Pourquoi ? ». Toute modification du barème passe par la base, et les
-quinze scénarios de `tests/reco.test.ts` doivent rester verts.
+`src/domaine/reco.ts`, la référence dans `docs/maj-1.2.md` (§5) et, pour « être senti », `docs/maj-1.3.md`
+(§3). Dans l'ordre : règles peau d'abord (une règle `ecarter` qui s'applique sort le parfum), température,
+climat (dehors seulement ; le vent a trois niveaux, `calme`, `sensible`, `fort`, d'après le vent moyen et
+les rafales), occasion, moment, être senti, goûts (jusqu'à ±15), appréciation (de −12 à +12), layering,
+journal. Chaque proposition détaille ses points derrière « Pourquoi ? ». Toute modification du barème
+passe par la base, et les vingt-deux scénarios de `tests/reco.test.ts` doivent rester verts.
+
+### Être senti (depuis la 1.3)
+
+Simon : « Ce que je veux dans un parfum : sentir bon, le sentir moi-même, et être senti. Dehors comme à
+l'intérieur. » Le terme `etre_senti` remplace l'ancien terme « puissance » (`pointsEtreSenti` dans `reco.ts`).
+
+- **Deux choses à ne pas confondre** : `usage.climat.froid` dit si l'*odeur* s'accorde avec le froid ;
+  « être senti » dit si le parfum *se sent* dans le froid (sa projection).
+- **Points** : la table `regles_reco.score.etre_senti` du lieu (`dehors` ou `dedans`) pour la puissance
+  utilisée ; dehors, × 0,5 à partir de `seuils.chaleur_c` (la chaleur fait déjà diffuser), sinon × 1,5 sous
+  `seuils.froid_c` ou par vent fort ; puis × le coefficient de la priorité ; arrondi au plus proche, demis
+  vers le haut. C'est le vrai thermomètre qui joue, pas le ressenti du climat de la ville.
+- **Priorité** : `peu_important` (0), `important` (0,5) ou `essentiel` (1). Celle de la base
+  (`preferences.etre_senti.niveau`) vaut tant que Simon n'a pas réglé la sienne dans Plus → Mes goûts
+  (`etreSenti` sur sa fiche de goûts, donnée personnelle synchronisée et exportée).
+- **Puissance utilisée** : son impression (moyenne de son sillage et de sa projection) si elle existe,
+  sinon `performance.puissance`. Chaque proposition la dit : « Se fait sentir » (3 ou 4) ou « Près de la
+  peau » (1 ou 2), en couleur d'accent quand elle vient de sa peau.
+- **Au bureau**, un parfum de puissance 4 obtient 0 point et le dosage affiché descend à 1–2 sprays
+  (`dosageAuBureau` : jamais plus que la fiche ; une règle de dosage de Simon passe devant).
+- **Dans le Journal**, « On ne me sentait pas » propose une règle `malus` de 15 points dans les conditions
+  du jour (le lieu ; dehors, cette température ou moins, et le vent s'il était fort), ou d'écarter le
+  parfum, puis ouvre « Mon impression » pour noter la projection.
 
 ### Ce que l'écran « Aujourd'hui » montre
 
@@ -172,7 +199,7 @@ ville de 0 : `DECALAGES_DE_DEPART` dans `src/etat/perso.ts`.
   « froid », le dosage, les conditions `si` des règles peau et des ajustements de goûts.
 - L'interface parle en degrés du lieu : « 24 °C : 8° sous sa plage (à partir de 32 °C ici) ».
 - Les plages de la base ne changent pas : elles restent écrites pour un climat tempéré. Avec un
-  décalage de 0, le moteur est exactement celui de la référence (c'est l'hypothèse des quinze scénarios).
+  décalage de 0, le moteur est exactement celui de la référence (c'est l'hypothèse des vingt-deux scénarios).
 - Le décalage est une donnée personnelle (fiche `climat-<ville>`), synchronisée et exportée comme les autres.
 
 ## Mettre à jour la base : `npm run maj -- <fichier>`
@@ -252,7 +279,8 @@ Le fichier vient de Plus → « Exporter mes données » (format `olfactotheque-
 - `regles_peau[]` → à ajouter à `perso.regles_peau` du parfum (`parfum` est l'identifiant) ;
 - `appreciations[]` → `perso.appreciation`, avec `appreciation_source` « Notée par Simon dans l'app » et la date ;
 - `impressions_peau[]` → la plus récente de chaque parfum va dans `perso.impression_peau` ;
-- `preferences` → `preferences.grille`, et `actif: false` sur les modificateurs coupés.
+- `preferences` → `preferences.grille`, `actif: false` sur les modificateurs coupés, et
+  `preferences.etre_senti.niveau` (son réglage « Être senti », sinon celui de la base).
 
 Montrer la liste complète à Simon avant d'écrire. Ne rien retirer de la base qui ne soit pas dans le
 fichier. Les réponses du journal (« C'était comment ? ») servent de preuve pour une règle, pas de règle

@@ -60,7 +60,7 @@ export function unSprayDeMoins(dosage: string): string | null {
   return `${b === h ? b : `${b}–${h}`} ${unite}`;
 }
 
-export type RetourAvecRegle = "trop_frais" | "trop_lourd" | "trop_fort";
+export type RetourAvecRegle = "trop_frais" | "trop_lourd" | "trop_fort" | "pas_senti";
 
 /** Les conditions du jour où le parfum a été porté. */
 export interface JourPorte {
@@ -76,10 +76,18 @@ export interface JourPorte {
  * Conditions préremplies d'une règle, à partir du jour du retour. Simon les modifie avant de valider.
  *   - « trop frais » : cette température ou moins ; avec le vent du jour s'il y en avait (dehors).
  *   - « trop lourd » et « trop fort » : cette température ou plus.
+ *   - « on ne me sentait pas » : le lieu du jour ; dehors, cette température ou moins (le froid garde le parfum
+ *     près de la peau), et le vent seulement s'il était fort (lui aussi étouffe la projection).
  * Porté à l'intérieur, la règle ne vaut que pour l'intérieur ; « trop lourd » ou « trop fort » dehors, que pour dehors.
  */
 export function conditionsDuJour(retour: RetourAvecRegle, jour: JourPorte): Conditions {
   const si: Conditions = {};
+  if (retour === "pas_senti") {
+    si.dehors = !jour.dedans;
+    if (!jour.dedans && jour.temperature !== null) si.temperature_max_c = Math.round(jour.temperature);
+    if (!jour.dedans && jour.vent === "fort") si.vent_min = "fort";
+    return si;
+  }
   if (jour.dedans) si.dehors = false;
   else if (retour !== "trop_frais") si.dehors = true;
   if (jour.temperature !== null) {
@@ -95,6 +103,7 @@ const MOT_RETOUR: Record<RetourAvecRegle, string> = {
   trop_frais: "trop frais, trop froid",
   trop_lourd: "trop lourd, trop chaud",
   trop_fort: "trop fort",
+  pas_senti: "on ne me sentait pas",
 };
 
 /** « Retour du 12 décembre 2026 : trop frais, trop froid (24 °C, un peu de vent, dehors). » */
@@ -108,8 +117,9 @@ export function raisonDuRetour(retour: RetourAvecRegle, jour: JourPorte, dateEnC
 }
 
 /** La question posée avant de créer la règle : « Ne plus proposer ce parfum jusqu'à 24 °C, dès qu'il y a un peu de vent ? » */
-export function questionDeLaRegle(effet: ReglePeau["effet"], si: Conditions, dosage?: string): string {
+export function questionDeLaRegle(effet: ReglePeau["effet"], si: Conditions, dosage?: string, points: number = MALUS_PENALISER): string {
   const quand = conditionsEnClair(si);
   if (effet === "dosage") return `Passer à ${dosage ?? "un spray de moins"} ${quand} ?`;
+  if (effet === "malus") return `Lui retirer ${nombre(Math.abs(points))} points ${quand} ?`;
   return `Ne plus proposer ce parfum ${quand} ?`;
 }

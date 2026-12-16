@@ -31,6 +31,8 @@ export const STATUTS_COMBO = ["valide", "a_tester", "a_eviter"] as const;
 export const CONTEXTES_DOSAGE = ["exterieur_chaud", "doux_ou_climatise", "froid"] as const;
 /** Niveaux de vent du moteur, du plus faible au plus fort. */
 export const NIVEAUX_VENT = ["calme", "sensible", "fort"] as const;
+/** Ma priorité à la projection (« être senti »), de la moins forte à la plus forte. */
+export const NIVEAUX_ETRE_SENTI = ["peu_important", "important", "essentiel"] as const;
 export const EFFETS_REGLE = ["ecarter", "malus", "dosage"] as const;
 export const CONFIANCES = ["moyenne", "faible"] as const;
 export const APPRECIATIONS = [1, 2, 3, 4, 5] as const;

@@ -88,27 +88,40 @@ describe("npm run maj — format des mises à jour", () => {
   });
 });
 
-describe("mise à jour 1.2 livrée", () => {
-  const fichier = JSON.parse(readFileSync("data/maj/olfactotheque_maj_v1.2.json", "utf8"));
+describe("mise à jour 1.3 livrée", () => {
+  const fichier = JSON.parse(readFileSync("data/maj/olfactotheque_maj_v1.3.json", "utf8"));
   const actuelle = JSON.parse(readFileSync("data/olfactotheque_db.json", "utf8"));
 
-  it("la base du dépôt est en 1.2.0 : relancer la mise à jour ne fait rien", () => {
-    expect(appliquerMaj(actuelle, fichier)).toEqual({ etat: "deja_a_jour", version: "1.2.0" });
+  it("la base du dépôt est en 1.3.0 : relancer la mise à jour ne fait rien", () => {
+    expect(appliquerMaj(actuelle, fichier)).toEqual({ etat: "deja_a_jour", version: "1.3.0" });
   });
 
   it("la base du dépôt porte exactement ce que la mise à jour définit", () => {
-    // On remet la base en 1.1.0 : réappliquer la mise à jour ne doit plus rien avoir à changer, sauf la version.
+    // On remet la base en 1.2.0 : réappliquer la mise à jour ne doit plus rien avoir à changer, sauf la version.
     const remise = structuredClone(actuelle);
-    remise.meta.version = "1.1.0";
-    for (const p of remise.parfums) {
-      p.perso.favori = false;
-      p.perso.ajustements = [];
-    }
-    Object.assign(remise.echelles, { ajustements: "x", favori: "x" });
-    remise.echelles.reco.rare = "x";
+    remise.meta.version = "1.2.0";
     const r = appliquerMaj(remise, fichier);
     if (r.etat !== "appliquee") throw new Error("mise à jour non appliquée");
-    expect(r.changements.filter((c) => c.nature !== "supprime").map((c) => `${c.ou} · ${c.chemin}`)).toEqual(["bloc meta · version"]);
+    expect(r.changements.map((c) => `${c.ou} · ${c.chemin}`)).toEqual(["bloc meta · version"]);
+    expect(r.base).toEqual(actuelle);
     expect(validerCatalogue(r.base).erreurs).toEqual([]);
+  });
+
+  it("seuls deux parfums sont touchés : Encens Cuivre et Reef 33, par une règle et un retour peau", () => {
+    expect(Object.keys(fichier.parfums).sort()).toEqual(["ojar-encens-cuivre", "reef-33"]);
+    for (const [id, operations] of Object.entries<Record<string, Record<string, unknown[]>>>(fichier.parfums)) {
+      expect(Object.keys(operations).sort()).toEqual(["ajouter_a_la_liste", "definir"]);
+      expect(Object.keys(operations.definir!)).toEqual(["perso.regles_peau"]);
+      expect(Object.keys(operations.ajouter_a_la_liste!)).toEqual(["perso.retour_peau"]);
+      const fiche = actuelle.parfums.find((p: { id: string }) => p.id === id);
+      expect(fiche.perso.regles_peau).toEqual(operations.definir!["perso.regles_peau"]);
+      // Le retour s'ajoute à ceux d'avant, mot pour mot, sans en retirer.
+      expect(fiche.perso.retour_peau.at(-1)).toBe(operations.ajouter_a_la_liste!["perso.retour_peau"]![0]);
+    }
+  });
+
+  it("la mise à jour 1.2 ne s'applique plus : la base n'est plus dans sa version de départ", () => {
+    const ancienne = JSON.parse(readFileSync("data/maj/olfactotheque_maj_v1.2.json", "utf8"));
+    expect(() => appliquerMaj(actuelle, ancienne)).toThrow(/part de la version 1\.1\.0/);
   });
 });

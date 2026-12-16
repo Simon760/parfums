@@ -42,7 +42,7 @@ export interface PlaceAuClassement {
   liste: "trois" | "compatibles" | "reste";
 }
 
-export const RESSENTIS = ["parfait", "trop_frais", "trop_lourd", "trop_fort", "pas_assez_de_tenue"] as const;
+export const RESSENTIS = ["parfait", "trop_frais", "trop_lourd", "trop_fort", "pas_senti", "pas_assez_de_tenue"] as const;
 export type Ressenti = (typeof RESSENTIS)[number];
 
 export const LIBELLE_RESSENTI: Record<Ressenti, string> = {
@@ -50,6 +50,7 @@ export const LIBELLE_RESSENTI: Record<Ressenti, string> = {
   trop_frais: "Trop frais, trop froid",
   trop_lourd: "Trop lourd, trop chaud",
   trop_fort: "Trop fort",
+  pas_senti: "On ne me sentait pas",
   pas_assez_de_tenue: "Pas assez de tenue",
 };
 

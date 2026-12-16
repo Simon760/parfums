@@ -1,6 +1,6 @@
 /**
  * Le détail des points d'une proposition, en clair : ce qui s'affiche derrière « Pourquoi ? ».
- * Six rubriques sont toujours présentes (température, vent, occasion, moment, mes goûts, mon appréciation),
+ * Sept rubriques sont toujours présentes (température, vent, occasion, moment, être senti, mes goûts, mon appréciation),
  * même quand elles valent zéro ; les autres n'apparaissent que si elles comptent.
  * La somme des lignes, base comprise, donne exactement le score.
  */
@@ -50,7 +50,7 @@ export function detailEnClair(db: Catalogue, p: Proposition, ctx: Contexte, pers
   lignes.push({ rubrique: "Occasion", texte: occasion?.texte ?? "Aucune occasion choisie", points: occasion?.points ?? 0 });
 
   for (const f of de("moment")) lignes.push({ rubrique: "Moment", texte: f.texte, points: f.points });
-  for (const f of de("puissance")) lignes.push({ rubrique: "Puissance", texte: f.texte, points: f.points });
+  for (const f of de("etre_senti")) lignes.push({ rubrique: "Être senti", texte: f.texte, points: f.points });
 
   const g = pointsGouts(db, p.parfum, ctx, temperatureDeReference(db, ctx), perso);
   for (const f of de("gouts")) {

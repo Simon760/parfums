@@ -5,6 +5,7 @@
  * Principe : on n'efface jamais une entrée parce qu'elle manque en face (une liste vide peut
  * seulement vouloir dire « pas encore chargée »). Un retrait laisse une trace, et c'est elle qui voyage.
  */
+import { NIVEAUX_ETRE_SENTI } from "../domaine/listes";
 import type { EntreeJournal } from "../etat/journal";
 import type { FichePerso } from "../etat/perso";
 import type { Ville } from "../etat/reglages";
@@ -151,8 +152,14 @@ export function lireFichePerso(id: string, donnees: unknown): FichePerso | null 
       const valide = estObjet(r) && estObjet(r.si) && typeof r.raison === "string" && (r.effet === "ecarter" || (r.effet === "malus" && typeof r.points === "number") || (r.effet === "dosage" && typeof r.dosage === "string"));
       return typeof d.parfumId === "string" && typeof d.creeLe === "string" && valide ? (d as unknown as FichePerso) : null;
     }
-    case "gouts":
-      return (d.grille === null || estObjet(d.grille)) && Array.isArray(d.coupes) && d.coupes.every((x) => typeof x === "string") ? (d as unknown as FichePerso) : null;
+    case "gouts": {
+      if (!(d.grille === null || estObjet(d.grille)) || !Array.isArray(d.coupes) || !d.coupes.every((x) => typeof x === "string")) return null;
+      // « Être senti » : absent sur les fiches d'avant la 1.3. Une valeur inconnue est ignorée, pas la fiche.
+      const niveau = d.etreSenti;
+      if (niveau === undefined || niveau === null || (NIVEAUX_ETRE_SENTI as readonly unknown[]).includes(niveau)) return d as unknown as FichePerso;
+      const { etreSenti: _inconnu, ...reste } = d;
+      return reste as unknown as FichePerso;
+    }
     case "climat":
       return typeof d.villeId === "string" && typeof d.decalage === "number" && Number.isFinite(d.decalage) ? (d as unknown as FichePerso) : null;
     default:

@@ -3,9 +3,9 @@
 Application personnelle (PWA installable sur iPhone) pour gérer une collection de parfums :
 « Que porter ? » selon la météo et le moment, layering, journal de port.
 
-Le cahier des charges est dans [`docs/brief.md`](docs/brief.md), la mise à jour 1.2 dans
-[`docs/maj-1.2.md`](docs/maj-1.2.md). La base est le fichier
-[`data/olfactotheque_db.json`](data/olfactotheque_db.json) (version 1.2.0) : c'est la seule source des fiches.
+Le cahier des charges est dans [`docs/brief.md`](docs/brief.md), les mises à jour 1.2 et 1.3 dans
+[`docs/maj-1.2.md`](docs/maj-1.2.md) et [`docs/maj-1.3.md`](docs/maj-1.3.md). La base est le fichier
+[`data/olfactotheque_db.json`](data/olfactotheque_db.json) (version 1.3.0) : c'est la seule source des fiches.
 Le schéma et les procédures (ajouter un parfum, noter un retour peau…) sont dans [`CLAUDE.md`](CLAUDE.md).
 
 ## Commandes
@@ -31,12 +31,19 @@ Le schéma et les procédures (ajouter un parfum, noter un retour peau…) sont 
 - `scripts/` : validation, mise à jour de la base, photos, icônes.
 - `tests/` : moteur, règles, données personnelles, synchronisation, validation.
 
-## « Que porter ? » (moteur v2)
+## « Que porter ? » (moteur v3)
 
 Le barème est dans la base (`regles_reco.score`), le code dans `src/domaine/reco.ts`. Dans l'ordre :
 mes règles peau d'abord (une règle qui écarte sort le parfum, quel que soit son score), puis température,
-vent et climat, occasion, moment, puissance, mes goûts, mon appréciation, layering, journal. Chaque
+vent et climat, occasion, moment, être senti, mes goûts, mon appréciation, layering, journal. Chaque
 proposition détaille ses points derrière « Pourquoi ? ».
+
+- **Être senti** (depuis la 1.3, à la place de l'ancien terme « puissance ») : un parfum qui projette
+  gagne des points, un parfum qui reste près de la peau en perd, davantage dehors par temps froid ou par
+  vent fort, moins par forte chaleur. À ne pas confondre avec `usage.climat.froid`, qui dit si l'odeur
+  s'accorde avec le froid, pas si elle s'y fait sentir. Le poids se règle dans Plus → Mes goûts
+  (Peu important, Important, Essentiel) ; chaque proposition porte le libellé « Se fait sentir » ou
+  « Près de la peau ». Au bureau, un parfum de puissance 4 ne gagne rien et son dosage descend à 1–2 sprays.
 
 - **Vent** : trois niveaux (pas de vent, un peu, beaucoup), d'après le vent moyen et les rafales
   d'Open-Meteo. Un appui sur l'écran d'accueil remplace le niveau détecté pendant trois heures.
@@ -47,6 +54,8 @@ proposition détaille ses points derrière « Pourquoi ? ».
   goûts ; l'effet de la forte chaleur, le dosage et mes règles lisent toujours le vrai thermomètre.
 - **Mes goûts** (Plus → Mes goûts) : huit familles, cinq bandes de température, de −2 à +2.
 - **Mes règles** : le Journal demande « C'était comment ? » et propose une règle, jamais créée sans accord.
+  « On ne me sentait pas » propose de retirer 15 points dans les conditions du jour (ou d'écarter le
+  parfum), puis ouvre « Mon impression » pour noter la projection.
 
 Sous les trois propositions, « Aussi compatibles » liste tous les autres parfums dont la fiche convient
 au moment, à la température et à l'occasion choisie ; « Je porte autre chose » donne le reste de la
@@ -59,7 +68,7 @@ Tout ce que je saisis dans l'app (journal, appréciations, impressions, règles,
 devant la valeur de la base, sans jamais la modifier. Plus → « Exporter mes données » en fait un seul
 fichier ; « Importer un fichier » le relit sans rien effacer (pour une même fiche, la plus récente
 l'emporte). Les photos des flacons n'y sont pas. Le bloc `pour_la_base` du fichier sert à reporter mes
-règles et mes notes dans la base (procédure `importer-verdicts`). Le bloc `bilan_des_ports` compte le
+règles, mes notes et mes goûts (grille, priorité « être senti ») dans la base (procédure `importer-verdicts`). Le bloc `bilan_des_ports` compte le
 journal parfum par parfum, par moment et par occasion : c'est lui qui dit ce que je porte le plus
 (procédure `bilan-des-ports`).
 

@@ -1,8 +1,8 @@
 {
   "meta": {
     "titre": "Olfactothèque de Simon — base de données",
-    "version": "1.2.0",
-    "date": "2026-12-12",
+    "version": "1.3.0",
+    "date": "2026-12-16",
     "langue": "fr",
     "nombre_de_parfums": 38,
     "methode": [
@@ -43,6 +43,12 @@
       "perso.appreciation et perso.regles_peau remplacent perso.favori et perso.ajustements.",
       "perso.impression_peau : tenue, sillage et projection notés par Simon sur sa peau, avec un commentaire.",
       "Nouveau bloc preferences ; regles_reco passe en moteur v2 (vent en trois niveaux, règles peau prioritaires)."
+    ],
+    "changements_v1_3": [
+      "Nouveau critère « être senti » (preferences.etre_senti, regles_reco.score.etre_senti) : il remplace le terme « puissance » du moteur.",
+      "Moteur v3 : la projection compte davantage dehors par temps froid ou venteux, moins par forte chaleur.",
+      "Règle peau Encens Cuivre : malus dehors par 15 °C ou moins (retour de Simon à Rouen).",
+      "Règle peau Reef 33 : malus partout (il le sent à peine sur lui)."
     ]
   },
   "echelles": {
@@ -144,7 +150,8 @@
         "Une note de Simon passe devant la note d'un site et devant la note globale, critère par critère.",
         "La puissance utilisée par le moteur est recalculée à partir de la moyenne de son sillage et de sa projection (celui qui existe s'il n'en a donné qu'un)."
       ]
-    }
+    },
+    "etre_senti": "Priorité de Simon à la projection : peu_important, important ou essentiel. Elle règle le poids du terme regles_reco.score.etre_senti."
   },
   "parfums": [
     {
@@ -2789,12 +2796,21 @@
         "dupe": null,
         "ajoute": "2026-12",
         "lieu_achat": "La Mecque",
-        "retour_peau": [],
+        "retour_peau": [
+          "Le sent à peine sur lui (14 déc. 2026, 2 sprays sur le t-shirt) ; trouve la projection et le sillage des parfums Reef très faibles sur lui."
+        ],
         "note": null,
         "reco": "normal",
         "appreciation": null,
         "appreciation_source": null,
-        "regles_peau": [],
+        "regles_peau": [
+          {
+            "si": {},
+            "effet": "malus",
+            "points": -20,
+            "raison": "Retour peau (14 déc. 2026) : il le sent à peine sur lui ; projection et sillage jugés très faibles."
+          }
+        ],
         "impression_peau": null
       },
       "image": {
@@ -3369,13 +3385,24 @@
         "ajoute": "2026-12-11",
         "lieu_achat": null,
         "retour_peau": [
-          "Sur sa peau, il sort un peu comme Oud Royal (Armani)."
+          "Sur sa peau, il sort un peu comme Oud Royal (Armani).",
+          "À Rouen en hiver (15 déc. 2026) : beaucoup de sprays (nuque, veste, t-shirt, doudoune ouverte), mais projection peu perçue dehors."
         ],
         "note": null,
         "reco": "normal",
         "appreciation": null,
         "appreciation_source": null,
-        "regles_peau": [],
+        "regles_peau": [
+          {
+            "si": {
+              "dehors": true,
+              "temperature_max_c": 15
+            },
+            "effet": "malus",
+            "points": -15,
+            "raison": "Retour peau (Rouen, 15 déc. 2026) : par temps d'hiver, il projette peu dehors, même avec beaucoup de sprays. Il est plus à sa place à l'intérieur."
+          }
+        ],
         "impression_peau": null
       },
       "image": {
@@ -6017,8 +6044,8 @@
     ]
   },
   "regles_reco": {
-    "version_moteur": 2,
-    "priorite": "Ordre de priorité : 1) les règles peau de Simon, 2) son appréciation et son profil de goûts, 3) le profil technique du parfum. Un avis en ligne ne passe jamais devant un retour de Simon.",
+    "version_moteur": 3,
+    "priorite": "Ordre de priorité : 1) les règles peau de Simon, 2) son appréciation, ses goûts et sa priorité « être senti », 3) le profil technique du parfum. Un avis en ligne ne passe jamais devant un retour de Simon.",
     "bandes_temperature_c": [
       {
         "id": "froid",
@@ -6138,11 +6165,6 @@
         "specialiste": 5,
         "specialiste_regle": "Bonus si le parfum est réservé à ce moment : demandé le soir ou la nuit et sans « jour » dans ses moments, ou demandé le jour et sans « soir » ni « nuit »."
       },
-      "puissance": {
-        "interieur_ou_bureau_avec_puissance_4": -10,
-        "exterieur_vent_fort_avec_puissance_1": -8,
-        "exterieur_vent_sensible_avec_puissance_1": -4
-      },
       "preferences": "Ajouter les points du profil de goûts (bloc « preferences », de -15 à +15).",
       "appreciation": {
         "regle": "(appréciation - 3) × 6 points ; rien si l'appréciation n'est pas renseignée.",
@@ -6172,7 +6194,31 @@
         "note de tenue la plus haute (celle de Simon dans perso.impression_peau, sinon l'agrégée, sinon la globale, sinon 0)",
         "identifiant du parfum, par ordre croissant"
       ],
-      "diversite": "Les 3 propositions affichées couvrent au moins 2 familles différentes."
+      "diversite": "Les 3 propositions affichées couvrent au moins 2 familles différentes.",
+      "etre_senti": {
+        "description": "Remplace l'ancien terme « puissance ». Récompense les parfums qui se font sentir et pénalise ceux qui restent près de la peau, selon le lieu et la météo. À ne pas confondre avec climat.froid, qui dit si l'odeur s'accorde avec le froid, pas si elle se sent dans le froid.",
+        "puissance_utilisee": "Celle de puissance_utilisee : l'impression de Simon sur sa peau (moyenne de son sillage et de sa projection) si elle existe, sinon performance.puissance.",
+        "dehors": {
+          "1": -12,
+          "2": -6,
+          "3": 4,
+          "4": 8
+        },
+        "dedans": {
+          "1": -8,
+          "2": -2,
+          "3": 4,
+          "4": 4
+        },
+        "facteurs_dehors": {
+          "chaleur": 0.5,
+          "froid_ou_vent_fort": 1.5
+        },
+        "ordre_des_facteurs": "Dehors : si T >= seuils.chaleur_c, facteur chaleur ; sinon si T < seuils.froid_c ou vent fort, facteur froid_ou_vent_fort ; sinon 1. Dedans : 1.",
+        "bureau": "Occasion bureau avec une puissance 4 : 0 point, et le dosage affiché est réduit à 1 ou 2 sprays.",
+        "calcul": "points = arrondi(table[lieu][puissance] × facteur × coefficient de preferences.etre_senti), arrondi au plus proche, demis vers le haut.",
+        "pourquoi": "Le froid ralentit l'évaporation et garde le parfum près du corps ; la chaleur le fait diffuser d'elle-même."
+      }
     },
     "garde_fous": [
       "Avant d'afficher une proposition, relire les règles peau du parfum : aucune proposition ne doit contredire un retour de Simon.",
@@ -6495,6 +6541,22 @@
       "« Mon style préféré : parfums chauds de soir, classe, ambrés, vanillés, musqués. »",
       "« J'adore les ouds doux et ronds. »",
       "Les autres cases sont des valeurs par défaut prudentes, à corriger par Simon."
-    ]
+    ],
+    "etre_senti": {
+      "libelle": "Être senti",
+      "niveau": "essentiel",
+      "niveaux": {
+        "peu_important": "La projection ne compte pas dans le classement.",
+        "important": "La projection compte à moitié.",
+        "essentiel": "La projection compte pleinement : il veut être senti, dehors comme dedans."
+      },
+      "coefficients": {
+        "peu_important": 0,
+        "important": 0.5,
+        "essentiel": 1
+      },
+      "origine": "« Ce que je veux dans les parfums, c'est sentir bon et être senti. Il me faut des parfums qui projettent bien quand je suis dehors et quand je suis à l'intérieur. » (16 déc. 2026)",
+      "statut": "Réglé sur « essentiel » d'après ce que Simon a dit ; modifiable dans « Mes goûts »."
+    }
   }
 }

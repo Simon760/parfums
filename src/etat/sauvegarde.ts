@@ -13,7 +13,7 @@
  * de champs de la base : c'est lui que je donne à Claude Code pour les y intégrer.
  */
 import { catalogue, parfumParId } from "../domaine/catalogue";
-import type { ImpressionPeau, ReglePeau } from "../domaine/schema";
+import type { ImpressionPeau, NiveauEtreSenti, ReglePeau } from "../domaine/schema";
 import { fusionnerFiches, fusionnerJournal, lireFiche, lireFichePerso, type FicheJournal } from "../nuage/fusion";
 import { bilanDesPorts, journal, journalRetires, type BilanDesPorts, type EntreeJournal } from "./journal";
 import { fichesPerso, vueDe, type FichePerso } from "./perso";
@@ -50,7 +50,13 @@ export interface Sauvegarde {
     regles_peau: ({ parfum: string; nom: string } & ReglePeau)[];
     appreciations: { parfum: string; nom: string; appreciation: number }[];
     impressions_peau: ({ parfum: string; nom: string } & ImpressionPeau)[];
-    preferences: { grille: Record<string, Record<string, number>>; modificateurs: { id: string; actif: boolean }[]; validee_le: string | null } | null;
+    preferences: {
+      grille: Record<string, Record<string, number>>;
+      modificateurs: { id: string; actif: boolean }[];
+      /** Ma priorité « être senti » : celle réglée dans l'app, sinon celle de la base. */
+      etre_senti: { niveau: NiveauEtreSenti };
+      validee_le: string | null;
+    } | null;
   };
 }
 
@@ -94,6 +100,7 @@ export function composerSauvegarde(etat: Etat, le = new Date()): Sauvegarde {
         ? {
             grille: gouts.grille ?? catalogue.preferences.grille,
             modificateurs: catalogue.preferences.modificateurs.map((m) => ({ id: m.id, actif: !gouts.coupes.includes(m.id) })),
+            etre_senti: { niveau: gouts.etreSenti ?? catalogue.preferences.etre_senti.niveau },
             validee_le: gouts.valideLe,
           }
         : null,

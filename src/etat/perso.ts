@@ -13,7 +13,7 @@ import { useMemo } from "react";
 import { catalogue } from "../domaine/catalogue";
 import type { NotesPeau } from "../domaine/notes";
 import { donneesPersoVides, type DonneesPerso, type Grille } from "../domaine/reco";
-import type { Appreciation, ReglePeau } from "../domaine/schema";
+import type { Appreciation, NiveauEtreSenti, ReglePeau } from "../domaine/schema";
 import { derniersPorts, type EntreeJournal } from "./journal";
 import { dateLocale } from "./reglages";
 import { creerStock, useStock } from "./stock";
@@ -54,7 +54,7 @@ export interface FicheRegle extends Commun {
   creeLe: string;
 }
 
-/** Mes goûts : la grille modifiée (null = celle de la base), les ajustements coupés, la validation. */
+/** Mes goûts : la grille modifiée (null = celle de la base), les ajustements coupés, « être senti », la validation. */
 export interface FicheGouts extends Commun {
   genre: "gouts";
   grille: Grille | null;
@@ -64,6 +64,10 @@ export interface FicheGouts extends Commun {
   valideLe: string | null;
   /** Date à laquelle j'ai fini (ou passé) le parcours de premier lancement. */
   parcoursLe: string | null;
+  /**
+   * Ma priorité « être senti », réglée dans l'app. `null` ou absent (fiches d'avant la 1.3) : celle de la base.
+   */
+  etreSenti?: NiveauEtreSenti | null;
 }
 
 /**
@@ -165,7 +169,7 @@ function goutsCourants(): FicheGouts {
   return fiche?.genre === "gouts" ? fiche : { id: ID_GOUTS, genre: "gouts", grille: null, coupes: [], valideLe: null, parcoursLe: null, modifieLe: "" };
 }
 
-function modifierGouts(changement: Partial<Pick<FicheGouts, "grille" | "coupes" | "valideLe" | "parcoursLe">>): void {
+function modifierGouts(changement: Partial<Pick<FicheGouts, "grille" | "coupes" | "valideLe" | "parcoursLe" | "etreSenti">>): void {
   poser({ ...goutsCourants(), ...changement, modifieLe: maintenant() });
 }
 
@@ -182,9 +186,14 @@ export function basculerAjustement(id: string): void {
   modifierGouts({ coupes: coupes.includes(id) ? coupes.filter((x) => x !== id) : [...coupes, id] });
 }
 
-/** Revient aux valeurs de départ de la base : grille et ajustements. */
+/** Règle ma priorité « être senti » : le classement change aussitôt. */
+export function reglerEtreSenti(niveau: NiveauEtreSenti): void {
+  modifierGouts({ etreSenti: niveau });
+}
+
+/** Revient aux valeurs de départ de la base : grille, ajustements et priorité « être senti ». */
 export function reinitialiserGouts(): void {
-  modifierGouts({ grille: null, coupes: [] });
+  modifierGouts({ grille: null, coupes: [], etreSenti: null });
 }
 
 export function validerGouts(): void {
@@ -289,5 +298,6 @@ export function donneesPourMoteur(vue: VuePerso, entrees: EntreeJournal[], aujou
     regles,
     grille: vue.gouts?.grille ?? null,
     modificateursCoupes: vue.gouts?.coupes ?? [],
+    etreSenti: vue.gouts?.etreSenti ?? null,
   };
 }
