@@ -3,12 +3,13 @@ import { catalogue, parfumParId } from "../domaine/catalogue";
 import { groupeDe } from "../domaine/familles";
 import { MOMENTS, OCCASIONS } from "../domaine/listes";
 import { detailEnClair } from "../domaine/explication";
-import { estProposable, recommander, type Contexte, type DonneesPerso, type Facteur, type Proposition, type Resultat } from "../domaine/reco";
+import { OU_EST_LE_FLACON, OU_JE_SUIS, type Endroit } from "../domaine/flacons";
+import { estProposable, pourLOccasion, recommander, type Contexte, type DonneesPerso, type Facteur, type Proposition, type Resultat } from "../domaine/reco";
 import { conditionsEnClair, LIBELLE_VENT } from "../domaine/regles";
-import type { Moment, NiveauVent, Parfum } from "../domaine/schema";
+import type { Moment, NiveauVent, Occasion, Parfum } from "../domaine/schema";
 import { LIBELLE_DOSAGE, LIBELLE_MOMENT, LIBELLE_OCCASION, nombre, libelleProjection } from "../domaine/texte";
 import { ajouterAuJournal, journal, retirerDuJournal, type PlaceAuClassement } from "../etat/journal";
-import { decalageDe, donneesPourMoteur, usePerso } from "../etat/perso";
+import { decalageDe, disponiblesPour, donneesPourMoteur, endroitDe, usePerso, type VuePerso } from "../etat/perso";
 import {
   choix,
   dateLocale,
@@ -30,6 +31,7 @@ import { Anneau, Badge, BoutonRond, PastilleFamille, Puce, Rubrique, Segmente } 
 import { FeuilleClimat, libelleDeBande } from "../ui/Climat";
 import { Feuille } from "../ui/Feuille";
 import { Flacon } from "../ui/Flacon";
+import { compteDesFlacons, FeuilleFlacons } from "../ui/Flacons";
 import { FeuilleOccasion } from "../ui/Occasion";
 import {
   IcActualiser,
@@ -63,7 +65,7 @@ export function Aujourdhui() {
   const entrees = useStock(journal);
   const enLigne = useEnLigne();
   const perso = usePerso();
-  const [feuille, setFeuille] = useState<"ville" | "conditions" | "pourquoi" | "climat" | "autre" | "occasion" | null>(null);
+  const [feuille, setFeuille] = useState<"ville" | "conditions" | "pourquoi" | "climat" | "autre" | "occasion" | "flacons" | null>(null);
   /** Le port que je viens d'inscrire sans occasion : la feuille « Pour quelle occasion ? » le complète. */
   const [aPreciser, setAPreciser] = useState<string | null>(null);
   const [etatMeteo, setEtatMeteo] = useState<EtatMeteo>("repos");
@@ -75,6 +77,10 @@ export function Aujourdhui() {
   const moment = mesChoix.moment ?? momentDeLHeure();
   /** Mon ressenti du climat de cette ville : 25 °C à Dubaï ne se vivent pas comme 25 °C en France. */
   const decalage = decalageDe(perso, ville.id);
+  /** Mes flacons ici : où je suis (d'après la ville, ou ma correction) et ceux que j'y ai. `null` : rien de dit, tous proposables. */
+  const ici = endroitDe(perso, ville);
+  const disponibles = useMemo(() => disponiblesPour(perso, ici), [perso, ici]);
+  const flacons = compteDesFlacons(perso, ici);
 
   const actualiser = useCallback(async () => {
     setEtatMeteo("charge");
@@ -131,7 +137,7 @@ export function Aujourdhui() {
     [releve, moment, mesChoix.occasion, mesChoix.dedans, decalage],
   );
   const donnees = useMemo(() => donneesPourMoteur(perso, entrees), [perso, entrees]);
-  const resultat = useMemo(() => (contexte ? recommander(catalogue, contexte, donnees) : null), [contexte, donnees]);
+  const resultat = useMemo(() => (contexte ? recommander(catalogue, contexte, donnees, disponibles) : null), [contexte, donnees, disponibles]);
 
   /** Ce que « Que porter ? » dit de ce parfum à cet instant : le journal le retient avec le port. */
   const placeDe = (id: string): PlaceAuClassement | null => {
@@ -269,7 +275,9 @@ export function Aujourdhui() {
         {releve && resultat && (
           <p className="flex flex-wrap items-center gap-x-2 text-[12.5px] leading-snug text-sourdine">
             <span>
-              {mesChoix.dedans ? (
+              {resultat.corpsChauffe ? (
+                <>Au sport, le corps chauffe, je compte {nombre(Math.round(resultat.temperatureDeReference))} °C : </>
+              ) : mesChoix.dedans ? (
                 <>Dedans, ≈ {nombre(Math.round(resultat.temperatureDeReference))} °C : </>
               ) : decalage !== 0 ? (
                 <>
@@ -285,6 +293,25 @@ export function Aujourdhui() {
             </button>
           </p>
         )}
+        {/* Mes flacons ici : je ne propose que ceux que j'ai là où je suis. */}
+        <p className="flex flex-wrap items-center gap-x-2 text-[12.5px] leading-snug text-sourdine">
+          <span>
+            {flacons ? (
+              <>
+                Tu es {OU_JE_SUIS[ici]} :{" "}
+                <span className="font-bold text-texte-2">
+                  {flacons.ici} flacon{flacons.ici > 1 ? "s" : ""} sur {flacons.sur}
+                </span>{" "}
+                avec toi.
+              </>
+            ) : (
+              <>Tous mes flacons sont proposés.</>
+            )}
+          </span>
+          <button type="button" onClick={() => setFeuille("flacons")} className="-my-2 min-h-11 font-semibold text-texte-2 underline decoration-trait-fort underline-offset-4">
+            {flacons ? "Mes flacons ici" : "Dire lesquels j'ai ici"}
+          </button>
+        </p>
       </header>
 
       {/* Dans quel contexte ? */}
@@ -331,7 +358,7 @@ export function Aujourdhui() {
       </div>
 
       {/* Que porter ? */}
-      {!resultat || !contexte || !choisie ? (
+      {!resultat || !contexte ? (
         <div className="mx-5 mt-9 rounded-[30px] bg-surface px-7 py-10 text-center">
           <p className="nom text-[24px]">Quel temps fait-il ?</p>
           <p className="mx-auto mt-3 max-w-[30ch] text-[14px] leading-relaxed text-texte-2">
@@ -358,39 +385,53 @@ export function Aujourdhui() {
         </div>
       ) : (
         <>
-          <div className="mt-9">
-            <Rubrique mention={`${rang + 1} / ${propositions.length}`}>Mes trois parfums</Rubrique>
-          </div>
+          {!choisie ? (
+            <RienAProposer resultat={resultat} occasion={contexte.occasion} ici={ici} flacons={flacons} onFlacons={() => setFeuille("flacons")} />
+          ) : (
+            <>
+              <div className="mt-9">
+                <Rubrique mention={propositions.length > 1 ? `${rang + 1} / ${propositions.length}` : undefined}>{titreDesPropositions(resultat)}</Rubrique>
+              </div>
+              {/* Occasion stricte (le sport) : seuls les parfums prévus pour elle sont montrés. */}
+              {strict(contexte.occasion) && (
+                <p className={`mx-5 mt-3 text-[13px] leading-snug ${resultat.aucunPrevu ? "rounded-[20px] bg-mauvais/12 px-4 py-3 font-semibold text-mauvais" : "text-sourdine"}`}>
+                  {resultat.aucunPrevu
+                    ? `Aucun parfum prévu ${pourLOccasion(contexte.occasion!)} avec toi : voici le moins gênant.`
+                    : `Je ne montre ici que les parfums prévus ${pourLOccasion(contexte.occasion!)}.`}
+                </p>
+              )}
 
-          <div ref={bande} onScroll={surDefilement} className="defile mt-4 flex snap-x snap-mandatory scroll-px-5 gap-3 px-5">
-            {propositions.map((p, i) => (
-              <Affiche key={p.parfum.id} p={p} rang={i + 1} courante={i === rang} />
-            ))}
-          </div>
+              <div ref={bande} onScroll={surDefilement} className="defile mt-4 flex snap-x snap-mandatory scroll-px-5 gap-3 px-5">
+                {propositions.map((p, i) => (
+                  <Affiche key={p.parfum.id} p={p} rang={i + 1} courante={i === rang} />
+                ))}
+              </div>
 
-          <div className="mt-4 flex justify-center gap-1" role="tablist" aria-label="Proposition affichée">
-            {propositions.map((p, i) => (
-              <button
-                key={p.parfum.id}
-                type="button"
-                role="tab"
-                aria-selected={i === rang}
-                aria-label={`Proposition ${i + 1} : ${p.parfum.nom}`}
-                onClick={() => montrer(i)}
-                className="flex h-6 items-center px-1"
-              >
-                <span className={`block h-[5px] rounded-full transition-all duration-300 ease-souple ${i === rang ? "w-6 bg-texte" : "w-[5px] bg-trait-fort"}`} />
-              </button>
-            ))}
-          </div>
+              <div className={`mt-4 justify-center gap-1 ${propositions.length > 1 ? "flex" : "hidden"}`} role="tablist" aria-label="Proposition affichée">
+                {propositions.map((p, i) => (
+                  <button
+                    key={p.parfum.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={i === rang}
+                    aria-label={`Proposition ${i + 1} : ${p.parfum.nom}`}
+                    onClick={() => montrer(i)}
+                    className="flex h-6 items-center px-1"
+                  >
+                    <span className={`block h-[5px] rounded-full transition-all duration-300 ease-souple ${i === rang ? "w-6 bg-texte" : "w-[5px] bg-trait-fort"}`} />
+                  </button>
+                ))}
+              </div>
 
-          <Detail
-            key={choisie.parfum.id}
-            p={choisie}
-            porte={porteAujourdHui(choisie.parfum.id)?.id ?? null}
-            onPorter={() => porter(choisie.parfum)}
-            onPourquoi={() => setFeuille("pourquoi")}
-          />
+              <Detail
+                key={choisie.parfum.id}
+                p={choisie}
+                porte={porteAujourdHui(choisie.parfum.id)?.id ?? null}
+                onPorter={() => porter(choisie.parfum)}
+                onPourquoi={() => setFeuille("pourquoi")}
+              />
+            </>
+          )}
 
           {!perso.gouts?.valideLe && (
             <Lien vers="/plus/gouts" className="presse mx-5 mt-6 flex items-center gap-3 rounded-[22px] border border-dashed border-trait-fort px-4 py-3.5 text-[13px] leading-snug text-texte-2">
@@ -404,33 +445,35 @@ export function Aujourdhui() {
           )}
 
           {/* Sous les trois : tous ceux qui conviennent aussi, chacun inscrit au journal d'un geste. */}
-          <div className="mt-12">
-            <Rubrique mention={resultat.compatibles.length > 0 ? `${resultat.compatibles.length} parfum${resultat.compatibles.length > 1 ? "s" : ""}` : undefined}>
-              Aussi compatibles
-            </Rubrique>
-          </div>
-          <p className="mt-2 px-5 text-[13px] leading-snug text-sourdine">
-            {resultat.compatibles.length > 0 ? (
-              <>
-                Leur fiche convient aussi {LE_MOMENT[contexte.moment]}, à cette température
-                {contexte.occasion ? ` et pour : ${LIBELLE_OCCASION[contexte.occasion].toLowerCase()}` : ""}. Du mieux classé au moins bien classé.
-              </>
-            ) : (
-              <>
-                Aucun autre parfum ne convient à la fois {LE_MOMENT[contexte.moment]}, à cette température
-                {contexte.occasion ? ` et pour : ${LIBELLE_OCCASION[contexte.occasion].toLowerCase()}` : ""}.
-              </>
-            )}
-          </p>
-          {resultat.compatibles.length > 0 && (
-            <ul className="mt-1 px-5">
-              {resultat.compatibles.map((p) => (
-                <LignePort key={p.parfum.id} parfum={p.parfum} porte={porteAujourdHui(p.parfum.id)?.id ?? null} onPorter={() => porter(p.parfum)}>
-                  Adéquation {p.adequation} %
-                  <span className={`block ${p.projection.surMaPeau ? "text-accent-fort" : ""}`}>{libelleProjection(p.projection.puissance)}</span>
-                </LignePort>
-              ))}
-            </ul>
+          {choisie && (
+            <>
+              <div className="mt-12">
+                <Rubrique mention={resultat.compatibles.length > 0 ? `${resultat.compatibles.length} parfum${resultat.compatibles.length > 1 ? "s" : ""}` : undefined}>
+                  Aussi compatibles
+                </Rubrique>
+              </div>
+              <p className="mt-2 px-5 text-[13px] leading-snug text-sourdine">
+                {resultat.compatibles.length > 0 ? (
+                  <>
+                    Leur fiche convient aussi {criteres(contexte, resultat)}. Du mieux classé au moins bien classé.
+                  </>
+                ) : (
+                  <>
+                    Aucun autre parfum ne convient à la fois {criteres(contexte, resultat)}.
+                  </>
+                )}
+              </p>
+              {resultat.compatibles.length > 0 && (
+                <ul className="mt-1 px-5">
+                  {resultat.compatibles.map((p) => (
+                    <LignePort key={p.parfum.id} parfum={p.parfum} porte={porteAujourdHui(p.parfum.id)?.id ?? null} onPorter={() => porter(p.parfum)}>
+                      Adéquation {p.adequation} %
+                      <span className={`block ${p.projection.surMaPeau ? "text-accent-fort" : ""}`}>{libelleProjection(p.projection.puissance)}</span>
+                    </LignePort>
+                  ))}
+                </ul>
+              )}
+            </>
           )}
 
           <div className="mt-5 px-5">
@@ -458,7 +501,7 @@ export function Aujourdhui() {
                 <Rubrique>À éviter aujourd'hui</Rubrique>
               </div>
               <ul className="mt-2 px-5">
-                {/* D'abord ceux qu'une de mes règles écarte, avec la raison ; ensuite les plus mal classés. */}
+                {/* D'abord ceux qu'une de mes règles écarte, puis les trop puissants pour l'occasion, avec la raison ; ensuite les plus mal classés. */}
                 {resultat.ecartes.map((x) => (
                   <li key={x.parfum.id} className="border-b border-trait last:border-0">
                     <Lien vers={`/parfum/${x.parfum.id}`} className="presse flex items-center gap-4 py-3.5">
@@ -466,10 +509,21 @@ export function Aujourdhui() {
                       <div className="min-w-0 flex-1">
                         <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
                           <span className="nom text-[16px]">{x.parfum.nom}</span>
-                          <Badge ton="accent">Écarté par ma règle</Badge>
+                          {x.type === "regle_peau" ? <Badge ton="accent">Écarté par ma règle</Badge> : <Badge ton="mauvais">Écarté {pourLOccasion(contexte.occasion!)}</Badge>}
                         </p>
-                        <p className="mt-1.5 text-[12.5px] leading-snug text-accent-fort">{x.raison}</p>
-                        <p className="mt-0.5 text-[12px] leading-snug text-sourdine first-letter:uppercase">{conditionsEnClair(x.regle.si)}</p>
+                        {x.type === "regle_peau" ? (
+                          <>
+                            <p className="mt-1.5 text-[12.5px] leading-snug text-accent-fort">{x.raison}</p>
+                            <p className="mt-0.5 text-[12px] leading-snug text-sourdine first-letter:uppercase">{conditionsEnClair(x.regle.si)}</p>
+                          </>
+                        ) : (
+                          <>
+                            <p className="mt-1.5 text-[12.5px] leading-snug text-mauvais">{x.raison}</p>
+                            <p className={`mt-0.5 text-[12px] leading-snug ${x.projection.surMaPeau ? "text-accent-fort" : "text-sourdine"}`}>
+                              Puissance {x.projection.puissance} sur 4, {x.projection.surMaPeau ? "d'après mon impression sur ma peau" : "d'après sa fiche"}.
+                            </p>
+                          </>
+                        )}
                       </div>
                       <IcDroite taille={16} className="shrink-0 text-sourdine" />
                     </Lien>
@@ -495,6 +549,7 @@ export function Aujourdhui() {
 
       {feuille === "ville" && <FeuilleVille onFermer={() => setFeuille(null)} enLigne={enLigne} />}
       {feuille === "climat" && <FeuilleClimat ville={ville} onFermer={() => setFeuille(null)} />}
+      {feuille === "flacons" && <FeuilleFlacons ville={ville} onFermer={() => setFeuille(null)} />}
       {feuille === "conditions" && (
         <FeuilleConditions
           ville={ville}
@@ -511,7 +566,16 @@ export function Aujourdhui() {
         <FeuillePourquoi p={choisie} contexte={contexte} donnees={donnees} onFermer={() => setFeuille(null)} />
       )}
       {feuille === "autre" && resultat && (
-        <FeuilleAutreChose resultat={resultat} porte={(id) => porteAujourdHui(id)?.id ?? null} onPorter={porter} onFermer={() => setFeuille(null)} />
+        <FeuilleAutreChose
+          resultat={resultat}
+          occasion={contexte?.occasion ?? null}
+          perso={perso}
+          ici={ici}
+          disponibles={disponibles}
+          porte={(id) => porteAujourdHui(id)?.id ?? null}
+          onPorter={porter}
+          onFermer={() => setFeuille(null)}
+        />
       )}
       {feuille === "occasion" && entreeAPreciser && (
         <FeuilleOccasion
@@ -525,6 +589,62 @@ export function Aujourdhui() {
 }
 
 const LE_MOMENT: Record<Moment, string> = { jour: "le jour", soir: "le soir", nuit: "la nuit" };
+const SCORE = catalogue.regles_reco.score;
+
+/** Une occasion stricte (le sport) : l'écran ne montre que les parfums prévus pour elle. */
+function strict(occasion: Occasion | null): occasion is Occasion {
+  return occasion !== null && SCORE.occasion.strictes.includes(occasion);
+}
+
+function titreDesPropositions(resultat: Resultat): string {
+  if (resultat.aucunPrevu) return "Le moins gênant";
+  const n = resultat.propositions.length;
+  return n >= 3 ? "Mes trois parfums" : n === 2 ? "Mes deux parfums" : "Mon parfum";
+}
+
+/** Ce que cochent les fiches « aussi compatibles » : le moment (sauf pour le sport), la température, l'occasion choisie. */
+function criteres(contexte: Contexte, resultat: Resultat): string {
+  const { occasion } = contexte;
+  const temperature = resultat.corpsChauffe ? "à la chaleur de l'effort" : "à cette température";
+  const debut = occasion && SCORE.moment.ignore_pour_occasions.includes(occasion) ? temperature : `${LE_MOMENT[contexte.moment]}, ${temperature}`;
+  return occasion ? `${debut} et ${pourLOccasion(occasion)}` : debut;
+}
+
+/** Aucune proposition : je n'ai ici aucun flacon qui se propose seul, ou l'occasion les écarte tous. */
+function RienAProposer({
+  resultat,
+  occasion,
+  ici,
+  flacons,
+  onFlacons,
+}: {
+  resultat: Resultat;
+  occasion: Occasion | null;
+  ici: Endroit;
+  flacons: { ici: number; sur: number } | null;
+  onFlacons: () => void;
+}) {
+  const tousEcartes = resultat.ecartes.length > 0;
+  return (
+    <div className="mx-5 mt-9 rounded-[30px] bg-surface px-7 py-9 text-center">
+      <p className="nom text-[23px]">{tousEcartes && occasion ? `Rien à proposer ${pourLOccasion(occasion)}` : "Aucun flacon à proposer ici"}</p>
+      <p className="mx-auto mt-3 max-w-[32ch] text-[14px] leading-relaxed text-texte-2">
+        {tousEcartes
+          ? `Les flacons que tu as ${OU_JE_SUIS[ici]} sont tous écartés aujourd'hui : ils sont dans « À éviter aujourd'hui », plus bas.`
+          : flacons
+            ? flacons.ici === 0
+              ? `Aucun de tes flacons n'est noté avec toi ${OU_JE_SUIS[ici]}. Dis-moi lesquels tu as.`
+              : `Parmi les ${flacons.ici} flacon${flacons.ici > 1 ? "s" : ""} que tu as ${OU_JE_SUIS[ici]}, aucun ne se propose seul. Dis-moi si d'autres sont avec toi.`
+            : "Aucun parfum de la collection ne se propose seul."}
+      </p>
+      {flacons && (
+        <button type="button" onClick={onFlacons} className="presse mt-6 inline-flex min-h-[52px] w-full items-center justify-center rounded-full bg-encre text-[15px] font-bold text-sur-encre">
+          Mes flacons ici
+        </button>
+      )}
+    </div>
+  );
+}
 const LIBELLE_HORS_PROPOSITIONS = { huile: "Huile : se porte en layering", en_pause: "En pause", base_layering: "Base de layering" } as const;
 
 /**
@@ -573,16 +693,29 @@ function LignePort({ parfum, porte, onPorter, estompe = false, children }: { par
 /** « Je porte autre chose » : le reste de la collection, pour que le journal retienne ce que je porte vraiment. */
 function FeuilleAutreChose({
   resultat,
+  occasion,
+  perso,
+  ici,
+  disponibles,
   porte,
   onPorter,
   onFermer,
 }: {
   resultat: Resultat;
+  occasion: Occasion | null;
+  perso: VuePerso;
+  ici: Endroit;
+  disponibles: ReadonlySet<string> | null;
   porte: (id: string) => string | null;
   onPorter: (parfum: Parfum) => void;
   onFermer: () => void;
 }) {
-  const horsPropositions = catalogue.parfums.filter((p) => !estProposable(p));
+  const estIci = (p: Parfum) => !disponibles || disponibles.has(p.id);
+  const horsPropositions = catalogue.parfums.filter((p) => !estProposable(p) && estIci(p));
+  /** Les flacons qui ne sont pas avec moi : jamais proposés, mais le journal doit pouvoir dire la vérité. */
+  const ailleurs = catalogue.parfums.filter((p) => !estIci(p));
+  const parRegle = resultat.ecartes.filter((x) => x.type === "regle_peau");
+  const tropPuissants = resultat.ecartes.filter((x) => x.type === "trop_puissant");
   const etat = (p: Parfum) => (p.format === "huile" ? "huile" : p.perso.reco === "en_pause" ? "en_pause" : "base_layering");
   return (
     <Feuille titre="Je porte autre chose" onFermer={onFermer}>
@@ -602,11 +735,23 @@ function FeuilleAutreChose({
           </ul>
         </>
       )}
-      {resultat.ecartes.length > 0 && (
+      {parRegle.length > 0 && (
         <>
           <p className="surtitre mt-6">Écartés par mes règles</p>
           <ul className="mt-1">
-            {resultat.ecartes.map((x) => (
+            {parRegle.map((x) => (
+              <LignePort key={x.parfum.id} parfum={x.parfum} porte={porte(x.parfum.id)} onPorter={() => onPorter(x.parfum)} estompe>
+                {x.raison}
+              </LignePort>
+            ))}
+          </ul>
+        </>
+      )}
+      {tropPuissants.length > 0 && (
+        <>
+          <p className="surtitre mt-6">Écartés {occasion ? pourLOccasion(occasion) : "pour l'occasion"}</p>
+          <ul className="mt-1">
+            {tropPuissants.map((x) => (
               <LignePort key={x.parfum.id} parfum={x.parfum} porte={porte(x.parfum.id)} onPorter={() => onPorter(x.parfum)} estompe>
                 {x.raison}
               </LignePort>
@@ -621,6 +766,18 @@ function FeuilleAutreChose({
             {horsPropositions.map((p) => (
               <LignePort key={p.id} parfum={p} porte={porte(p.id)} onPorter={() => onPorter(p)}>
                 {LIBELLE_HORS_PROPOSITIONS[etat(p)]}
+              </LignePort>
+            ))}
+          </ul>
+        </>
+      )}
+      {ailleurs.length > 0 && (
+        <>
+          <p className="surtitre mt-6">Pas avec moi {OU_JE_SUIS[ici]}</p>
+          <ul className="mt-1">
+            {ailleurs.map((p) => (
+              <LignePort key={p.id} parfum={p} porte={porte(p.id)} onPorter={() => onPorter(p)} estompe>
+                Noté {OU_EST_LE_FLACON[perso.flacons[p.id]!]}
               </LignePort>
             ))}
           </ul>
@@ -736,6 +893,11 @@ function Raison({ f }: { f: Facteur }) {
   );
 }
 
+/** Pourquoi le dosage affiché n'est pas celui de la fiche : au sport on dose léger ; au bureau et en voyage, un parfum très puissant se réduit. */
+function noteDuDosage(occasion: Occasion): string {
+  return SCORE.occasion.strictes.includes(occasion) ? `Dosage léger ${pourLOccasion(occasion)} : le corps chauffe` : `Réduit ${pourLOccasion(occasion)} : il projette très fort`;
+}
+
 /** Le détail de la proposition affichée : le geste, les raisons, le dosage, le layering. */
 function Detail({ p, porte, onPorter, onPourquoi }: { p: Proposition; porte: string | null; onPorter: () => void; onPourquoi: () => void }) {
   const { parfum } = p;
@@ -791,8 +953,8 @@ function Detail({ p, porte, onPorter, onPourquoi }: { p: Proposition; porte: str
           <span className={`mt-1.5 block text-[12px] leading-snug ${p.dosage.regle ? "text-accent-fort" : "text-sourdine"}`}>
             {p.dosage.regle
               ? `Ma règle : ${p.dosage.regle.raison}`
-              : p.dosage.reduitAuBureau
-                ? "Réduit pour le bureau : il projette très fort"
+              : p.dosage.selonOccasion
+                ? noteDuDosage(p.dosage.selonOccasion)
                 : LIBELLE_DOSAGE[p.dosage.contexte]}
           </span>
         </Fait>
@@ -883,10 +1045,10 @@ function FeuillePourquoi({ p, contexte, donnees, onFermer }: { p: Proposition; c
           Dosage : {dosageEnClair(p.dosage.sprays)}, d'après ma règle. {p.dosage.regle.raison}
         </p>
       )}
-      {p.dosage.reduitAuBureau && (
+      {p.dosage.selonOccasion && (
         <p className="mt-4 rounded-[22px] border border-dashed border-trait-fort px-4 py-3.5 text-[13.5px] leading-snug text-texte-2">
-          Dosage : {dosageEnClair(p.dosage.sprays)} au bureau, au lieu de {dosageEnClair(p.parfum.usage.dosage_sprays[p.dosage.contexte])} sur sa fiche. Il
-          projette très fort : dans un bureau, il se fait sentir avec moins.
+          Dosage : {dosageEnClair(p.dosage.sprays)} {pourLOccasion(p.dosage.selonOccasion)}, au lieu de « {dosageEnClair(p.parfum.usage.dosage_sprays[p.dosage.contexte])} » sur sa
+          fiche. {SCORE.occasion.strictes.includes(p.dosage.selonOccasion) ? "Le corps chauffe et fait diffuser : on dose léger." : "Il projette très fort : en lieu clos, il se fait sentir avec moins."}
         </p>
       )}
       {p.retoursPeau.length > 0 && (

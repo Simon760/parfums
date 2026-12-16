@@ -2,7 +2,7 @@ import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { catalogue } from "../domaine/catalogue";
 import { LIBELLE_ETRE_SENTI } from "../domaine/texte";
 import { journal } from "../etat/journal";
-import { usePerso } from "../etat/perso";
+import { endroitDe, usePerso } from "../etat/perso";
 import { photosPerso } from "../etat/photos";
 import { dateLocale, theme } from "../etat/reglages";
 import { dernierExport, exporter, importer, type BilanImport } from "../etat/sauvegarde";
@@ -10,6 +10,7 @@ import { useStock } from "../etat/stock";
 import { nuage, seConnecter, seDeconnecter, synchroLe } from "../nuage/nuage";
 import { Lien } from "../routeur";
 import { aUnePhoto } from "../ui/Flacon";
+import { FeuilleFlacons, resumeDesFlacons, useVilleCourante } from "../ui/Flacons";
 import { Segmente, Titre } from "../ui/Composants";
 import { IcDroite, IcLune, IcSoleil } from "../ui/Icones";
 import { dateEnClair, quand, useEnLigne } from "../ui/outils";
@@ -27,7 +28,10 @@ export function Plus() {
   const mesPhotos = useStock(photosPerso);
   const meta = catalogue.meta;
   const avecPhoto = catalogue.parfums.filter((p) => mesPhotos[p.id] || aUnePhoto(p)).length;
-  const { gouts } = usePerso();
+  const perso = usePerso();
+  const { gouts } = perso;
+  const ville = useVilleCourante();
+  const [feuilleFlacons, setFeuilleFlacons] = useState(false);
   return (
     <>
       <Titre sur="Réglages et base">Plus</Titre>
@@ -73,10 +77,18 @@ export function Plus() {
             </span>
             <IcDroite taille={16} className="shrink-0 text-sourdine" />
           </Lien>
+          <button type="button" onClick={() => setFeuilleFlacons(true)} className="presse flex min-h-[64px] w-full items-center gap-3 border-t border-trait px-[18px] py-3 text-left">
+            <span className="min-w-0 flex-1">
+              <span className="block text-[15px] font-bold">Mes flacons ici</span>
+              <span className="mt-0.5 block text-[12.5px] leading-snug text-sourdine">{resumeDesFlacons(perso, endroitDe(perso, ville))}</span>
+            </span>
+            <IcDroite taille={16} className="shrink-0 text-sourdine" />
+          </button>
         </Bloc>
+        {feuilleFlacons && <FeuilleFlacons ville={ville} onFermer={() => setFeuilleFlacons(false)} />}
         <p className="mt-3 px-1 text-[12.5px] leading-snug text-sourdine">
           Le poids de la projection (« être senti »), ce que tu as envie de porter selon la température (huit familles, cinq bandes, trois ajustements de
-          contexte), et ton ressenti du climat de chaque ville.
+          contexte), ton ressenti du climat de chaque ville, et les flacons que tu as là où tu es : je ne propose que ceux-là.
         </p>
 
         <Synchronisation />

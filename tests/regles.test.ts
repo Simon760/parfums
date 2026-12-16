@@ -16,7 +16,7 @@ import {
 import { reglePeauSchema, type Moment, type Occasion } from "../src/domaine/schema";
 
 const db = validerCatalogue(JSON.parse(readFileSync("data/olfactotheque_db.json", "utf8"))).catalogue!;
-const scenarios = JSON.parse(readFileSync("data/maj/olfactotheque_maj_v1.3.json", "utf8")).tests_moteur.scenarios as {
+const scenarios = JSON.parse(readFileSync("data/maj/olfactotheque_maj_v1.4.json", "utf8")).tests_moteur.scenarios as {
   id: string;
   entree: { temperature_c: number; humidite_pct: number; vent_moyen_kmh: number; rafales_kmh: number; moment: Moment; occasion: Occasion | null; lieu: "dehors" | "dedans" };
 }[];
@@ -63,6 +63,18 @@ describe("« Pourquoi ? » : le détail des points en clair", () => {
     // Réglé sur « peu important », la ligne reste là, à zéro, et dit pourquoi.
     const peu = { ...perso, etreSenti: "peu_important" as const };
     expect(ligne("ojar-encens-cuivre", peu)).toMatchObject({ points: 0, texte: "Reste près de la peau : ne compte pas (être senti réglé sur « peu important »)" });
+  });
+
+  it("au sport : la température dit que le corps chauffe, le moment ne compte pas, et « être senti » dit le bon niveau", () => {
+    const perso = donneesPersoVides("2026-12-16");
+    const salle = contexteDe(scenarios.find((s) => s.id === "rouen-salle-de-sport-18h")!.entree);
+    const lignes = detailEnClair(db, recommander(db, salle, perso).propositions[0]!, salle, perso);
+    const de = (rubrique: string) => lignes.find((l) => l.rubrique === rubrique)!;
+    expect(de("Température").texte).toBe("Au sport, le corps chauffe (≈ 28 °C) : au cœur de sa plage idéale (15 à 40 °C)");
+    expect(de("Moment")).toMatchObject({ points: 0, texte: "Le moment de la journée ne compte pas pour le sport" });
+    expect(de("Occasion")).toMatchObject({ points: 15, texte: "Dans son registre : sport, plage" });
+    expect(de("Être senti")).toMatchObject({ points: 6, texte: "Reste près de la peau : le bon niveau pour le sport" });
+    expect(lignes.reduce((n, l) => n + l.points, 0)).toBe(120);
   });
 
   it("montre le malus d'une de mes règles comme venant de ma peau", () => {

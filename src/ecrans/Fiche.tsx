@@ -25,6 +25,7 @@ import { Lien, retour } from "../routeur";
 import { Badge, BoutonRond, EtiquetteNature, NonRenseigne, PastilleFamille, Section, Source } from "../ui/Composants";
 import { Feuille } from "../ui/Feuille";
 import { aUnePhoto, Flacon } from "../ui/Flacon";
+import { OuEstCeFlacon } from "../ui/Flacons";
 import { IcAppareil, IcDroite, IcExterne, IcFlocon, IcGauche, IcGoutte, IcInfo, IcPlus, IcSoleil, IcVent } from "../ui/Icones";
 import { dateEnClair, dosageEnClair, milliers } from "../ui/outils";
 import { ChoixAppreciation, FeuilleImpression, FeuilleRegle, libelleAppreciation, type JourImpression } from "../ui/Perso";
@@ -149,6 +150,9 @@ export function Fiche({ id }: { id: string }) {
             </p>
           )}
         </section>
+
+        {/* Mes flacons ici : où est celui-ci, et le bouton rapide « Je l'ai avec moi ». */}
+        <OuEstCeFlacon parfum={p} />
 
         {/* Mon impression sur ma peau : avant les notes des sites. */}
         <MonImpression p={p} peau={peau} impressions={vue.impressions[p.id] ?? []} onNoter={noter} />

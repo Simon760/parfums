@@ -190,8 +190,15 @@ export const comboSchema = z.strictObject({
 });
 
 const parPuissance = z.strictObject({ "1": z.number().int(), "2": z.number().int(), "3": z.number().int(), "4": z.number().int() });
+/** Le juste milieu d'une occasion : des points par puissance, ou `null` pour écarter le parfum. */
+const pointsOuEcarte = z.number().int().nullable();
+const parPuissanceOuEcarte = z.strictObject({ "1": pointsOuEcarte, "2": pointsOuEcarte, "3": pointsOuEcarte, "4": pointsOuEcarte });
+const occasion = z.enum(OCCASIONS);
 
-/** Barème du moteur (`regles_reco.score`). Depuis la 1.3, « être senti » remplace l'ancien terme « puissance ». */
+/**
+ * Barème du moteur (`regles_reco.score`). Depuis la 1.3, « être senti » remplace l'ancien terme « puissance » ;
+ * depuis la 1.4, il cherche le juste milieu selon l'occasion (`etre_senti.par_occasion`).
+ */
 const baremeSchema = z.strictObject({
   description: texte,
   arrondis: texte,
@@ -217,12 +224,21 @@ const baremeSchema = z.strictObject({
     correspond: z.number().int(),
     ne_correspond_pas: z.number().int(),
     non_renseignee: z.number().int(),
+    /** Occasions pour lesquelles l'écran ne montre que les parfums prévus pour elles (le sport). */
+    strictes: z.array(occasion),
+    note_strictes: texte,
+    /** Malus propre à une occasion quand le parfum n'est pas prévu pour elle ; sinon `ne_correspond_pas`. */
+    ne_correspond_pas_par_occasion: z.partialRecord(occasion, z.number().int()),
+    note_sport: texte,
   }),
   moment: z.strictObject({
     correspond: z.number().int(),
     ne_correspond_pas: z.number().int(),
     specialiste: z.number().int(),
     specialiste_regle: texte,
+    /** Occasions pour lesquelles le moment de la journée ne compte pas (le sport). */
+    ignore_pour_occasions: z.array(occasion),
+    note: texte,
   }),
   preferences: texte,
   appreciation: z.strictObject({
@@ -248,9 +264,15 @@ const baremeSchema = z.strictObject({
     dedans: parPuissance,
     facteurs_dehors: z.strictObject({ chaleur: z.number().nonnegative(), froid_ou_vent_fort: z.number().nonnegative() }),
     ordre_des_facteurs: texte,
-    bureau: texte,
     calcul: texte,
     pourquoi: texte,
+    /** Sport, bureau, voyage : cette table remplace le calcul général (ni météo, ni priorité). */
+    par_occasion: z.partialRecord(occasion, parPuissanceOuEcarte),
+    juste_milieu: texte,
+    /** La raison affichée quand une valeur `null` de `par_occasion` écarte le parfum. */
+    exclusion_raison: z.partialRecord(occasion, texte),
+    exclusion: texte,
+    dosage_par_occasion: z.partialRecord(occasion, texte),
   }),
 });
 
@@ -375,7 +397,7 @@ export const catalogueSchema = z.strictObject({
     combos: z.array(comboSchema),
   }),
   regles_reco: z.strictObject({
-    version_moteur: z.literal(3),
+    version_moteur: z.literal(4),
     priorite: texte,
     bandes_temperature_c: z.array(
       z.strictObject({
@@ -390,6 +412,9 @@ export const catalogueSchema = z.strictObject({
       chaleur_c: z.number(),
       froid_c: z.number(),
       temperature_interieur_c: z.number(),
+      /** Au sport, le corps chauffe : la température ressentie retenue ne descend pas sous cette valeur. */
+      temperature_ressentie_min_sport_c: z.number(),
+      temperature_ressentie_min_sport_note: texte,
       vent: z.strictObject({
         niveaux: z.array(z.enum(NIVEAUX_VENT)),
         sensible: seuilVent,

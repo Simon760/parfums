@@ -5,6 +5,7 @@
  * Principe : on n'efface jamais une entrée parce qu'elle manque en face (une liste vide peut
  * seulement vouloir dire « pas encore chargée »). Un retrait laisse une trace, et c'est elle qui voyage.
  */
+import { ENDROITS, LIEUX_FLACON } from "../domaine/flacons";
 import { NIVEAUX_ETRE_SENTI } from "../domaine/listes";
 import type { EntreeJournal } from "../etat/journal";
 import type { FichePerso } from "../etat/perso";
@@ -162,6 +163,10 @@ export function lireFichePerso(id: string, donnees: unknown): FichePerso | null 
     }
     case "climat":
       return typeof d.villeId === "string" && typeof d.decalage === "number" && Number.isFinite(d.decalage) ? (d as unknown as FichePerso) : null;
+    case "flacon":
+      return typeof d.parfumId === "string" && (LIEUX_FLACON as readonly unknown[]).includes(d.lieu) ? (d as unknown as FichePerso) : null;
+    case "endroit":
+      return typeof d.villeId === "string" && (ENDROITS as readonly unknown[]).includes(d.endroit) ? (d as unknown as FichePerso) : null;
     default:
       return null;
   }

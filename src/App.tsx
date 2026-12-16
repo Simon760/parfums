@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useRegisterSW } from "virtual:pwa-register/react";
 import { Aujourdhui } from "./ecrans/Aujourdhui";
 import { Fiche } from "./ecrans/Fiche";
@@ -8,10 +8,11 @@ import { Layering } from "./ecrans/Layering";
 import { Parcours } from "./ecrans/Parcours";
 import { Plus } from "./ecrans/Plus";
 import { Vestiaire } from "./ecrans/Vestiaire";
-import { usePerso } from "./etat/perso";
+import { questionFlacons, usePerso } from "./etat/perso";
 import { theme } from "./etat/reglages";
 import { useStock } from "./etat/stock";
 import { useChemin, useDefilement } from "./routeur";
+import { FeuilleFlacons, useVilleCourante } from "./ui/Flacons";
 import { BarreOnglets } from "./ui/Navigation";
 
 function Ecran({ chemin }: { chemin: string }) {
@@ -38,7 +39,22 @@ export function App() {
   }, [t]);
 
   // Premier lancement après la mise à jour 1.2 : valider ses goûts, noter ses parfums. Passable.
-  const parcoursAFaire = !usePerso().gouts?.parcoursLe;
+  const perso = usePerso();
+  const parcoursAFaire = !perso.gouts?.parcoursLe;
+
+  // Premier lancement après la mise à jour 1.4 : « Quels flacons as-tu avec toi ? ». Une seule fois, et jamais
+  // si j'ai déjà situé un flacon (sur un autre appareil, par exemple). Une fois ouverte, la liste reste jusqu'à ma réponse.
+  const ville = useVilleCourante();
+  const dejaDemande = useStock(questionFlacons) !== null;
+  const aDemander = !parcoursAFaire && !dejaDemande && Object.keys(perso.flacons).length === 0;
+  const [questionOuverte, setQuestionOuverte] = useState(false);
+  useEffect(() => {
+    if (aDemander) setQuestionOuverte(true);
+  }, [aDemander]);
+  const fermerQuestion = () => {
+    questionFlacons.ecrire(new Date().toISOString());
+    setQuestionOuverte(false);
+  };
 
   const {
     needRefresh: [nouvelleVersion, setNouvelleVersion],
@@ -73,6 +89,7 @@ export function App() {
       <BarreOnglets chemin={chemin} />
 
       {parcoursAFaire && <Parcours />}
+      {questionOuverte && !parcoursAFaire && <FeuilleFlacons ville={ville} premiere onFermer={fermerQuestion} />}
     </>
   );
 }

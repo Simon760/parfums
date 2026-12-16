@@ -1,17 +1,19 @@
 import { useMemo, useState } from "react";
 import { catalogue, correspond, parfums } from "../domaine/catalogue";
 import { GROUPES, GROUPE_PAR_PARFUM, type GroupeId } from "../domaine/familles";
+import { estDisponible, OU_EST_LE_FLACON, OU_JE_SUIS, type LieuFlacon } from "../domaine/flacons";
 import { APPRECIATIONS, MOMENTS, OCCASIONS, SAISONS } from "../domaine/listes";
 import { noteRetenue, notesPeauDe, puissanceUtilisee, type Critere, type NotesPeau } from "../domaine/notes";
 import type { Appreciation, Moment, Occasion, Parfum, Saison } from "../domaine/schema";
 import { demiPoint, LIBELLE_MOMENT, LIBELLE_OCCASION, LIBELLE_SAISON, nombre } from "../domaine/texte";
 import { journal } from "../etat/journal";
-import { estNote, usePerso, type VuePerso } from "../etat/perso";
+import { endroitDe, estNote, usePerso, type VuePerso } from "../etat/perso";
 import { creerStock, useStock } from "../etat/stock";
 import { Lien } from "../routeur";
 import { Badge, PastilleFamille, Puce, Titre, Vide } from "../ui/Composants";
 import { Feuille } from "../ui/Feuille";
 import { Flacon } from "../ui/Flacon";
+import { useVilleCourante } from "../ui/Flacons";
 import { IcCoeur, IcCroix, IcCurseurs, IcRecherche } from "../ui/Icones";
 import { libelleAppreciation } from "../ui/Perso";
 
@@ -30,6 +32,8 @@ interface Filtres {
   puissance: 1 | 2 | 3 | 4 | null;
   format: "spray" | "huile" | null;
   fiabilite: "haute" | "moyenne" | "faible" | null;
+  /** « ici » : les flacons que j'ai là où je suis ; « ailleurs » : ceux qui sont restés de l'autre côté. */
+  flacon: "ici" | "ailleurs" | null;
   tri: Tri;
 }
 
@@ -45,6 +49,7 @@ const SANS_FILTRE: Filtres = {
   puissance: null,
   format: null,
   fiabilite: null,
+  flacon: null,
   tri: "nom",
 };
 
@@ -68,7 +73,7 @@ const PUISSANCES = [1, 2, 3, 4] as const;
 const libellePuissance = (n: 1 | 2 | 3 | 4) => catalogue.echelles.puissance[String(n) as "1" | "2" | "3" | "4"].split(" :")[0]!;
 
 function nombreDeFiltres(f: Filtres): number {
-  return [f.saison, f.moment, f.occasion, f.statut, f.appreciation, f.mesNotes, f.puissance, f.format, f.fiabilite].filter((x) => x !== null).length;
+  return [f.saison, f.moment, f.occasion, f.statut, f.appreciation, f.mesNotes, f.puissance, f.format, f.fiabilite, f.flacon].filter((x) => x !== null).length;
 }
 
 const peauDe = (vue: VuePerso, p: Parfum): NotesPeau | null => notesPeauDe(p, vue.notes[p.id]);
@@ -113,6 +118,8 @@ export function Vestiaire() {
   const entrees = useStock(journal);
   const vue = usePerso();
   const [feuille, setFeuille] = useState(false);
+  /** Mes flacons ici : où je suis, d'après la ville choisie sur « Aujourd'hui ». */
+  const ici = endroitDe(vue, useVilleCourante());
   const modifier = (m: Partial<Filtres>) => filtres.ecrire((avant) => ({ ...avant, ...m }));
 
   const usage = useMemo(() => {
@@ -137,7 +144,8 @@ export function Vestiaire() {
       (!f.mesNotes || estNote(vue, p.id) === (f.mesNotes === "notes")) &&
       (!f.puissance || puissanceUtilisee(p, peauDe(vue, p)) === f.puissance) &&
       (!f.format || p.format === f.format) &&
-      (!f.fiabilite || p.fiabilite.niveau === f.fiabilite);
+      (!f.fiabilite || p.fiabilite.niveau === f.fiabilite) &&
+      (!f.flacon || estDisponible(vue.flacons[p.id], ici) === (f.flacon === "ici"));
     const parNom = (a: Parfum, b: Parfum) => a.nom.localeCompare(b.nom, "fr");
     const tris: Record<Tri, (a: Parfum, b: Parfum) => number> = {
       nom: parNom,
@@ -152,7 +160,7 @@ export function Vestiaire() {
       annee: (a, b) => (b.annee ?? 0) - (a.annee ?? 0) || parNom(a, b),
     };
     return parfums.filter(garde).sort(tris[f.tri]);
-  }, [f, usage, vue]);
+  }, [f, usage, vue, ici]);
 
   const actifs = nombreDeFiltres(f);
   const filtre = actifs > 0 || f.famille !== null || f.requete.trim() !== "";
@@ -232,7 +240,13 @@ export function Vestiaire() {
         <ul className="mt-3 grid grid-cols-2 gap-x-3 gap-y-7 px-5">
           {liste.map((p, i) => (
             <li key={p.id} className="min-w-0">
-              <Tuile parfum={p} prioritaire={i < 4} coupDeCoeur={appreciationDe(vue, p) === 5} mention={mentionDuTri(vue, p, f.tri)} />
+              <Tuile
+                parfum={p}
+                prioritaire={i < 4}
+                coupDeCoeur={appreciationDe(vue, p) === 5}
+                mention={mentionDuTri(vue, p, f.tri)}
+                reste={estDisponible(vue.flacons[p.id], ici) ? null : (vue.flacons[p.id] ?? null)}
+              />
             </li>
           ))}
         </ul>
@@ -246,12 +260,25 @@ export function Vestiaire() {
         </p>
       )}
 
-      {feuille && <FeuilleFiltres f={f} modifier={modifier} onFermer={() => setFeuille(false)} resultat={liste.length} />}
+      {feuille && <FeuilleFiltres f={f} modifier={modifier} onFermer={() => setFeuille(false)} resultat={liste.length} ici={OU_JE_SUIS[ici]} />}
     </>
   );
 }
 
-function Tuile({ parfum: p, prioritaire, coupDeCoeur, mention }: { parfum: Parfum; prioritaire: boolean; coupDeCoeur: boolean; mention: string | null }) {
+function Tuile({
+  parfum: p,
+  prioritaire,
+  coupDeCoeur,
+  mention,
+  reste,
+}: {
+  parfum: Parfum;
+  prioritaire: boolean;
+  coupDeCoeur: boolean;
+  mention: string | null;
+  /** Où le flacon est resté, s'il n'est pas avec moi là où je suis. */
+  reste: LieuFlacon | null;
+}) {
   return (
     <Lien vers={`/parfum/${p.id}`} className="presse block">
       <div className="relative">
@@ -272,6 +299,7 @@ function Tuile({ parfum: p, prioritaire, coupDeCoeur, mention }: { parfum: Parfu
         <PastilleFamille idParfum={p.id} />
         {p.perso.reco === "en_pause" && <span className="text-sourdine"> · en pause</span>}
       </p>
+      {reste && <p className="mt-1 text-[12px] leading-snug text-sourdine">Resté {OU_EST_LE_FLACON[reste]}</p>}
       {mention && <p className="mt-1.5 text-[12px] leading-snug font-semibold text-accent-fort tabular-nums">{mention}</p>}
     </Lien>
   );
@@ -307,11 +335,14 @@ function FeuilleFiltres({
   modifier,
   onFermer,
   resultat,
+  ici,
 }: {
   f: Filtres;
   modifier: (m: Partial<Filtres>) => void;
   onFermer: () => void;
   resultat: number;
+  /** « en France », « à Dubaï » : là où je suis. */
+  ici: string;
 }) {
   return (
     <Feuille titre="Filtres et tri" onFermer={onFermer}>
@@ -326,6 +357,15 @@ function FeuilleFiltres({
         </div>
       </fieldset>
 
+      <Rangee
+        titre="Mes flacons"
+        valeur={f.flacon}
+        options={[
+          { valeur: "ici", libelle: `Avec moi ${ici}` },
+          { valeur: "ailleurs", libelle: "Restés ailleurs" },
+        ]}
+        onChange={(flacon) => modifier({ flacon })}
+      />
       <Rangee titre="Saison" valeur={f.saison} options={SAISONS.map((s) => ({ valeur: s, libelle: LIBELLE_SAISON[s] }))} onChange={(saison) => modifier({ saison })} />
       <Rangee titre="Moment" valeur={f.moment} options={MOMENTS.map((m) => ({ valeur: m, libelle: LIBELLE_MOMENT[m] }))} onChange={(moment) => modifier({ moment })} />
       <Rangee titre="Occasion" valeur={f.occasion} options={OCCASIONS.map((o) => ({ valeur: o, libelle: LIBELLE_OCCASION[o] }))} onChange={(occasion) => modifier({ occasion })} />
@@ -377,7 +417,7 @@ function FeuilleFiltres({
       <div className="pied-feuille -mx-5 mt-7 flex gap-2.5 bg-haut px-5 pt-3">
         <button
           type="button"
-          onClick={() => modifier({ saison: null, moment: null, occasion: null, statut: null, appreciation: null, mesNotes: null, puissance: null, format: null, fiabilite: null })}
+          onClick={() => modifier({ saison: null, moment: null, occasion: null, statut: null, appreciation: null, mesNotes: null, puissance: null, format: null, fiabilite: null, flacon: null })}
           className="presse min-h-[52px] flex-1 rounded-full bg-surface-2 text-[14.5px] font-bold"
         >
           Effacer

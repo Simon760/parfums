@@ -1,6 +1,6 @@
 /**
  * Mes données personnelles sur les parfums : appréciations, impressions sur ma peau, règles peau, goûts,
- * et mon ressenti du climat de chaque ville.
+ * mon ressenti du climat de chaque ville, et l'endroit où est chaque flacon (« Mes flacons ici »).
  *
  * Elles sont rangées sur l'appareil, à part de la base (qui n'est jamais modifiée par l'app), sous la forme
  * d'une seule liste de « fiches ». Chaque fiche porte un identifiant et la date de sa dernière modification :
@@ -11,11 +11,12 @@
  */
 import { useMemo } from "react";
 import { catalogue } from "../domaine/catalogue";
+import { endroitDeLaVille, flaconsDisponibles, type Endroit, type LieuFlacon } from "../domaine/flacons";
 import type { NotesPeau } from "../domaine/notes";
 import { donneesPersoVides, type DonneesPerso, type Grille } from "../domaine/reco";
 import type { Appreciation, NiveauEtreSenti, ReglePeau } from "../domaine/schema";
 import { derniersPorts, type EntreeJournal } from "./journal";
-import { dateLocale } from "./reglages";
+import { dateLocale, type Ville } from "./reglages";
 import { creerStock, useStock } from "./stock";
 
 interface Commun {
@@ -81,7 +82,24 @@ export interface FicheClimat extends Commun {
   decalage: number;
 }
 
-export type FichePerso = FicheAppreciation | FicheImpression | FicheRegle | FicheGouts | FicheClimat;
+/** Où est un flacon : à Dubaï, en France, ou « avec moi » quand je voyage avec. Une fiche par parfum (`flacon-<id>`). */
+export interface FicheFlacon extends Commun {
+  genre: "flacon";
+  parfumId: string;
+  lieu: LieuFlacon;
+}
+
+/**
+ * Où je suis quand cette ville est choisie, si ce n'est pas ce que l'app déduit de la ville
+ * (Rouen → France, Dubaï → Dubaï). Une fiche par ville (`endroit-<ville>`).
+ */
+export interface FicheEndroit extends Commun {
+  genre: "endroit";
+  villeId: string;
+  endroit: Endroit;
+}
+
+export type FichePerso = FicheAppreciation | FicheImpression | FicheRegle | FicheGouts | FicheClimat | FicheFlacon | FicheEndroit;
 
 export const fichesPerso = creerStock<FichePerso[]>([], "olfacto.perso");
 
@@ -229,6 +247,40 @@ export function oublierClimat(villeId: string): void {
   retirer(`climat-${villeId}`);
 }
 
+// ——— Mes flacons ici ———
+
+/** Dit où est un flacon. `null` : je ne sais plus, il redevient proposable partout. */
+export function situerFlacon(parfumId: string, lieu: LieuFlacon | null): void {
+  if (lieu === null) retirer(`flacon-${parfumId}`);
+  else poser({ id: `flacon-${parfumId}`, genre: "flacon", parfumId, lieu, modifieLe: maintenant() });
+}
+
+/** Situe plusieurs flacons d'un coup (la liste à cocher) : une seule écriture. */
+export function situerFlacons(lieux: Readonly<Record<string, LieuFlacon>>): void {
+  const le = maintenant();
+  const nouvelles = new Map<string, FicheFlacon>(
+    Object.entries(lieux).map(([parfumId, lieu]) => [`flacon-${parfumId}`, { id: `flacon-${parfumId}`, genre: "flacon", parfumId, lieu, modifieLe: le }]),
+  );
+  if (nouvelles.size === 0) return;
+  fichesPerso.ecrire((avant) => {
+    const gardees = avant.map((f) => nouvelles.get(f.id) ?? f);
+    const connues = new Set(avant.map((f) => f.id));
+    return [...gardees, ...[...nouvelles.values()].filter((f) => !connues.has(f.id))];
+  });
+}
+
+/** Corrige l'endroit où je suis quand cette ville est choisie. `null` : l'app le déduit de nouveau de la ville. */
+export function direOuJeSuis(villeId: string, endroit: Endroit | null): void {
+  if (endroit === null) retirer(`endroit-${villeId}`);
+  else poser({ id: `endroit-${villeId}`, genre: "endroit", villeId, endroit, modifieLe: maintenant() });
+}
+
+/**
+ * La liste à cocher du premier lancement après la mise à jour 1.4 (« Quels flacons as-tu avec toi ? ») :
+ * la date à laquelle elle a été montrée sur cet appareil. Elle ne revient pas d'elle-même ensuite.
+ */
+export const questionFlacons = creerStock<string | null>(null, "olfacto.flacons.question");
+
 // ——— Lecture ———
 
 export interface VuePerso {
@@ -243,10 +295,14 @@ export interface VuePerso {
   gouts: FicheGouts | null;
   /** id de la ville → le décalage que j'ai réglé moi-même. */
   climat: Record<string, number>;
+  /** id du parfum → où est le flacon. Absent : je ne l'ai pas dit, il est proposable partout. */
+  flacons: Record<string, LieuFlacon>;
+  /** id de la ville → l'endroit où je suis, quand je l'ai corrigé moi-même. */
+  endroits: Record<string, Endroit>;
 }
 
 export function vueDe(fiches: FichePerso[]): VuePerso {
-  const vue: VuePerso = { appreciation: {}, impressions: {}, notes: {}, regles: {}, gouts: null, climat: {} };
+  const vue: VuePerso = { appreciation: {}, impressions: {}, notes: {}, regles: {}, gouts: null, climat: {}, flacons: {}, endroits: {} };
   for (const f of fiches) {
     if (f.supprime) continue;
     if (f.genre === "appreciation") {
@@ -259,6 +315,10 @@ export function vueDe(fiches: FichePerso[]): VuePerso {
       vue.gouts = f;
     } else if (f.genre === "climat") {
       vue.climat[f.villeId] = f.decalage;
+    } else if (f.genre === "flacon") {
+      vue.flacons[f.parfumId] = f.lieu;
+    } else if (f.genre === "endroit") {
+      vue.endroits[f.villeId] = f.endroit;
     }
   }
   for (const [id, liste] of Object.entries(vue.impressions)) {
@@ -278,6 +338,20 @@ export function usePerso(): VuePerso {
 /** Le décalage de climat d'une ville : mon réglage, sinon la valeur de départ. */
 export function decalageDe(vue: VuePerso, villeId: string): number {
   return vue.climat[villeId] ?? decalageDeDepart(villeId);
+}
+
+/** Où je suis quand cette ville est choisie : ma correction, sinon ce que la ville laisse déduire. */
+export function endroitDe(vue: VuePerso, ville: Pick<Ville, "id" | "pays">): Endroit {
+  return vue.endroits[ville.id] ?? endroitDeLaVille(ville);
+}
+
+/** Les flacons que j'ai là où je suis, pour le moteur ; `null` tant que je n'en ai situé aucun (tous proposables). */
+export function disponiblesPour(vue: VuePerso, ici: Endroit): ReadonlySet<string> | null {
+  return flaconsDisponibles(
+    catalogue.parfums.map((p) => p.id),
+    vue.flacons,
+    ici,
+  );
 }
 
 /** Vrai si j'ai donné au moins une note (tenue, sillage ou projection) sur ce parfum. */

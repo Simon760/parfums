@@ -88,18 +88,18 @@ describe("npm run maj — format des mises à jour", () => {
   });
 });
 
-describe("mise à jour 1.3 livrée", () => {
-  const fichier = JSON.parse(readFileSync("data/maj/olfactotheque_maj_v1.3.json", "utf8"));
+describe("mise à jour 1.4 livrée", () => {
+  const fichier = JSON.parse(readFileSync("data/maj/olfactotheque_maj_v1.4.json", "utf8"));
   const actuelle = JSON.parse(readFileSync("data/olfactotheque_db.json", "utf8"));
 
-  it("la base du dépôt est en 1.3.0 : relancer la mise à jour ne fait rien", () => {
-    expect(appliquerMaj(actuelle, fichier)).toEqual({ etat: "deja_a_jour", version: "1.3.0" });
+  it("la base du dépôt est en 1.4.0 : relancer la mise à jour ne fait rien", () => {
+    expect(appliquerMaj(actuelle, fichier)).toEqual({ etat: "deja_a_jour", version: "1.4.0" });
   });
 
   it("la base du dépôt porte exactement ce que la mise à jour définit", () => {
-    // On remet la base en 1.2.0 : réappliquer la mise à jour ne doit plus rien avoir à changer, sauf la version.
+    // On remet la base en 1.3.0 : réappliquer la mise à jour ne doit plus rien avoir à changer, sauf la version.
     const remise = structuredClone(actuelle);
-    remise.meta.version = "1.2.0";
+    remise.meta.version = "1.3.0";
     const r = appliquerMaj(remise, fichier);
     if (r.etat !== "appliquee") throw new Error("mise à jour non appliquée");
     expect(r.changements.map((c) => `${c.ou} · ${c.chemin}`)).toEqual(["bloc meta · version"]);
@@ -107,21 +107,45 @@ describe("mise à jour 1.3 livrée", () => {
     expect(validerCatalogue(r.base).erreurs).toEqual([]);
   });
 
-  it("seuls deux parfums sont touchés : Encens Cuivre et Reef 33, par une règle et un retour peau", () => {
-    expect(Object.keys(fichier.parfums).sort()).toEqual(["ojar-encens-cuivre", "reef-33"]);
-    for (const [id, operations] of Object.entries<Record<string, Record<string, unknown[]>>>(fichier.parfums)) {
-      expect(Object.keys(operations).sort()).toEqual(["ajouter_a_la_liste", "definir"]);
-      expect(Object.keys(operations.definir!)).toEqual(["perso.regles_peau"]);
-      expect(Object.keys(operations.ajouter_a_la_liste!)).toEqual(["perso.retour_peau"]);
+  it("aucun parfum ne change : les fiches, les layerings, les échelles et les goûts sont ceux de la 1.3", () => {
+    expect(fichier.parfums).toEqual({});
+    expect(fichier.blocs.echelles).toEqual({});
+    expect(Object.keys(fichier.blocs).sort()).toEqual(["echelles", "meta", "preferences", "regles_reco"]);
+    const avant = JSON.parse(readFileSync("data/maj/olfactotheque_maj_v1.3.json", "utf8"));
+    // Le bloc de goûts livré est, mot pour mot, celui de la 1.3 : la mise à jour ne le modifie pas.
+    expect(fichier.blocs.preferences).toEqual(avant.blocs.preferences);
+    expect(actuelle.preferences).toEqual(avant.blocs.preferences);
+    // Les deux règles peau de la 1.3 sont toujours là.
+    for (const [id, operations] of Object.entries<Record<string, Record<string, unknown>>>(avant.parfums)) {
       const fiche = actuelle.parfums.find((p: { id: string }) => p.id === id);
       expect(fiche.perso.regles_peau).toEqual(operations.definir!["perso.regles_peau"]);
-      // Le retour s'ajoute à ceux d'avant, mot pour mot, sans en retirer.
-      expect(fiche.perso.retour_peau.at(-1)).toBe(operations.ajouter_a_la_liste!["perso.retour_peau"]![0]);
     }
+    expect(actuelle.meta.nombre_de_parfums).toBe(38);
   });
 
-  it("la mise à jour 1.2 ne s'applique plus : la base n'est plus dans sa version de départ", () => {
-    const ancienne = JSON.parse(readFileSync("data/maj/olfactotheque_maj_v1.2.json", "utf8"));
-    expect(() => appliquerMaj(actuelle, ancienne)).toThrow(/part de la version 1\.1\.0/);
+  it("les seules différences avec le barème de la 1.3 sont celles annoncées", () => {
+    const avant = JSON.parse(readFileSync("data/maj/olfactotheque_maj_v1.3.json", "utf8")).blocs.regles_reco;
+    const apres = structuredClone(actuelle.regles_reco);
+    expect(apres.version_moteur).toBe(4);
+    expect(apres.seuils.temperature_ressentie_min_sport_c).toBe(28);
+    expect(apres.score.occasion).toMatchObject({ strictes: ["sport-plage"], ne_correspond_pas_par_occasion: { "sport-plage": -20 } });
+    expect(apres.score.moment.ignore_pour_occasions).toEqual(["sport-plage"]);
+    expect(Object.keys(apres.score.etre_senti.par_occasion)).toEqual(["sport-plage", "bureau", "voyage"]);
+    expect(apres.score.etre_senti).not.toHaveProperty("bureau");
+    // Une fois ces ajouts retirés, il reste le barème de la 1.3.
+    apres.version_moteur = 3;
+    delete apres.seuils.temperature_ressentie_min_sport_c;
+    delete apres.seuils.temperature_ressentie_min_sport_note;
+    for (const cle of ["strictes", "note_strictes", "ne_correspond_pas_par_occasion", "note_sport"]) delete apres.score.occasion[cle];
+    for (const cle of ["ignore_pour_occasions", "note"]) delete apres.score.moment[cle];
+    for (const cle of ["par_occasion", "juste_milieu", "exclusion_raison", "exclusion", "dosage_par_occasion"]) delete apres.score.etre_senti[cle];
+    apres.score.etre_senti.calcul = avant.score.etre_senti.calcul;
+    apres.score.etre_senti.bureau = avant.score.etre_senti.bureau;
+    expect(apres).toEqual(avant);
+  });
+
+  it("la mise à jour 1.3 ne s'applique plus : la base n'est plus dans sa version de départ", () => {
+    const ancienne = JSON.parse(readFileSync("data/maj/olfactotheque_maj_v1.3.json", "utf8"));
+    expect(() => appliquerMaj(actuelle, ancienne)).toThrow(/part de la version 1\.2\.0/);
   });
 });

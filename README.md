@@ -3,9 +3,10 @@
 Application personnelle (PWA installable sur iPhone) pour gérer une collection de parfums :
 « Que porter ? » selon la météo et le moment, layering, journal de port.
 
-Le cahier des charges est dans [`docs/brief.md`](docs/brief.md), les mises à jour 1.2 et 1.3 dans
-[`docs/maj-1.2.md`](docs/maj-1.2.md) et [`docs/maj-1.3.md`](docs/maj-1.3.md). La base est le fichier
-[`data/olfactotheque_db.json`](data/olfactotheque_db.json) (version 1.3.0) : c'est la seule source des fiches.
+Le cahier des charges est dans [`docs/brief.md`](docs/brief.md), les mises à jour 1.2, 1.3 et 1.4 dans
+[`docs/maj-1.2.md`](docs/maj-1.2.md), [`docs/maj-1.3.md`](docs/maj-1.3.md) et [`docs/maj-1.4.md`](docs/maj-1.4.md).
+La base est le fichier [`data/olfactotheque_db.json`](data/olfactotheque_db.json) (version 1.4.0) : c'est la
+seule source des fiches.
 Le schéma et les procédures (ajouter un parfum, noter un retour peau…) sont dans [`CLAUDE.md`](CLAUDE.md).
 
 ## Commandes
@@ -31,10 +32,11 @@ Le schéma et les procédures (ajouter un parfum, noter un retour peau…) sont 
 - `scripts/` : validation, mise à jour de la base, photos, icônes.
 - `tests/` : moteur, règles, données personnelles, synchronisation, validation.
 
-## « Que porter ? » (moteur v3)
+## « Que porter ? » (moteur v4)
 
-Le barème est dans la base (`regles_reco.score`), le code dans `src/domaine/reco.ts`. Dans l'ordre :
-mes règles peau d'abord (une règle qui écarte sort le parfum, quel que soit son score), puis température,
+Le barème est dans la base (`regles_reco.score`), le code dans `src/domaine/reco.ts`. Seuls les flacons
+que j'ai là où je suis sont proposés. Dans l'ordre : un parfum trop puissant pour l'occasion sort, puis
+mes règles peau (une règle qui écarte sort le parfum, quel que soit son score), puis température,
 vent et climat, occasion, moment, être senti, mes goûts, mon appréciation, layering, journal. Chaque
 proposition détaille ses points derrière « Pourquoi ? ».
 
@@ -43,7 +45,18 @@ proposition détaille ses points derrière « Pourquoi ? ».
   vent fort, moins par forte chaleur. À ne pas confondre avec `usage.climat.froid`, qui dit si l'odeur
   s'accorde avec le froid, pas si elle s'y fait sentir. Le poids se règle dans Plus → Mes goûts
   (Peu important, Important, Essentiel) ; chaque proposition porte le libellé « Se fait sentir » ou
-  « Près de la peau ». Au bureau, un parfum de puissance 4 ne gagne rien et son dosage descend à 1–2 sprays.
+  « Près de la peau ».
+- **Le juste milieu selon l'occasion** (depuis la 1.4) : pour le sport, le bureau et le voyage, une table
+  par puissance remplace ce calcul, sans météo ni priorité. Au sport, un parfum léger gagne 6 points, une
+  puissance 3 en perd 8, une puissance 4 est écartée (« Trop puissant pour le sport », dans « À éviter
+  aujourd'hui ») ; le corps chauffe (au moins 28 °C retenus), le moment ne compte pas, et l'écran ne
+  montre que les parfums prévus pour le sport, ou « le moins gênant » s'il n'y en a aucun avec moi. Au
+  bureau et en voyage, la puissance 3 est idéale et la 4 est de trop. Dosage : 1 spray au sport (2 pour
+  un parfum très discret), 1 à 2 sprays au bureau et en voyage pour une puissance 4.
+- **Mes flacons ici** (depuis la 1.4) : sur chaque fiche, « Où est ce flacon ? » (« Je l'ai avec moi »,
+  « Resté à Dubaï », « Resté en France »). L'app déduit où je suis de la ville (Rouen → France, Dubaï →
+  Dubaï), et je peux le changer. Au premier lancement, une liste à cocher : « Quels flacons as-tu avec
+  toi en France ? ». Tant que je n'ai rien coché, tous les flacons restent proposables.
 
 - **Vent** : trois niveaux (pas de vent, un peu, beaucoup), d'après le vent moyen et les rafales
   d'Open-Meteo. Un appui sur l'écran d'accueil remplace le niveau détecté pendant trois heures.
@@ -64,7 +77,8 @@ au classement.
 
 ## Mes données
 
-Tout ce que je saisis dans l'app (journal, appréciations, impressions, règles, goûts, ressenti du climat, villes) passe
+Tout ce que je saisis dans l'app (journal, appréciations, impressions, règles, goûts, ressenti du climat, endroit
+où sont mes flacons, villes) passe
 devant la valeur de la base, sans jamais la modifier. Plus → « Exporter mes données » en fait un seul
 fichier ; « Importer un fichier » le relit sans rien effacer (pour une même fiche, la plus récente
 l'emporte). Les photos des flacons n'y sont pas. Le bloc `pour_la_base` du fichier sert à reporter mes

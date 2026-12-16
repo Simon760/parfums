@@ -1,10 +1,13 @@
 import { useState } from "react";
 import { catalogue, parfumParId } from "../domaine/catalogue";
+import { estDisponible, OU_EST_LE_FLACON, type Endroit, type LieuFlacon } from "../domaine/flacons";
 import type { Combo } from "../domaine/schema";
+import { endroitDe, usePerso } from "../etat/perso";
 import { creerStock, useStock } from "../etat/stock";
 import { Lien } from "../routeur";
 import { Segmente, Titre } from "../ui/Composants";
 import { Flacon } from "../ui/Flacon";
+import { useVilleCourante } from "../ui/Flacons";
 import { IcPlus } from "../ui/Icones";
 
 const STATUTS: { valeur: Combo["statut"]; libelle: string; sous: string }[] = [
@@ -24,6 +27,9 @@ export function Layering() {
   const combos = catalogue.layerings.combos;
   const statut = useStock(ongletChoisi);
   const [ouvert, setOuvert] = useState<string | null>(null);
+  /** Mes flacons ici : une association dont un flacon est resté ailleurs le dit. */
+  const vue = usePerso();
+  const ici = endroitDe(vue, useVilleCourante());
   const liste = combos.filter((c) => c.statut === statut);
   const courant = STATUTS.find((s) => s.valeur === statut)!;
 
@@ -57,7 +63,7 @@ export function Layering() {
         <ul key={statut} className="apparait mt-4 grid grid-cols-1 gap-2.5 px-5">
           {liste.map((c) => (
             <li key={c.id}>
-              <Duo combo={c} ouvert={ouvert === c.id} onBasculer={() => setOuvert(ouvert === c.id ? null : c.id)} />
+              <Duo combo={c} ouvert={ouvert === c.id} onBasculer={() => setOuvert(ouvert === c.id ? null : c.id)} flacons={vue.flacons} ici={ici} />
             </li>
           ))}
         </ul>
@@ -71,10 +77,23 @@ export function Layering() {
   );
 }
 
-function Duo({ combo: c, ouvert, onBasculer }: { combo: Combo; ouvert: boolean; onBasculer: () => void }) {
+function Duo({
+  combo: c,
+  ouvert,
+  onBasculer,
+  flacons,
+  ici,
+}: {
+  combo: Combo;
+  ouvert: boolean;
+  onBasculer: () => void;
+  flacons: Readonly<Record<string, LieuFlacon>>;
+  ici: Endroit;
+}) {
   const base = parfumParId(c.base);
   const dessus = parfumParId(c.dessus);
   if (!base || !dessus) return null;
+  const absents = c.statut === "a_eviter" ? [] : [base, dessus].filter((p) => !estDisponible(flacons[p.id], ici));
   return (
     <article className="rounded-[28px] bg-surface p-4">
       <button type="button" onClick={onBasculer} aria-expanded={ouvert} className="presse flex w-full items-center gap-4 text-left">
@@ -92,6 +111,9 @@ function Duo({ combo: c, ouvert, onBasculer }: { combo: Combo; ouvert: boolean; 
       </button>
       {c.accord_resultant && <p className="mt-3.5 text-[14px] font-semibold text-accent-fort">{c.accord_resultant}</p>}
       <p className={`mt-1.5 text-[13.5px] leading-snug ${c.statut === "a_eviter" ? "text-mauvais" : "text-texte-2"}`}>{c.pourquoi}</p>
+      {absents.length > 0 && (
+        <p className="mt-2 text-[12.5px] leading-snug text-sourdine">Pas avec moi ici : {absents.map((p) => `${p.nom}, resté ${OU_EST_LE_FLACON[flacons[p.id]!]}`).join(" ; ")}.</p>
+      )}
       {ouvert && (
         <div className="apparait mt-4 grid grid-cols-2 gap-2 border-t border-trait pt-4">
           {[base, dessus].map((p, i) => (

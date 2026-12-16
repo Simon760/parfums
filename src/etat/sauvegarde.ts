@@ -1,6 +1,7 @@
 /**
  * Export et import de mes données personnelles en un seul fichier JSON versionné :
- * journal, appréciations, impressions sur ma peau, règles peau, goûts, villes et thème.
+ * journal, appréciations, impressions sur ma peau, règles peau, goûts, ressenti du climat, endroit où sont
+ * mes flacons, villes et thème.
  * Les photos de flacons restent sur l'appareil (elles ne sont pas dans le fichier).
  *
  * L'import ne remplace rien : il rapproche le fichier et l'appareil comme le fait la synchronisation.
@@ -10,7 +11,8 @@
  * ce que je porte le plus. L'import ne le relit pas : il se recalcule du journal.
  *
  * Le bloc `pour_la_base` redit mes règles, mes appréciations, mes impressions et mes goûts avec les noms
- * de champs de la base : c'est lui que je donne à Claude Code pour les y intégrer.
+ * de champs de la base : c'est lui que je donne à Claude Code pour les y intégrer. L'endroit où sont mes
+ * flacons n'y figure pas : il ne va jamais dans la base.
  */
 import { catalogue, parfumParId } from "../domaine/catalogue";
 import type { ImpressionPeau, NiveauEtreSenti, ReglePeau } from "../domaine/schema";
@@ -41,7 +43,7 @@ export interface Sauvegarde {
   journal_retires: Record<string, string>;
   /** Le journal compté parfum par parfum (moment, occasion, dehors ou dedans) : ce que je porte le plus. Relu nulle part. */
   bilan_des_ports: BilanDesPorts;
-  /** Appréciations, impressions, règles et goûts, tels que l'app les range (retraits compris). */
+  /** Appréciations, impressions, règles, goûts, climat et flacons, tels que l'app les range (retraits compris). */
   fiches: FichePerso[];
   villes: Ville[];
   ville_courante: string;

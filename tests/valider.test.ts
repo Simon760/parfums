@@ -121,6 +121,22 @@ describe("npm run valider", () => {
     expect(erreursApres((db) => (db.regles_reco.bandes_temperature_c[1].min = 12)).some((x) => x.includes("ne se touchent pas"))).toBe(true);
     expect(erreursApres((db) => (db.regles_reco.seuils.vent.sensible.vent_moyen_kmh = 40)).some((x) => x.includes("sous le seuil « fort »"))).toBe(true);
     expect(erreursApres((db) => (db.regles_reco.version_moteur = 1)).length).toBeGreaterThan(0);
+    expect(erreursApres((db) => (db.regles_reco.version_moteur = 3)).length).toBeGreaterThan(0);
+  });
+
+  it("refuse un juste milieu par occasion incohérent", () => {
+    const senti = (db: any) => db.regles_reco.score.etre_senti;
+    // Une occasion qui écarte une puissance doit dire pourquoi.
+    expect(erreursApres((db) => delete senti(db).exclusion_raison["sport-plage"]).some((x) => x.includes("sans raison dans exclusion_raison"))).toBe(true);
+    expect(erreursApres((db) => (senti(db).par_occasion.voyage["4"] = null)).some((x) => x.includes("« voyage » écarte une puissance sans raison"))).toBe(true);
+    // Une table incomplète, une occasion inconnue, des points qui ne sont pas entiers.
+    expect(erreursApres((db) => delete senti(db).par_occasion.bureau["3"]).length).toBeGreaterThan(0);
+    expect(erreursApres((db) => (senti(db).par_occasion.plongee = { "1": 0, "2": 0, "3": 0, "4": 0 })).length).toBeGreaterThan(0);
+    expect(erreursApres((db) => (senti(db).par_occasion.bureau["2"] = 2.5)).length).toBeGreaterThan(0);
+    expect(erreursApres((db) => db.regles_reco.score.occasion.strictes.push("plongee")).length).toBeGreaterThan(0);
+    expect(erreursApres((db) => delete db.regles_reco.seuils.temperature_ressentie_min_sport_c).length).toBeGreaterThan(0);
+    // L'ancien texte « bureau » de la 1.3 n'a plus sa place.
+    expect(erreursApres((db) => (senti(db).bureau = "0 point au bureau")).length).toBeGreaterThan(0);
   });
 
   it("n'accepte dans meta que les journaux de changements", () => {

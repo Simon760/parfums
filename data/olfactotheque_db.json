@@ -1,7 +1,7 @@
 {
   "meta": {
     "titre": "Olfactothèque de Simon — base de données",
-    "version": "1.3.0",
+    "version": "1.4.0",
     "date": "2026-12-16",
     "langue": "fr",
     "nombre_de_parfums": 38,
@@ -49,6 +49,14 @@
       "Moteur v3 : la projection compte davantage dehors par temps froid ou venteux, moins par forte chaleur.",
       "Règle peau Encens Cuivre : malus dehors par 15 °C ou moins (retour de Simon à Rouen).",
       "Règle peau Reef 33 : malus partout (il le sent à peine sur lui)."
+    ],
+    "changements_v1_4": [
+      "Moteur v4 : le critère « être senti » cherche le juste milieu selon l'occasion (regles_reco.score.etre_senti.par_occasion).",
+      "Sport : les parfums légers sont favorisés, la puissance 3 est pénalisée et la puissance 4 écartée ; l'écran n'affiche que des parfums prévus pour le sport.",
+      "Bureau et voyage : la puissance 3 est idéale, la puissance 4 pénalisée.",
+      "Sport : la température ressentie retenue est d'au moins 28 °C, parce que le corps chauffe.",
+      "Sport : le moment de la journée ne compte pas.",
+      "Sport : un parfum qui n'est pas prévu pour le sport perd 20 points au lieu de 10."
     ]
   },
   "echelles": {
@@ -6044,7 +6052,7 @@
     ]
   },
   "regles_reco": {
-    "version_moteur": 3,
+    "version_moteur": 4,
     "priorite": "Ordre de priorité : 1) les règles peau de Simon, 2) son appréciation, ses goûts et sa priorité « être senti », 3) le profil technique du parfum. Un avis en ligne ne passe jamais devant un retour de Simon.",
     "bandes_temperature_c": [
       {
@@ -6102,7 +6110,9 @@
           "fort": 30
         },
         "saisie_manuelle_note": "Dans le formulaire, proposer trois boutons (pas de vent, un peu de vent, beaucoup de vent) qui valent ces vitesses en km/h. La météo automatique doit récupérer le vent moyen ET les rafales."
-      }
+      },
+      "temperature_ressentie_min_sport_c": 28,
+      "temperature_ressentie_min_sport_note": "Au sport, le corps chauffe : la température ressentie retenue est d'au moins 28 °C, pour la plage idéale comme pour la bande de goûts. Les facteurs climat (chaleur, froid, humidité, vent) gardent la température extérieure."
     },
     "principes": [
       {
@@ -6157,13 +6167,25 @@
       "occasion": {
         "correspond": 15,
         "ne_correspond_pas": -10,
-        "non_renseignee": 0
+        "non_renseignee": 0,
+        "strictes": [
+          "sport-plage"
+        ],
+        "note_strictes": "Pour une occasion stricte, l'écran n'affiche que les parfums prévus pour elle (usage.occasions). Si aucun flacon disponible ne l'est, il affiche le meilleur seul avec le message « Aucun parfum prévu pour le sport avec toi : voici le moins gênant ».",
+        "ne_correspond_pas_par_occasion": {
+          "sport-plage": -20
+        },
+        "note_sport": "Au sport, un parfum qui n'est pas prévu pour le sport perd 20 points au lieu de 10."
       },
       "moment": {
         "correspond": 10,
         "ne_correspond_pas": -15,
         "specialiste": 5,
-        "specialiste_regle": "Bonus si le parfum est réservé à ce moment : demandé le soir ou la nuit et sans « jour » dans ses moments, ou demandé le jour et sans « soir » ni « nuit »."
+        "specialiste_regle": "Bonus si le parfum est réservé à ce moment : demandé le soir ou la nuit et sans « jour » dans ses moments, ou demandé le jour et sans « soir » ni « nuit ».",
+        "ignore_pour_occasions": [
+          "sport-plage"
+        ],
+        "note": "Au sport, le moment de la journée ne compte pas : une séance à 18 h appelle le même parfum léger qu'à 10 h."
       },
       "preferences": "Ajouter les points du profil de goûts (bloc « preferences », de -15 à +15).",
       "appreciation": {
@@ -6215,9 +6237,38 @@
           "froid_ou_vent_fort": 1.5
         },
         "ordre_des_facteurs": "Dehors : si T >= seuils.chaleur_c, facteur chaleur ; sinon si T < seuils.froid_c ou vent fort, facteur froid_ou_vent_fort ; sinon 1. Dedans : 1.",
-        "bureau": "Occasion bureau avec une puissance 4 : 0 point, et le dosage affiché est réduit à 1 ou 2 sprays.",
-        "calcul": "points = arrondi(table[lieu][puissance] × facteur × coefficient de preferences.etre_senti), arrondi au plus proche, demis vers le haut.",
-        "pourquoi": "Le froid ralentit l'évaporation et garde le parfum près du corps ; la chaleur le fait diffuser d'elle-même."
+        "calcul": "Si l'occasion a une table dans par_occasion : points = table[puissance]. Sinon : points = arrondi(table[lieu][puissance] × facteur × coefficient de preferences.etre_senti), arrondi au plus proche, demis vers le haut.",
+        "pourquoi": "Le froid ralentit l'évaporation et garde le parfum près du corps ; la chaleur le fait diffuser d'elle-même.",
+        "par_occasion": {
+          "sport-plage": {
+            "1": 6,
+            "2": 6,
+            "3": -8,
+            "4": null
+          },
+          "bureau": {
+            "1": -6,
+            "2": 2,
+            "3": 4,
+            "4": -8
+          },
+          "voyage": {
+            "1": -4,
+            "2": 2,
+            "3": 4,
+            "4": -8
+          }
+        },
+        "juste_milieu": "Pour ces trois occasions, la table par_occasion remplace le calcul général : ni facteur météo, ni priorité « être senti ». Au sport, un parfum léger (puissance 1 ou 2) est le bon choix, la puissance 3 est pénalisée et la puissance 4 écartée. Au bureau et en voyage (voiture, avion, transports), la puissance 3 est idéale et la puissance 4 est trop. Pour les autres occasions, ou sans occasion, le calcul général s'applique.",
+        "exclusion_raison": {
+          "sport-plage": "Trop puissant pour le sport."
+        },
+        "exclusion": "Une valeur null dans par_occasion écarte le parfum : il n'est pas proposé et apparaît dans « À éviter aujourd'hui » avec la raison de exclusion_raison.",
+        "dosage_par_occasion": {
+          "sport-plage": "1 spray (2 pour une puissance 1)",
+          "bureau": "1 à 2 sprays pour une puissance 4",
+          "voyage": "1 à 2 sprays pour une puissance 4"
+        }
       }
     },
     "garde_fous": [

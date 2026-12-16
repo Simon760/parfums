@@ -1,12 +1,14 @@
 /**
- * Moteur « Que porter ? », version 3 : déterministe, explicable, sans réseau ni stockage.
+ * Moteur « Que porter ? », version 4 : déterministe, explicable, sans réseau ni stockage.
  *
- * C'est le portage, à l'identique, de l'implémentation de référence livrée avec la mise à jour 1.2
- * (`docs/maj-1.2.md`, section 5), où la mise à jour 1.3 (`docs/maj-1.3.md`, section 3) remplace le terme
- * « puissance » par « être senti ». Trois principes, dans cet ordre :
+ * C'est le portage, à l'identique, de l'implémentation de référence livrée avec la mise à jour 1.4
+ * (`docs/maj-1.4.md`, section 5). Elle reprend le moteur de la 1.2, le terme « être senti » de la 1.3, et y
+ * ajoute le juste milieu selon l'occasion (sport, bureau, voyage) et les flacons disponibles là où je suis.
+ * Trois principes, dans cet ordre :
  *   1. les règles peau de Simon passent avant tout (une règle « écarter » sort le parfum des propositions) ;
  *   2. viennent son appréciation, ses goûts et sa priorité « être senti » ;
  *   3. le profil technique du parfum (plage de température, climat, occasion, moment) fait le reste.
+ * Un parfum trop puissant pour l'occasion (puissance 4 au sport) sort lui aussi des propositions.
  *
  * Le barème chiffré est lu dans `regles_reco.score`, les goûts dans `preferences`. Chaque terme du score
  * est un entier et laisse une trace (`Facteur`) qui sert à l'expliquer derrière « Pourquoi ? ».
@@ -143,20 +145,23 @@ export interface Proposition {
   projection: { puissance: Puissance; surMaPeau: boolean };
   /**
    * `regle` : la règle peau qui a remplacé le dosage de la fiche, s'il y en a une.
-   * `reduitAuBureau` : au bureau, un parfum qui projette très fort se dose à 1 ou 2 sprays.
+   * `selonOccasion` : l'occasion qui a remplacé le dosage de la fiche (1 spray au sport, 1 ou 2 au bureau
+   * et en voyage pour un parfum qui projette très fort), sinon `null`.
    */
-  dosage: { contexte: ContexteDosage; sprays: string; regle: ReglePeau | null; reduitAuBureau: boolean };
+  dosage: { contexte: ContexteDosage; sprays: string; regle: ReglePeau | null; selonOccasion: Occasion | null };
   /** Les retours peau de la fiche : affichés sur chaque proposition, pour que toute contradiction se voie. */
   retoursPeau: string[];
   layering: OptionLayering | null;
 }
 
-/** Un parfum sorti des propositions par une règle peau. */
-export interface Ecarte {
-  parfum: Parfum;
-  regle: ReglePeau;
-  raison: string;
-}
+/**
+ * Un parfum sorti des propositions : par une de mes règles peau, ou parce qu'il est trop puissant pour
+ * l'occasion (une valeur `null` dans `regles_reco.score.etre_senti.par_occasion`).
+ */
+export type Ecarte = { parfum: Parfum; raison: string } & (
+  | { type: "regle_peau"; regle: ReglePeau }
+  | { type: "trop_puissant"; projection: { puissance: Puissance; surMaPeau: boolean } }
+);
 
 export interface Resultat {
   temperatureRessentie: number;
@@ -164,15 +169,27 @@ export interface Resultat {
   temperatureDeReference: number;
   /** Identifiant de la bande de température (froid, frais, doux, chaud, canicule). */
   bande: string;
-  /** Tous les parfums proposables, du meilleur au moins bon. Les écartés n'y figurent pas. */
+  /** Au sport, le corps chauffe : la ressentie a été relevée au plancher de `seuils.temperature_ressentie_min_sport_c`. */
+  corpsChauffe: boolean;
+  /** Tous les parfums proposables, du meilleur au moins bon. Les écartés et les flacons absents n'y figurent pas. */
   classement: Proposition[];
-  /** Les trois propositions, couvrant au moins deux familles. */
+  /** Les trois premiers du classement, couvrant au moins deux familles (le « top 3 » de la référence). */
+  troisPremiers: Proposition[];
+  /**
+   * Ce que l'écran affiche en tête : les trois premiers ; pour une occasion stricte (le sport), seulement ceux
+   * qui sont prévus pour elle, et s'il n'y en a aucun, le meilleur seul (voir `aucunPrevu`).
+   */
   propositions: Proposition[];
+  /** Occasion stricte sans aucun parfum prévu pour elle parmi les trois premiers : « voici le moins gênant ». */
+  aucunPrevu: boolean;
   /** Tous les autres parfums compatibles (voir `Proposition.compatible`), dans l'ordre du classement. */
   compatibles: Proposition[];
   /** Le reste du classement : ceux à qui il manque le moment, la température ou l'occasion. */
   moinsAdaptes: Proposition[];
-  /** Écartés par une règle peau : à afficher en tête de « À éviter aujourd'hui », avec leur raison. */
+  /**
+   * Écartés : par une règle peau d'abord, puis parce que trop puissants pour l'occasion. À afficher en tête de
+   * « À éviter aujourd'hui », avec leur raison.
+   */
   ecartes: Ecarte[];
   /** Les deux plus mal classés de `moinsAdaptes`, avec ce qui joue contre eux. */
   aEviter: Proposition[];
@@ -196,20 +213,47 @@ export function niveauDeVent(db: Catalogue, ventMoyen: number | null, rafales: n
   return "calme";
 }
 
-export function temperatureRessentie(db: Catalogue, ctx: Contexte): number {
+/** L'occasion où le corps chauffe (`seuils.temperature_ressentie_min_sport_c`). */
+const OCCASION_SPORT: Occasion = "sport-plage";
+
+/** La ressentie avant le plancher du sport : dehors, le thermomètre ; dedans, surtout la pièce. */
+function ressentieDuLieu(db: Catalogue, ctx: Contexte): number {
   if (!ctx.dedans) return ctx.temperature;
   const interieur = db.regles_reco.seuils.temperature_interieur_c;
   return POIDS_INTERIEUR * interieur + 0.15 * ctx.temperature;
 }
 
+/** Au sport, le corps chauffe : la ressentie retenue ne descend pas sous le plancher du barème. */
+function plancherDuSport(db: Catalogue, ctx: Contexte): number | null {
+  return ctx.occasion === OCCASION_SPORT ? db.regles_reco.seuils.temperature_ressentie_min_sport_c : null;
+}
+
+export function temperatureRessentie(db: Catalogue, ctx: Contexte): number {
+  const te = ressentieDuLieu(db, ctx);
+  const plancher = plancherDuSport(db, ctx);
+  return plancher === null ? te : Math.max(te, plancher);
+}
+
+/** Le contexte où la température du dehors est corrigée de mon habitude du climat du lieu. */
+function contexteCorrige(ctx: Contexte): Contexte {
+  const d = ctx.decalage ?? 0;
+  return d === 0 ? ctx : { ...ctx, temperature: ctx.temperature - d };
+}
+
 /**
  * La température comparée aux plages idéales et aux bandes de goûts : la ressentie, corrigée de mon habitude
  * du climat du lieu. La correction porte sur la température du dehors ; dedans, c'est surtout celle de la pièce
- * qui compte, et elle ne bouge presque pas.
+ * qui compte, et elle ne bouge presque pas. Le plancher du sport s'applique en dernier : c'est le corps qui
+ * chauffe, où que je sois.
  */
 export function temperatureDeReference(db: Catalogue, ctx: Contexte): number {
-  const d = ctx.decalage ?? 0;
-  return d === 0 ? temperatureRessentie(db, ctx) : temperatureRessentie(db, { ...ctx, temperature: ctx.temperature - d });
+  return temperatureRessentie(db, contexteCorrige(ctx));
+}
+
+/** Vrai quand c'est le plancher du sport qui donne la température de référence, et non la météo du lieu. */
+export function corpsChauffe(db: Catalogue, ctx: Contexte): boolean {
+  const plancher = plancherDuSport(db, ctx);
+  return plancher !== null && ressentieDuLieu(db, contexteCorrige(ctx)) < plancher;
 }
 
 /** La plage idéale d'un parfum, dite en degrés du lieu : « 11 à 36 °C », « 32 °C et plus ». */
@@ -333,15 +377,27 @@ function facteurDehors(db: Catalogue, ctx: Contexte): "chaleur" | "froid" | "ven
   return ctx.vent === "fort" ? "vent_fort" : null;
 }
 
+type ClePuissance = "1" | "2" | "3" | "4";
+
 /**
- * Le terme « être senti » (référence : `points_etre_senti`, `docs/maj-1.3.md`) : la table du lieu pour cette
- * puissance, modulée dehors par la météo, puis par ma priorité. Au bureau, une puissance 4 ne rapporte rien.
+ * Le juste milieu de l'occasion : la table de points par puissance qui remplace le calcul général
+ * (sport, bureau, voyage), ou `null` pour toute autre occasion et sans occasion.
  */
-export function pointsEtreSenti(db: Catalogue, puissance: Puissance, ctx: Contexte, niveau: NiveauEtreSenti): number {
+export function justeMilieu(db: Catalogue, ctx: Contexte): Record<ClePuissance, number | null> | null {
+  return (ctx.occasion && db.regles_reco.score.etre_senti.par_occasion[ctx.occasion]) || null;
+}
+
+/**
+ * Le terme « être senti » (référence : `points_etre_senti`, `docs/maj-1.4.md`). Pour une occasion qui a son juste
+ * milieu, la table de l'occasion, sans météo ni priorité : `null` veut dire « trop puissant, écarté ». Sinon, la
+ * table du lieu pour cette puissance, modulée dehors par la météo, puis par ma priorité.
+ */
+export function pointsEtreSenti(db: Catalogue, puissance: Puissance, ctx: Contexte, niveau: NiveauEtreSenti): number | null {
   const P = db.regles_reco.score.etre_senti;
+  const cle = String(puissance) as ClePuissance;
+  const table = justeMilieu(db, ctx);
+  if (table) return table[cle];
   const coef = db.preferences.etre_senti.coefficients[niveau];
-  if (ctx.occasion === "bureau" && puissance === 4) return 0;
-  const cle = String(puissance) as "1" | "2" | "3" | "4";
   const base = ctx.dedans ? P.dedans[cle] : P.dehors[cle];
   const quoi = facteurDehors(db, ctx);
   const facteur = quoi === "chaleur" ? P.facteurs_dehors.chaleur : quoi ? P.facteurs_dehors.froid_ou_vent_fort : 1;
@@ -356,11 +412,31 @@ const PROJECTION: Record<Puissance, string> = {
   4: "projette fort",
 };
 
+/** « pour le sport », « pour le bureau » : l'occasion dite dans une phrase. */
+const POUR_L_OCCASION: Partial<Record<Occasion, string>> = {
+  "sport-plage": "pour le sport",
+  bureau: "pour le bureau",
+  voyage: "pour le voyage",
+};
+
+export function pourLOccasion(occasion: Occasion): string {
+  return POUR_L_OCCASION[occasion] ?? `pour : ${LIBELLE_OCCASION[occasion].toLowerCase()}`;
+}
+
 /** La raison courte affichée derrière « Pourquoi ? » : « Projette fort, et il fait froid dehors ». */
-function texteEtreSenti(db: Catalogue, puissance: Puissance, ctx: Contexte, niveau: NiveauEtreSenti, surMaPeau: boolean): string {
+function texteEtreSenti(db: Catalogue, puissance: Puissance, ctx: Contexte, niveau: NiveauEtreSenti, surMaPeau: boolean, points: number): string {
   const debut = surMaPeau ? `Sur ma peau, ${PROJECTION[puissance]}` : PROJECTION[puissance].charAt(0).toUpperCase() + PROJECTION[puissance].slice(1);
+  const table = justeMilieu(db, ctx);
+  if (table && ctx.occasion) {
+    // Le juste milieu : le meilleur score de la table est « le bon niveau » ; en dessous, trop ou trop peu.
+    const pour = pourLOccasion(ctx.occasion);
+    const meilleur = Math.max(...Object.values(table).filter((x): x is number => x !== null));
+    if (points === meilleur) return `${debut} : le bon niveau ${pour}`;
+    if (points > 0) return `${debut} : convient ${pour}`;
+    if (points < 0) return `${debut} : ${puissance >= 3 ? "trop" : "trop discret"} ${pour}`;
+    return `${debut} : sans effet ${pour}`;
+  }
   if (db.preferences.etre_senti.coefficients[niveau] === 0) return `${debut} : ne compte pas (être senti réglé sur « peu important »)`;
-  if (ctx.occasion === "bureau" && puissance === 4) return `${debut} : pas de bonus au bureau`;
   if (ctx.dedans) return `${debut}, à l'intérieur`;
   const quoi = facteurDehors(db, ctx);
   if (quoi === "chaleur") return `${debut}, et la chaleur fait déjà diffuser`;
@@ -369,10 +445,21 @@ function texteEtreSenti(db: Catalogue, puissance: Puissance, ctx: Contexte, nive
   return `${debut}, dehors`;
 }
 
-/** Au bureau, un parfum de puissance 4 se dose à 1 ou 2 sprays : on ne monte jamais le dosage de la fiche. */
-export function dosageAuBureau(sprays: string): string {
+/**
+ * Le dosage affiché pour une occasion qui a son juste milieu (`regles_reco.score.etre_senti.dosage_par_occasion`,
+ * écrit en toutes lettres dans la base) : au sport, 1 spray, ou 2 pour une puissance 1 ; au bureau et en voyage,
+ * 1 à 2 sprays pour une puissance 4. On ne monte jamais le dosage chiffré de la fiche. Au bureau et en voyage,
+ * un dosage qui n'est pas un nombre (« peu adapté ») reste tel quel ; au sport, il reçoit le dosage du sport :
+ * la fiche le dit « peu adapté » au froid du dehors, mais c'est le corps qui chauffe.
+ */
+export function dosageSelonOccasion(db: Catalogue, occasion: Occasion | null, puissance: Puissance, sprays: string): string {
+  if (!occasion || !db.regles_reco.score.etre_senti.dosage_par_occasion[occasion]) return sprays;
   const nombres = (sprays.match(/\d+/g) ?? []).map(Number);
-  return nombres.length && Math.max(...nombres) > 2 ? "1–2" : sprays;
+  if (occasion === OCCASION_SPORT) {
+    const cible = puissance === 1 ? 2 : 1;
+    return nombres.length && Math.max(...nombres) <= cible ? sprays : String(cible);
+  }
+  return puissance === 4 && nombres.length && Math.max(...nombres) > 2 ? "1–2" : sprays;
 }
 
 function estSpecialiste(p: Parfum, moment: Moment): boolean {
@@ -399,8 +486,11 @@ export function estProposable(p: Parfum): boolean {
   return p.format !== "huile" && p.perso.reco !== "en_pause" && p.perso.reco !== "base_layering";
 }
 
+/** Ce qui sort un parfum des propositions. */
+export type MotifDEcart = { type: "regle_peau"; regle: ReglePeau; raison: string } | { type: "trop_puissant"; raison: string };
+
 export type Evaluation =
-  | { ecarte: ReglePeau }
+  | { ecarte: MotifDEcart; projection: { puissance: Puissance; surMaPeau: boolean } }
   | {
       ecarte?: undefined;
       score: number;
@@ -424,12 +514,25 @@ export function evaluer(
   const facteurs: Facteur[] = [];
   const dehors = !ctx.dedans;
 
+  // La puissance utilisée : celle que Simon ressent s'il a noté son sillage ou sa projection.
+  const peau = notesPeauDe(p, perso.impression[p.id]);
+  const pw = puissanceUtilisee(p, peau);
+  const projection = { puissance: pw, surMaPeau: peau?.sillage != null || peau?.projection != null };
+  const niveau = niveauEtreSenti(db, perso);
+
+  // 0. Trop puissant pour l'occasion : une valeur `null` dans le juste milieu écarte le parfum.
+  const etreSenti = pointsEtreSenti(db, pw, ctx, niveau);
+  if (etreSenti === null) {
+    const raison = (ctx.occasion && S.etre_senti.exclusion_raison[ctx.occasion]) || "Trop puissant pour cette occasion.";
+    return { ecarte: { type: "trop_puissant", raison }, projection };
+  }
+
   // 1. Les retours de Simon d'abord.
   let reglePeau: number | undefined;
   let dosageForce: ReglePeau | null = null;
   for (const regle of reglesDe(p, perso)) {
     if (!conditionsReunies(regle.si, ctx)) continue;
-    if (regle.effet === "ecarter") return { ecarte: regle };
+    if (regle.effet === "ecarter") return { ecarte: { type: "regle_peau", regle, raison: regle.raison }, projection };
     if (regle.effet === "malus") {
       reglePeau = (reglePeau ?? 0) + regle.points;
       facteurs.push({ cle: "regle_peau", points: regle.points, texte: regle.raison, perso: true });
@@ -442,9 +545,11 @@ export function evaluer(
   const T = ctx.temperature;
   const te = temperatureDeReference(db, ctx);
   const { min, max } = p.usage.temperature_ideale_c;
-  const ou = ctx.dedans ? `Intérieur (≈ ${nombre(Math.round(te))} °C)` : `${nombre(T)} °C`;
+  // Au sport, c'est le corps qui chauffe : la plage se compare au plancher, pas à la météo du lieu.
+  const chauffe = corpsChauffe(db, ctx);
+  const ou = chauffe ? `Au sport, le corps chauffe (≈ ${nombre(Math.round(te))} °C)` : ctx.dedans ? `Intérieur (≈ ${nombre(Math.round(te))} °C)` : `${nombre(T)} °C`;
   // Dehors, avec mon ressenti du lieu, la plage se dit en degrés d'ici : c'est le vrai thermomètre qu'on lit.
-  const d = ctx.dedans ? 0 : (ctx.decalage ?? 0);
+  const d = ctx.dedans || chauffe ? 0 : (ctx.decalage ?? 0);
   let temperature: number;
   const dansSaPlage = min <= te && te <= max;
   if (dansSaPlage) {
@@ -488,14 +593,19 @@ export function evaluer(
   if (ctx.occasion) {
     const libelle = LIBELLE_OCCASION[ctx.occasion].toLowerCase();
     const correspond = dansSonRegistre;
-    occasion = correspond ? S.occasion.correspond : S.occasion.ne_correspond_pas;
+    // Au sport, un parfum qui n'est pas prévu pour le sport perd plus que pour une autre occasion.
+    occasion = correspond ? S.occasion.correspond : (S.occasion.ne_correspond_pas_par_occasion[ctx.occasion] ?? S.occasion.ne_correspond_pas);
     facteurs.push({ cle: "occasion", points: occasion, texte: correspond ? `Dans son registre : ${libelle}` : `Pas pensé pour : ${libelle}` });
   }
 
-  // 5. Moment.
+  // 5. Moment. Au sport, il ne compte pas : une séance à 18 h appelle le même parfum qu'à 10 h.
   let moment: number;
-  const aSonMoment = p.usage.moments.includes(ctx.moment);
-  if (aSonMoment) {
+  const momentIgnore = ctx.occasion !== null && S.moment.ignore_pour_occasions.includes(ctx.occasion);
+  const aSonMoment = momentIgnore || p.usage.moments.includes(ctx.moment);
+  if (momentIgnore) {
+    moment = 0;
+    facteurs.push({ cle: "moment", points: 0, texte: `Le moment de la journée ne compte pas ${pourLOccasion(ctx.occasion!)}` });
+  } else if (aSonMoment) {
     moment = S.moment.correspond;
     if (estSpecialiste(p, ctx.moment)) {
       moment += S.moment.specialiste;
@@ -509,14 +619,8 @@ export function evaluer(
     facteurs.push({ cle: "moment", points: moment, texte: `Plutôt un parfum ${siens.join(" et ")}` });
   }
 
-  // 6. Être senti : la projection, selon le lieu et la météo. La puissance est celle que Simon ressent
-  //    s'il a noté son sillage ou sa projection.
-  const peau = notesPeauDe(p, perso.impression[p.id]);
-  const pw = puissanceUtilisee(p, peau);
-  const surMaPeau = peau?.sillage != null || peau?.projection != null;
-  const niveau = niveauEtreSenti(db, perso);
-  const etreSenti = pointsEtreSenti(db, pw, ctx, niveau);
-  facteurs.push({ cle: "etre_senti", points: etreSenti, texte: texteEtreSenti(db, pw, ctx, niveau, surMaPeau) });
+  // 6. Être senti : la projection, au bon niveau pour l'occasion ; sinon selon le lieu et la météo.
+  facteurs.push({ cle: "etre_senti", points: etreSenti, texte: texteEtreSenti(db, pw, ctx, niveau, projection.surMaPeau, etreSenti) });
 
   // 7. Les goûts de Simon.
   const g = pointsGouts(db, p, ctx, te, perso);
@@ -543,7 +647,7 @@ export function evaluer(
   if (occasion !== undefined) detail.occasion = occasion;
   // Tous les termes sont des entiers : le total est exact.
   const score = Object.values(detail).reduce((s, x) => s + x, 0);
-  return { score, detail, facteurs, dosageForce, compatible: dansSaPlage && aSonMoment && dansSonRegistre, projection: { puissance: pw, surMaPeau } };
+  return { score, detail, facteurs, dosageForce, compatible: dansSaPlage && aSonMoment && dansSonRegistre, projection };
 }
 
 /** « Mes goûts : ambré, vanillé, gourmand (j'adore) » : la famille qui pèse le plus dans le sens du total. */
@@ -572,15 +676,16 @@ export function scoreMaximal(db: Catalogue, ctx: Contexte, niveau: NiveauEtreSen
     if (ctx.vent === "fort") climat += S.climat.favorable;
     if (ctx.vent === "sensible") climat += Math.floor(S.climat.favorable / 2);
   }
+  const momentIgnore = ctx.occasion !== null && S.moment.ignore_pour_occasions.includes(ctx.occasion);
+  const senti = ([1, 2, 3, 4] as const).map((pw) => pointsEtreSenti(db, pw, ctx, niveau)).filter((x): x is number => x !== null);
   return (
     S.base +
     S.temperature.dans_plage +
     10 +
-    S.moment.correspond +
-    S.moment.specialiste +
+    (momentIgnore ? 0 : S.moment.correspond + S.moment.specialiste) +
     (ctx.occasion ? S.occasion.correspond : 0) +
     climat +
-    Math.max(...([1, 2, 3, 4] as const).map((pw) => pointsEtreSenti(db, pw, ctx, niveau))) +
+    Math.max(0, ...senti) +
     db.preferences.calcul.points_max +
     S.appreciation.points["5"]
   );
@@ -604,7 +709,7 @@ function raisons(facteurs: Facteur[], sens: "pour" | "contre"): Facteur[] {
   return choisis;
 }
 
-function optionLayering(db: Catalogue, p: Parfum, ctx: Contexte, perso: DonneesPerso, ecartes: Set<string>): OptionLayering | null {
+function optionLayering(db: Catalogue, p: Parfum, ctx: Contexte, perso: DonneesPerso, ecartes: Set<string>, disponibles: ReadonlySet<string> | null): OptionLayering | null {
   const parId = new Map(db.parfums.map((x) => [x.id, x]));
   const te = temperatureDeReference(db, ctx);
   const validesApp = new Set(perso.combosValides);
@@ -613,8 +718,9 @@ function optionLayering(db: Catalogue, p: Parfum, ctx: Contexte, perso: DonneesP
     if (combo.statut === "a_eviter") continue;
     if (combo.base !== p.id && combo.dessus !== p.id) continue;
     const partenaire = parId.get(combo.base === p.id ? combo.dessus : combo.base);
-    // Un partenaire écarté aujourd'hui par une règle peau ne revient pas par le layering.
+    // Un partenaire écarté aujourd'hui ne revient pas par le layering ; un flacon qui n'est pas ici non plus.
     if (!partenaire || partenaire.perso.reco === "en_pause" || ecartes.has(partenaire.id)) continue;
+    if (disponibles && !disponibles.has(partenaire.id)) continue;
     const t = partenaire.usage.temperature_ideale_c;
     const adapte = te >= t.min && te <= t.max && (partenaire.format === "huile" || partenaire.usage.moments.includes(ctx.moment));
     if (!adapte) continue;
@@ -626,25 +732,33 @@ function optionLayering(db: Catalogue, p: Parfum, ctx: Contexte, perso: DonneesP
   return meilleur?.option ?? null;
 }
 
-export function recommander(db: Catalogue, ctx: Contexte, perso: DonneesPerso = donneesPersoVides()): Resultat {
+/**
+ * `disponibles` : les identifiants des flacons que j'ai là où je suis. `null` : toute la collection (tant que je
+ * n'ai dit où est aucun flacon). Un flacon absent n'est ni classé, ni écarté : il n'est pas là.
+ */
+export function recommander(db: Catalogue, ctx: Contexte, perso: DonneesPerso = donneesPersoVides(), disponibles: ReadonlySet<string> | null = null): Resultat {
+  const S = db.regles_reco.score;
   const avecCombo = idsAvecComboValide(db, perso);
   const maximum = scoreMaximal(db, ctx, niveauEtreSenti(db, perso));
   const contexte = contexteDosage(db, ctx);
   const te = temperatureDeReference(db, ctx);
 
   const classement: Proposition[] = [];
-  const ecartes: Ecarte[] = [];
+  const parRegle: Ecarte[] = [];
+  const tropPuissants: Ecarte[] = [];
   for (const parfum of db.parfums) {
+    if (disponibles && !disponibles.has(parfum.id)) continue;
     if (!estProposable(parfum)) continue;
     const e = evaluer(db, parfum, ctx, perso, avecCombo);
     if (e.ecarte) {
-      ecartes.push({ parfum, regle: e.ecarte, raison: e.ecarte.raison });
+      if (e.ecarte.type === "regle_peau") parRegle.push({ parfum, type: "regle_peau", regle: e.ecarte.regle, raison: e.ecarte.raison });
+      else tropPuissants.push({ parfum, type: "trop_puissant", projection: e.projection, raison: e.ecarte.raison });
       continue;
     }
     const force = e.dosageForce?.effet === "dosage" ? e.dosageForce : null;
-    // Ma règle de dosage passe devant ; sinon, au bureau, un parfum qui projette très fort se dose moins.
+    // Ma règle de dosage passe devant ; sinon, le dosage de l'occasion (sport, bureau, voyage) s'il est plus bas.
     const fiche = parfum.usage.dosage_sprays[contexte];
-    const auBureau = ctx.occasion === "bureau" && e.projection.puissance === 4 ? dosageAuBureau(fiche) : fiche;
+    const pourOccasion = dosageSelonOccasion(db, ctx.occasion, e.projection.puissance, fiche);
     classement.push({
       parfum,
       score: e.score,
@@ -654,11 +768,13 @@ export function recommander(db: Catalogue, ctx: Contexte, perso: DonneesPerso = 
       compatible: e.compatible,
       raisons: raisons(e.facteurs, "pour"),
       projection: e.projection,
-      dosage: { contexte, sprays: force ? force.dosage : auBureau, regle: force, reduitAuBureau: !force && auBureau !== fiche },
+      dosage: { contexte, sprays: force ? force.dosage : pourOccasion, regle: force, selonOccasion: !force && pourOccasion !== fiche ? ctx.occasion : null },
       retoursPeau: parfum.perso.retour_peau,
       layering: null,
     });
   }
+  // « À éviter aujourd'hui » : mes règles peau d'abord, puis les trop puissants pour l'occasion.
+  const ecartes = [...parRegle, ...tropPuissants];
 
   // Départage : appréciation, le moins récemment porté, tenue la plus haute, identifiant.
   const appreciation = (p: Parfum) => appreciationDe(p, perso) ?? 0;
@@ -673,18 +789,29 @@ export function recommander(db: Catalogue, ctx: Contexte, perso: DonneesPerso = 
     return a.parfum.id < b.parfum.id ? -1 : a.parfum.id > b.parfum.id ? 1 : 0;
   });
 
-  // Diversité : au moins deux familles dans les trois propositions.
-  const propositions = classement.slice(0, 2);
+  // Diversité : au moins deux familles dans les trois premiers.
+  const troisPremiers = classement.slice(0, 2);
   for (const x of classement.slice(2)) {
-    if (new Set([...propositions, x].map((y) => y.parfum.famille)).size >= 2) {
-      propositions.push(x);
+    if (new Set([...troisPremiers, x].map((y) => y.parfum.famille)).size >= 2) {
+      troisPremiers.push(x);
       break;
     }
   }
-  const idsEcartes = new Set(ecartes.map((x) => x.parfum.id));
-  for (const prop of propositions) prop.layering = optionLayering(db, prop.parfum, ctx, perso, idsEcartes);
 
-  // Sous les trois : tous ceux qui conviennent aussi, puis le reste, ce qui joue contre eux en premier.
+  // Ce que l'écran affiche (référence : `a_afficher`). Pour une occasion stricte (le sport), seulement les
+  // parfums prévus pour elle ; s'il n'y en a aucun, le meilleur seul, avec le message « aucun parfum prévu ».
+  let propositions = troisPremiers;
+  let aucunPrevu = false;
+  const occasion = ctx.occasion;
+  if (occasion && S.occasion.strictes.includes(occasion)) {
+    const prevus = troisPremiers.filter((x) => x.parfum.usage.occasions.includes(occasion));
+    propositions = prevus.length ? prevus : troisPremiers.slice(0, 1);
+    aucunPrevu = prevus.length === 0;
+  }
+  const idsEcartes = new Set(ecartes.map((x) => x.parfum.id));
+  for (const prop of propositions) prop.layering = optionLayering(db, prop.parfum, ctx, perso, idsEcartes, disponibles);
+
+  // Sous les propositions : tous ceux qui conviennent aussi, puis le reste, ce qui joue contre eux en premier.
   const retenus = new Set(propositions);
   const suite = classement.filter((x) => !retenus.has(x));
   const compatibles = suite.filter((x) => x.compatible);
@@ -695,8 +822,11 @@ export function recommander(db: Catalogue, ctx: Contexte, perso: DonneesPerso = 
     temperatureRessentie: temperatureRessentie(db, ctx),
     temperatureDeReference: te,
     bande: bandeDe(db, te),
+    corpsChauffe: corpsChauffe(db, ctx),
     classement,
+    troisPremiers,
     propositions,
+    aucunPrevu,
     compatibles,
     moinsAdaptes,
     ecartes,

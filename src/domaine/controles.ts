@@ -156,6 +156,14 @@ export function validerCatalogue(brut: unknown): RapportValidation {
     if (!suivante && b.max !== undefined) erreurs.push(`regles_reco : la dernière bande (« ${b.id} ») ne doit pas avoir de maximum`);
     if (suivante && b.max !== suivante.min) erreurs.push(`regles_reco : les bandes « ${b.id} » et « ${suivante.id} » ne se touchent pas`);
   });
+  // Le juste milieu par occasion : un parfum écarté doit l'être avec sa raison.
+  const senti = db.regles_reco.score.etre_senti;
+  for (const [occasion, table] of Object.entries(senti.par_occasion)) {
+    const ecarte = Object.values(table).some((points) => points === null);
+    if (ecarte && !senti.exclusion_raison[occasion as keyof typeof senti.exclusion_raison]) {
+      erreurs.push(`regles_reco.score.etre_senti : « ${occasion} » écarte une puissance sans raison dans exclusion_raison`);
+    }
+  }
   const vent = db.regles_reco.seuils.vent;
   if (vent.sensible.vent_moyen_kmh >= vent.fort.vent_moyen_kmh || vent.sensible.rafales_kmh >= vent.fort.rafales_kmh) {
     erreurs.push("regles_reco.seuils.vent : le seuil « sensible » doit être sous le seuil « fort »");

@@ -1,10 +1,10 @@
 import { useMemo, useState } from "react";
 import { catalogue, parfums } from "../domaine/catalogue";
-import { NIVEAUX_ETRE_SENTI } from "../domaine/listes";
-import { bandeDe, estProposable, pointsEtreSenti, type Contexte } from "../domaine/reco";
+import { NIVEAUX_ETRE_SENTI, OCCASIONS } from "../domaine/listes";
+import { bandeDe, estProposable, pointsEtreSenti, pourLOccasion, type Contexte } from "../domaine/reco";
 import { conditionsEnClair } from "../domaine/regles";
 import type { NiveauEtreSenti, Preferences } from "../domaine/schema";
-import { LIBELLE_ETRE_SENTI, nombre } from "../domaine/texte";
+import { LIBELLE_ETRE_SENTI, LIBELLE_OCCASION, nombre } from "../domaine/texte";
 import { basculerAjustement, changerGout, decalageDe, reglerEtreSenti, reinitialiserGouts, usePerso, validerGouts } from "../etat/perso";
 import { releves, villeCourante, villes, type Ville } from "../etat/reglages";
 import { useStock } from "../etat/stock";
@@ -18,6 +18,7 @@ const pr = catalogue.preferences;
 const BANDES = catalogue.regles_reco.bandes_temperature_c;
 const FAMILLES = Object.keys(pr.familles_de_gout);
 const VALEURS = [-2, -1, 0, 1, 2] as const;
+const PUISSANCES = ["1", "2", "3", "4"] as const;
 
 const mot = (valeur: number) => pr.echelle[String(valeur) as keyof Preferences["echelle"]];
 const signe = (n: number) => (n > 0 ? `+${nombre(n)}` : nombre(n));
@@ -169,7 +170,7 @@ function EtreSenti() {
                 <li key={s.libelle} className="flex items-baseline justify-between gap-3 text-[13px] leading-snug">
                   <span className="min-w-0 text-texte-2">{s.libelle}</span>
                   <span className="chiffre shrink-0 font-bold tabular-nums">
-                    {signe(pointsEtreSenti(catalogue, 1, s.ctx, niveau))} à {signe(pointsEtreSenti(catalogue, 4, s.ctx, niveau))}
+                    {signe(pointsEtreSenti(catalogue, 1, s.ctx, niveau) ?? 0)} à {signe(pointsEtreSenti(catalogue, 4, s.ctx, niveau) ?? 0)}
                   </span>
                 </li>
               ))}
@@ -182,7 +183,63 @@ function EtreSenti() {
           Origine : {es.origine}
         </p>
       </div>
+      <JusteMilieu />
     </section>
+  );
+}
+
+/**
+ * Le juste milieu selon l'occasion (1.4) : pour le sport, le bureau et le voyage, une table par puissance remplace
+ * le calcul général. Ni la météo ni mon réglage « être senti » n'y jouent : ce sont les chiffres de la base.
+ */
+function JusteMilieu() {
+  const bareme = catalogue.regles_reco.score.etre_senti;
+  const occasions = OCCASIONS.filter((o) => bareme.par_occasion[o]);
+  if (occasions.length === 0) return null;
+  // « pour le sport », « pour le bureau » → « le sport, le bureau et le voyage ».
+  const liste = occasions.map((o) => pourLOccasion(o).replace(/^pour(?: :)? /, ""));
+  return (
+    <div className="mt-3 rounded-[24px] bg-surface p-4">
+      <p className="text-[14.5px] leading-snug font-bold">Le juste milieu selon l'occasion</p>
+      <p className="mt-1.5 text-[12.5px] leading-snug text-sourdine">
+        Pour {liste.length > 1 ? `${liste.slice(0, -1).join(", ")} et ${liste.at(-1)}` : liste[0]}, ce réglage ne joue pas, la météo non plus : chaque puissance a ses
+        points.
+      </p>
+      <table className="mt-3 w-full text-[13px] leading-snug">
+        <thead>
+          <tr className="text-[11.5px] text-sourdine">
+            <th scope="col" className="pb-1.5 text-left font-medium">
+              Puissance
+            </th>
+            {PUISSANCES.map((n) => (
+              <th key={n} scope="col" className="w-[2.9rem] pb-1.5 text-right font-medium tabular-nums">
+                {n}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {occasions.map((o) => (
+            <tr key={o} className="border-t border-trait">
+              <th scope="row" className="py-2 pr-2 text-left font-medium text-texte-2">
+                {LIBELLE_OCCASION[o]}
+              </th>
+              {PUISSANCES.map((n) => {
+                const points = bareme.par_occasion[o]![n];
+                return (
+                  <td key={n} className={`py-2 pl-2 text-right ${points === null ? "text-[12px] font-semibold text-mauvais" : "chiffre font-bold tabular-nums"}`}>
+                    {points === null ? "écarté" : signe(points)}
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="mt-2 text-[12px] leading-snug text-sourdine">
+        De 1 (très près de la peau) à 4 (projette très fort). « Écarté » : le parfum sort des propositions et s'affiche dans « À éviter aujourd'hui ».
+      </p>
+    </div>
   );
 }
 
