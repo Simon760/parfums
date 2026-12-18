@@ -14,7 +14,7 @@
  * est un entier et laisse une trace (`Facteur`) qui sert à l'expliquer derrière « Pourquoi ? ».
  */
 import { MOMENTS } from "./listes";
-import { noteRetenue, notesPeauDe, puissanceUtilisee, type NotesPeau } from "./notes";
+import { noteRetenue, notesPeauDe, projectionUtilisee, type NotesPeau } from "./notes";
 import type {
   Appreciation,
   Catalogue,
@@ -515,9 +515,8 @@ export function evaluer(
   const dehors = !ctx.dedans;
 
   // La puissance utilisée : celle que Simon ressent s'il a noté son sillage ou sa projection.
-  const peau = notesPeauDe(p, perso.impression[p.id]);
-  const pw = puissanceUtilisee(p, peau);
-  const projection = { puissance: pw, surMaPeau: peau?.sillage != null || peau?.projection != null };
+  const projection = projectionUtilisee(p, notesPeauDe(p, perso.impression[p.id]));
+  const pw = projection.puissance;
   const niveau = niveauEtreSenti(db, perso);
 
   // 0. Trop puissant pour l'occasion : une valeur `null` dans le juste milieu écarte le parfum.

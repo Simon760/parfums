@@ -6,7 +6,8 @@
  *  - `parfums`  : par identifiant, jusqu'à trois opérations (`definir`, `ajouter_a_la_liste`, `supprimer`) ;
  *  - `blocs`    : `preferences` et `regles_reco` remplacent le bloc entier ; les autres blocs
  *                 (`echelles`, `meta`…) portent les mêmes opérations qu'un parfum ;
- *  - `tests_moteur` : résultats attendus du moteur, lus par les tests, jamais écrits dans la base.
+ *  - `tests_moteur`, `tests_filtres` : résultats attendus (du moteur, des filtres du vestiaire), lus par
+ *                 les tests, jamais écrits dans la base.
  *
  * Règle : on ne devine rien. Un identifiant inconnu ou un chemin introuvable arrête tout,
  * et la base n'est pas touchée.
@@ -26,6 +27,8 @@ export interface FichierMaj {
   parfums?: Record<string, Operations>;
   blocs?: Record<string, unknown>;
   tests_moteur?: unknown;
+  /** Depuis la 1.5 : résultats attendus des filtres du vestiaire (`tests/filtres.test.ts`). */
+  tests_filtres?: unknown;
 }
 
 /** Les blocs de premier niveau donnés en entier : ils remplacent celui de la base, ou le créent. */

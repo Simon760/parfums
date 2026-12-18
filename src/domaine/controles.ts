@@ -5,7 +5,7 @@
  */
 import { GROUPE_PAR_PARFUM } from "./familles";
 import { puissanceAttendue } from "./notes";
-import { MOMENTS, OCCASIONS, SAISONS, catalogueSchema, type Catalogue } from "./schema";
+import { LIGNES_FILTRES, MOMENTS, OCCASIONS, SAISONS, catalogueSchema, type Catalogue } from "./schema";
 
 export { puissanceAttendue };
 
@@ -43,6 +43,11 @@ export function validerCatalogue(brut: unknown): RapportValidation {
   if (!memesValeurs(db.echelles.moments, MOMENTS)) erreurs.push("echelles.moments ne correspond pas aux moments du schéma");
   if (!memesValeurs(db.echelles.occasions, OCCASIONS)) {
     erreurs.push("echelles.occasions ne correspond pas aux occasions du schéma");
+  }
+  // Vestiaire : chaque ligne de filtres s'affiche une fois, et une seule.
+  const lignesDeFiltres = db.echelles.filtres_vestiaire.ordre_des_lignes;
+  if (new Set(lignesDeFiltres).size !== lignesDeFiltres.length || !memesValeurs(lignesDeFiltres, LIGNES_FILTRES)) {
+    erreurs.push("echelles.filtres_vestiaire.ordre_des_lignes doit citer chaque ligne (style, saison, intensite) une seule fois");
   }
 
   for (const p of db.parfums) {

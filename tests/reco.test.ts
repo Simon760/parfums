@@ -24,7 +24,10 @@ import type { Conditions, Moment, NiveauEtreSenti, NiveauVent, Occasion, Parfum,
 const rapport = validerCatalogue(JSON.parse(readFileSync("data/olfactotheque_db.json", "utf8")));
 const db = rapport.catalogue!;
 
-/** Résultats attendus du moteur v4, livrés avec la mise à jour 1.4 (calculés par la référence Python). */
+/**
+ * Résultats attendus du moteur v4 (calculés par la référence Python). Livrés avec la mise à jour 1.4 et repris
+ * tels quels dans la 1.5, qui ne touche pas au moteur : on les lit dans le fichier le plus récent.
+ */
 interface Scenario {
   id: string;
   libelle: string;
@@ -53,7 +56,7 @@ interface Scenario {
   };
 }
 type Points = { id: string; score: number }[];
-const attendus = JSON.parse(readFileSync("data/maj/olfactotheque_maj_v1.4.json", "utf8")).tests_moteur as {
+const attendus = JSON.parse(readFileSync("data/maj/olfactotheque_maj_v1.5.json", "utf8")).tests_moteur as {
   niveau_de_vent: { vent_moyen_kmh: number; rafales_kmh: number; niveau: NiveauVent }[];
   puissance_avec_impression: { puissance_de_la_fiche: 1 | 2 | 3 | 4; mon_sillage: number | null; ma_projection: number | null; puissance_utilisee: number }[];
   flacons_disponibles: { scenario: string; entree: Scenario["entree"]; disponibles: string[]; top3: Points; a_afficher: string[]; aucun_parfum_prevu: boolean; classement_complet: Points }[];
@@ -101,9 +104,9 @@ const casSignale = contexteDe(attendus.scenarios.find((s) => s.id === "cas-signa
 const avec = (m: Partial<DonneesPerso>): DonneesPerso => ({ ...donneesPersoVides("2026-12-12"), ...m });
 
 describe("moteur v4 — niveau de vent", () => {
-  it("la base 1.4.0 est valide, et son moteur est le v4", () => {
+  it("la base 1.5.0 est valide, et son moteur est le v4", () => {
     expect(rapport.erreurs).toEqual([]);
-    expect(db.meta.version).toBe("1.4.0");
+    expect(db.meta.version).toBe("1.5.0");
     expect(db.regles_reco.version_moteur).toBe(4);
   });
 
@@ -244,7 +247,7 @@ describe("moteur v4 — « être senti » : les trois priorités sur le cas sign
   });
 });
 
-describe("moteur v4 — les vingt-huit scénarios (base 1.4.0, goûts par défaut, priorité essentiel, journal vide, aucune impression)", () => {
+describe("moteur v4 — les vingt-huit scénarios (base 1.5.0, goûts par défaut, priorité essentiel, journal vide, aucune impression)", () => {
   it("les vingt-huit scénarios sont là : les vingt-deux de la 1.3, cinq au sport et un trajet en voiture", () => {
     expect(attendus.scenarios).toHaveLength(28);
     expect(attendus.scenarios.filter((s) => s.entree.occasion === "sport-plage").map((s) => s.id)).toEqual([

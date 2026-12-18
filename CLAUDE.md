@@ -4,8 +4,9 @@ Web app installable sur iPhone (PWA) qui gère la collection de parfums de Simon
 selon la météo et le moment, layering, journal de port. Usage strictement personnel.
 
 - Cahier des charges : [`docs/brief.md`](docs/brief.md). Mises à jour : [`docs/maj-1.2.md`](docs/maj-1.2.md)
-  (notes, règles peau, goûts), [`docs/maj-1.3.md`](docs/maj-1.3.md) (critère « être senti ») et
-  [`docs/maj-1.4.md`](docs/maj-1.4.md) (juste milieu selon l'occasion, « mes flacons ici », moteur v4).
+  (notes, règles peau, goûts), [`docs/maj-1.3.md`](docs/maj-1.3.md) (critère « être senti »),
+  [`docs/maj-1.4.md`](docs/maj-1.4.md) (juste milieu selon l'occasion, « mes flacons ici », moteur v4) et
+  [`docs/maj-1.5.md`](docs/maj-1.5.md) (filtres du vestiaire : style, saison, intensité).
 - Le catalogue est le fichier [`data/olfactotheque_db.json`](data/olfactotheque_db.json) : seule source des fiches.
 - Tout se dit en français, dans l'interface comme dans les échanges avec Simon (tutoiement).
 
@@ -50,35 +51,41 @@ où que ce soit, anglais dans l'interface, formulaire d'ajout de parfum dans l'a
 L'app ne modifie jamais la base. Partout, ce que Simon a saisi dans l'app passe devant la valeur de la
 base : son appréciation, ses notes, ses règles (elles s'ajoutent à celles de la base), sa grille de goûts, sa
 priorité « être senti ».
-Les photos prises dans l'app restent sur le téléphone (IndexedDB).
+Les photos prises dans l'app restent sur le téléphone (IndexedDB). Les filtres du vestiaire aussi
+(`olfacto.vestiaire.filtres`) : c'est un réglage d'écran, ni synchronisé, ni exporté.
 
 ## Organisation du code
 
 - `src/domaine/` : schéma (`schema.ts`, `listes.ts`), contrôles croisés (`controles.ts`), moteur
   (`reco.ts`), priorité des notes (`notes.ts`), règles peau en clair (`regles.ts`), détail des points
-  (`explication.ts`), flacons disponibles (`flacons.ts`). Sans interface ni réseau.
+  (`explication.ts`), flacons disponibles (`flacons.ts`), filtres du vestiaire (`filtres.ts`). Sans
+  interface ni réseau.
 - `src/etat/` : données d'usage. `perso.ts` (appréciations, impressions, règles, goûts et « être senti », ressenti du climat, flacons), `journal.ts`,
-  `reglages.ts` (villes, météo, vent choisi), `sauvegarde.ts` (export et import).
+  `reglages.ts` (villes, météo, vent choisi), `vestiaire.ts` (les filtres gardés sur le téléphone),
+  `sauvegarde.ts` (export et import).
 - `src/nuage/` : connexion et synchronisation Firestore (`fusion.ts` : la version la plus récente l'emporte).
 - `src/ecrans/`, `src/ui/` : l'interface.
 - `scripts/` : `valider.ts`, `maj.ts` + `maj-format.ts`, photos, icônes.
-- `tests/` : un fichier par sujet. Les résultats attendus du moteur sont lus dans
-  `data/maj/olfactotheque_maj_v1.4.json` (`tests_moteur`) : vingt-huit scénarios (classement complet et
-  scores, écartés trop puissants, `a_afficher`, `aucun_parfum_prevu`), les points « être senti » par
-  puissance, le cas de Rouen aux trois niveaux de priorité, et `flacons_disponibles` (dix flacons
-  d'exemple). Ils remplacent ceux de la 1.3.
+- `tests/` : un fichier par sujet. Les résultats attendus sont lus dans
+  `data/maj/olfactotheque_maj_v1.5.json` :
+  - `tests_moteur` (les mêmes qu'en 1.4, le moteur n'a pas changé) : vingt-huit scénarios (classement
+    complet et scores, écartés trop puissants, `a_afficher`, `aucun_parfum_prevu`), les points « être
+    senti » par puissance, le cas de Rouen aux trois niveaux de priorité, et `flacons_disponibles` (dix
+    flacons d'exemple) ;
+  - `tests_filtres` (`tests/filtres.test.ts`) : douze scénarios de filtres du vestiaire et les compteurs
+    des puces dans deux états.
 
 Les types TypeScript sont déduits du schéma zod : ne jamais les écrire à la main. Les objets sont
 stricts : une clé inconnue dans la base fait échouer `npm run valider`.
 
-## Schéma de la base (version 1.4.0)
+## Schéma de la base (version 1.5.0)
 
 Blocs de premier niveau : `meta`, `echelles`, `preferences`, `parfums[]`, `layerings`, `regles_reco`, `wishlist`.
 
 | Bloc | Contenu |
 | --- | --- |
 | `meta` | `titre`, `version`, `date`, `langue`, `nombre_de_parfums`, `methode[]`, `hors_base[]`, `historique_retires[]`, et un journal par version (`changements_v1_2`…). |
-| `echelles` | Définition des valeurs fermées : `puissance`, `niveau_preuve`, `fiabilite`, `climat`, `reco`, `saisons`, `moments`, `occasions`, depuis la 1.2 `note_globale`, `appreciation`, `regles_peau`, `impression_peau`, et depuis la 1.3 `etre_senti`. |
+| `echelles` | Définition des valeurs fermées : `puissance`, `niveau_preuve`, `fiabilite`, `climat`, `reco`, `saisons`, `moments`, `occasions`, depuis la 1.2 `note_globale`, `appreciation`, `regles_peau`, `impression_peau`, depuis la 1.3 `etre_senti`, et depuis la 1.5 `filtres_vestiaire` (`principe`, `ordre_des_lignes`, `lignes` : `style`, `saison`, `intensite` avec leurs libellés, `compteurs`, `memorisation`). |
 | `preferences` | Les goûts de Simon : `familles_de_gout` (8 familles, chacune avec ses accords), `accords_ignores`, `bandes` (5 bandes de température), `grille` (famille × bande, de −2 à +2), `modificateurs[]` (ajustements de contexte : `si`, `deltas`, `origine`, `actif`), `calcul`, et depuis la 1.3 `etre_senti` (`niveau` : `peu_important`, `important` ou `essentiel` ; `coefficients` : 0, 0,5 et 1 ; `origine`). |
 | `layerings` | `regles` (ordre, dosage, une huile, saturation Ambroxan) et `combos[]` (`base`, `dessus`, `accord_resultant`, `pourquoi`, `comment`, `quand`, `statut` : `valide`, `a_tester`, `a_eviter`). |
 | `regles_reco` | Moteur v4 : `version_moteur: 4`, `bandes_temperature_c`, `seuils` (dont `vent` et, depuis la 1.4, `temperature_ressentie_min_sport_c`), `principes`, `score` (le barème ; `score.etre_senti` remplace `score.puissance` et porte depuis la 1.4 `par_occasion`, `exclusion_raison`, `dosage_par_occasion` ; `score.occasion.strictes` et `ne_correspond_pas_par_occasion` ; `score.moment.ignore_pour_occasions`), `garde_fous`, `dosage`, `application`. |
@@ -258,11 +265,45 @@ ville de 0 : `DECALAGES_DE_DEPART` dans `src/etat/perso.ts`.
   décalage de 0, le moteur est exactement celui de la référence (c'est l'hypothèse des vingt-huit scénarios).
 - Le décalage est une donnée personnelle (fiche `climat-<ville>`), synchronisée et exportée comme les autres.
 
+## Le vestiaire : trois lignes de filtres (depuis la 1.5)
+
+Simon : « Je veux en dessous une deuxième ligne pour les saisons, une troisième pour l'intensité, et
+pouvoir additionner tous ces filtres. Exemple : Coup de cœur + Hiver + Très fort. » La règle est dans
+`src/domaine/filtres.ts` (portage de la référence de `docs/maj-1.5.md`, §4), l'écran dans
+`src/ecrans/Vestiaire.tsx`, les libellés dans `echelles.filtres_vestiaire`.
+
+- **Trois lignes** : Style (« Tous », « Coup de cœur », puis les sept grandes familles de `familles.ts`),
+  Saison (`usage.saisons`), Intensité (« Léger », « Modéré », « Fort », « Très fort »). Le nom de la ligne
+  reste à gauche, les puces défilent sur une seule ligne.
+- **Entre les lignes « et », dans une ligne « ou ».** Une ligne sans choix ne filtre rien. Coup de cœur
+  (appréciation de 5, celle de l'app devant celle de la base) s'ajoute aux familles en « et ».
+- **La règle des familles** (`styleOk`) est celle d'avant la 1.5 : chaque parfum est rangé dans une seule
+  grande famille (`GROUPE_PAR_PARFUM`). Elle acceptait un seul choix ; elle en accepte plusieurs.
+- **Intensité** : la puissance utilisée par le moteur (`projectionUtilisee` dans `notes.ts`, la fonction
+  même que `reco.ts` appelle). Quand Simon note un parfum sur sa peau, il change de case tout seul ; la
+  carte dit alors « Très fort · ma peau ».
+- **« Tous » / « Toutes »** est allumé quand rien n'est choisi dans sa ligne, et ne vide que sa ligne.
+  Toucher une puce allumée l'éteint.
+- **Compteurs** (`compteur`) : chaque puce éteinte affiche le nombre de parfums que l'écran montrerait si
+  Simon la touchait, recherche et feuille « Filtres et tri » comprises. À 0, elle est grisée et ne se
+  touche pas.
+- **Sous les lignes** : le nombre de parfums affichés et, dès qu'un filtre est actif, « Effacer les
+  filtres » (les trois lignes et la feuille ; la recherche a sa croix, le tri ne bouge pas). Aucun
+  résultat : « Aucun parfum ne coche tous ces filtres ».
+- **Mémoire** (`src/etat/vestiaire.ts`) : les trois lignes sont gardées sur le téléphone
+  (`olfacto.vestiaire.filtres`) et retrouvées à la prochaine ouverture. `lireFiltres` ignore une valeur
+  qui n'existe plus. La recherche, le tri et la feuille ne durent que le temps de la session.
+- La feuille « Filtres et tri » garde le tri et les autres filtres (mes flacons, moment, occasion,
+  statut, appréciation, mes notes, format, fiabilité). Son « Coup de cœur » et la puce de la ligne Style
+  sont un seul et même choix.
+- L'ordre des parfums et la présence des huiles ne changent pas.
+
 ## Mettre à jour la base : `npm run maj -- <fichier>`
 
 Un fichier de mise à jour (`data/maj/*.json`) dit la version attendue et la version produite, puis des
 opérations : par parfum `definir` (chemins pointés), `ajouter_a_la_liste`, `supprimer` ; des blocs
-entiers (`preferences`, `regles_reco`) ; des opérations sur `echelles` et `meta`.
+entiers (`preferences`, `regles_reco`) ; des opérations sur `echelles` et `meta`. Les clés
+`tests_moteur` et `tests_filtres` sont lues par les tests et jamais écrites dans la base.
 
 - Le script vérifie la version de départ ; si la base est déjà à la version d'arrivée, il ne fait rien.
 - Identifiant inconnu ou chemin absent : il s'arrête sans rien écrire. Le dire à Simon.

@@ -1,14 +1,29 @@
-import { useMemo, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { catalogue, correspond, parfums } from "../domaine/catalogue";
-import { GROUPES, GROUPE_PAR_PARFUM, type GroupeId } from "../domaine/familles";
+import { GROUPES } from "../domaine/familles";
+import {
+  appreciationDe,
+  basculer,
+  compteur,
+  estActive,
+  filtreActif,
+  filtrer,
+  INTENSITES,
+  intensiteDe,
+  ligneVide,
+  viderLigne,
+  type LigneDeFiltres,
+  type PuceFiltre,
+} from "../domaine/filtres";
 import { estDisponible, OU_EST_LE_FLACON, OU_JE_SUIS, type LieuFlacon } from "../domaine/flacons";
 import { APPRECIATIONS, MOMENTS, OCCASIONS, SAISONS } from "../domaine/listes";
-import { noteRetenue, notesPeauDe, puissanceUtilisee, type Critere, type NotesPeau } from "../domaine/notes";
-import type { Appreciation, Moment, Occasion, Parfum, Saison } from "../domaine/schema";
-import { demiPoint, LIBELLE_MOMENT, LIBELLE_OCCASION, LIBELLE_SAISON, nombre } from "../domaine/texte";
+import { noteRetenue, notesPeauDe, type Critere, type NotesPeau } from "../domaine/notes";
+import type { Appreciation, Moment, Occasion, Parfum, Puissance } from "../domaine/schema";
+import { demiPoint, LIBELLE_MOMENT, LIBELLE_OCCASION, nombre } from "../domaine/texte";
 import { journal } from "../etat/journal";
 import { endroitDe, estNote, usePerso, type VuePerso } from "../etat/perso";
 import { creerStock, useStock } from "../etat/stock";
+import { changerFiltres, effacerFiltres, useFiltresVestiaire } from "../etat/vestiaire";
 import { Lien } from "../routeur";
 import { Badge, PastilleFamille, Puce, Titre, Vide } from "../ui/Composants";
 import { Feuille } from "../ui/Feuille";
@@ -19,17 +34,19 @@ import { libelleAppreciation } from "../ui/Perso";
 
 type Tri = "nom" | "dernier" | "frequence" | "appreciation" | "mes_notes" | "tenue" | "sillage" | "puissance" | "annee";
 
+/**
+ * La recherche, le tri et les filtres de la feuille « Filtres et tri ». Les trois lignes de puces (Style,
+ * Saison, Intensité) sont à part : `FiltresVestiaire`, gardés sur le téléphone (`etat/vestiaire.ts`).
+ */
 interface Filtres {
   requete: string;
-  famille: GroupeId | null;
-  saison: Saison | null;
   moment: Moment | null;
   occasion: Occasion | null;
   statut: "original" | "dupe" | null;
-  appreciation: Appreciation | null;
+  /** De 1 à 4. Le 5 est la puce « Coup de cœur » de la ligne Style : un seul choix pour les deux. */
+  appreciation: Exclude<Appreciation, 5> | null;
   /** « notes » : ceux dont j'ai noté la tenue, le sillage ou la projection ; « a_noter » : les autres. */
   mesNotes: "notes" | "a_noter" | null;
-  puissance: 1 | 2 | 3 | 4 | null;
   format: "spray" | "huile" | null;
   fiabilite: "haute" | "moyenne" | "faible" | null;
   /** « ici » : les flacons que j'ai là où je suis ; « ailleurs » : ceux qui sont restés de l'autre côté. */
@@ -37,21 +54,9 @@ interface Filtres {
   tri: Tri;
 }
 
-const SANS_FILTRE: Filtres = {
-  requete: "",
-  famille: null,
-  saison: null,
-  moment: null,
-  occasion: null,
-  statut: null,
-  appreciation: null,
-  mesNotes: null,
-  puissance: null,
-  format: null,
-  fiabilite: null,
-  flacon: null,
-  tri: "nom",
-};
+/** Les filtres de la feuille, tous éteints. */
+const FEUILLE_VIDE = { moment: null, occasion: null, statut: null, appreciation: null, mesNotes: null, format: null, fiabilite: null, flacon: null } as const;
+const SANS_FILTRE: Filtres = { requete: "", ...FEUILLE_VIDE, tri: "nom" };
 
 /** Gardés le temps de la session : on retrouve sa recherche en revenant d'une fiche. */
 const filtres = creerStock<Filtres>(SANS_FILTRE);
@@ -68,16 +73,20 @@ const TRIS: { valeur: Tri; libelle: string }[] = [
   { valeur: "annee", libelle: "Année" },
 ];
 
-const PUISSANCES = [1, 2, 3, 4] as const;
-/** « Léger : parfum de peau, à revaporiser. » → « Léger » : le mot vient du catalogue. */
-const libellePuissance = (n: 1 | 2 | 3 | 4) => catalogue.echelles.puissance[String(n) as "1" | "2" | "3" | "4"].split(" :")[0]!;
+/** Les lignes de puces, leurs noms et leurs libellés : tout vient de `echelles.filtres_vestiaire`. */
+const LIGNES = catalogue.echelles.filtres_vestiaire;
+/** « Léger », « Modéré », « Fort », « Très fort ». */
+const libelleIntensite = (n: Puissance) => LIGNES.lignes.intensite.choix[String(n) as "1" | "2" | "3" | "4"];
 
+/** Les filtres réglés dans la feuille. Le coup de cœur n'en est pas : il est visible sur la ligne Style. */
 function nombreDeFiltres(f: Filtres): number {
-  return [f.saison, f.moment, f.occasion, f.statut, f.appreciation, f.mesNotes, f.puissance, f.format, f.fiabilite, f.flacon].filter((x) => x !== null).length;
+  return [f.moment, f.occasion, f.statut, f.appreciation, f.mesNotes, f.format, f.fiabilite, f.flacon].filter((x) => x !== null).length;
 }
 
 const peauDe = (vue: VuePerso, p: Parfum): NotesPeau | null => notesPeauDe(p, vue.notes[p.id]);
-const appreciationDe = (vue: VuePerso, p: Parfum): Appreciation | null => vue.appreciation[p.id] ?? p.perso.appreciation;
+
+/** « 8 parfums », « 1 parfum », « Aucun parfum ». */
+const tantDeParfums = (n: number) => (n === 0 ? "Aucun parfum" : `${n} parfum${n > 1 ? "s" : ""}`);
 
 /** Tenue ou sillage d'un parfum, avec la priorité commune : ma peau, puis le site, puis la note globale. */
 function noteDe(vue: VuePerso, p: Parfum, critere: Critere): number | null {
@@ -106,15 +115,17 @@ function mentionDuTri(vue: VuePerso, p: Parfum, tri: Tri): string | null {
     return m === null ? "À noter" : `Mes notes : ${nombre(m, 1)} en moyenne`;
   }
   if (tri === "appreciation") {
-    const a = appreciationDe(vue, p);
+    const a = appreciationDe(p, vue);
     return a ? libelleAppreciation(a) : "Pas encore d'appréciation";
   }
-  if (tri === "puissance") return `Puissance ${puissanceUtilisee(p, peauDe(vue, p))} sur 4`;
+  // Tri par puissance : la tuile dit déjà l'intensité.
   return null;
 }
 
 export function Vestiaire() {
   const f = useStock(filtres);
+  /** Les trois lignes de puces : retrouvées telles que je les ai laissées. */
+  const lignes = useFiltresVestiaire();
   const entrees = useStock(journal);
   const vue = usePerso();
   const [feuille, setFeuille] = useState(false);
@@ -132,44 +143,105 @@ export function Vestiaire() {
     return { dernier, fois };
   }, [entrees]);
 
-  const liste = useMemo(() => {
+  /**
+   * Les parfums qui passent la recherche et la feuille, avant les trois lignes de puces. Les compteurs des
+   * puces partent de là : le nombre affiché est celui que l'écran montrerait vraiment.
+   */
+  const candidats = useMemo(() => {
     const garde = (p: Parfum) =>
       (!f.requete.trim() || correspond(p, f.requete)) &&
-      (!f.famille || GROUPE_PAR_PARFUM[p.id] === f.famille) &&
-      (!f.saison || p.usage.saisons.includes(f.saison)) &&
       (!f.moment || p.usage.moments.includes(f.moment)) &&
       (!f.occasion || p.usage.occasions.includes(f.occasion)) &&
       (!f.statut || p.perso.statut === f.statut) &&
-      (!f.appreciation || appreciationDe(vue, p) === f.appreciation) &&
       (!f.mesNotes || estNote(vue, p.id) === (f.mesNotes === "notes")) &&
-      (!f.puissance || puissanceUtilisee(p, peauDe(vue, p)) === f.puissance) &&
       (!f.format || p.format === f.format) &&
       (!f.fiabilite || p.fiabilite.niveau === f.fiabilite) &&
       (!f.flacon || estDisponible(vue.flacons[p.id], ici) === (f.flacon === "ici"));
+    const tous = parfums.filter(garde);
+    // « Mon appréciation » de la feuille et la puce « Coup de cœur » sont un seul choix : toucher la puce
+    // remplace l'appréciation choisie. Son compteur part donc de la liste sans ce filtre.
+    return { tous, selonAppreciation: f.appreciation ? tous.filter((p) => appreciationDe(p, vue) === f.appreciation) : tous };
+  }, [f, vue, ici]);
+
+  const liste = useMemo(() => {
     const parNom = (a: Parfum, b: Parfum) => a.nom.localeCompare(b.nom, "fr");
     const tris: Record<Tri, (a: Parfum, b: Parfum) => number> = {
       nom: parNom,
       dernier: (a, b) => (usage.dernier.get(b.id) ?? "").localeCompare(usage.dernier.get(a.id) ?? "") || parNom(a, b),
       frequence: (a, b) => (usage.fois.get(b.id) ?? 0) - (usage.fois.get(a.id) ?? 0) || parNom(a, b),
-      appreciation: (a, b) => (appreciationDe(vue, b) ?? 0) - (appreciationDe(vue, a) ?? 0) || parNom(a, b),
+      appreciation: (a, b) => (appreciationDe(b, vue) ?? 0) - (appreciationDe(a, vue) ?? 0) || parNom(a, b),
       // Les parfums sans note passent après les autres.
       mes_notes: (a, b) => (moyenneDeMesNotes(vue, b) ?? -1) - (moyenneDeMesNotes(vue, a) ?? -1) || parNom(a, b),
       tenue: (a, b) => (noteDe(vue, b, "tenue") ?? -1) - (noteDe(vue, a, "tenue") ?? -1) || parNom(a, b),
       sillage: (a, b) => (noteDe(vue, b, "sillage") ?? -1) - (noteDe(vue, a, "sillage") ?? -1) || parNom(a, b),
-      puissance: (a, b) => puissanceUtilisee(b, peauDe(vue, b)) - puissanceUtilisee(a, peauDe(vue, a)) || parNom(a, b),
+      puissance: (a, b) => intensiteDe(b, vue).puissance - intensiteDe(a, vue).puissance || parNom(a, b),
       annee: (a, b) => (b.annee ?? 0) - (a.annee ?? 0) || parNom(a, b),
     };
-    return parfums.filter(garde).sort(tris[f.tri]);
-  }, [f, usage, vue, ici]);
+    return filtrer(candidats.selonAppreciation, lignes, vue).sort(tris[f.tri]);
+  }, [candidats, lignes, f.tri, usage, vue]);
 
-  const actifs = nombreDeFiltres(f);
-  const filtre = actifs > 0 || f.famille !== null || f.requete.trim() !== "";
+  /** Une puce : allumée, ou éteinte avec le nombre de parfums que j'obtiendrais en la touchant. */
+  const puce = (cle: string, cible: PuceFiltre, contenu: ReactNode, nom: string) => {
+    const active = estActive(lignes, cible);
+    const n = active ? null : compteur(cible.ligne === "coupDeCoeur" ? candidats.tous : candidats.selonAppreciation, lignes, cible, vue);
+    return (
+      <Puce
+        key={cle}
+        actif={active}
+        grisee={n === 0}
+        libelle={n === null ? nom : `${nom} : ${tantDeParfums(n).toLowerCase()}`}
+        onClick={() => {
+          if (cible.ligne === "coupDeCoeur" && !active) modifier({ appreciation: null });
+          changerFiltres((avant) => basculer(avant, cible));
+        }}
+      >
+        {contenu}
+        {n !== null && <span className="text-[12.5px] font-medium tabular-nums opacity-60">{n}</span>}
+      </Puce>
+    );
+  };
+
+  const puces: Record<LigneDeFiltres, ReactNode[]> = {
+    style: [
+      puce(
+        "coeur",
+        { ligne: "coupDeCoeur" },
+        <>
+          <IcCoeur plein taille={14} className="text-accent-fort" />
+          Coup de cœur
+        </>,
+        "Coup de cœur",
+      ),
+      ...GROUPES.map((g) =>
+        puce(
+          g.id,
+          { ligne: "styles", valeur: g.id },
+          <>
+            <span className="size-2 rounded-full" style={{ background: g.couleur }} />
+            {g.libelle}
+          </>,
+          g.libelle,
+        ),
+      ),
+    ],
+    saison: SAISONS.map((s) => puce(s, { ligne: "saisons", valeur: s }, LIGNES.lignes.saison.choix[s], LIGNES.lignes.saison.choix[s])),
+    intensite: INTENSITES.map((n) => puce(String(n), { ligne: "intensites", valeur: n }, libelleIntensite(n), libelleIntensite(n))),
+  };
+  /** « Tous » pour le style, « Toutes » pour les saisons et les intensités. */
+  const tout: Record<LigneDeFiltres, string> = { style: "Tous", saison: LIGNES.lignes.saison.tous, intensite: LIGNES.lignes.intensite.tous };
+
+  const dansLaFeuille = nombreDeFiltres(f);
+  const filtre = filtreActif(lignes) || dansLaFeuille > 0;
+  const recherche = f.requete.trim() !== "";
+  /** Éteint les trois lignes et la feuille. La recherche a sa croix, le tri ne bouge pas. */
+  const effacer = () => {
+    effacerFiltres();
+    modifier(FEUILLE_VIDE);
+  };
 
   return (
     <>
-      <Titre sur="Ma collection" sous={`${parfums.length} parfums`}>
-        Vestiaire
-      </Titre>
+      <Titre sur="Ma collection">Vestiaire</Titre>
 
       <div className="mt-5 flex gap-2 px-5">
         <label className="flex min-h-[52px] min-w-0 flex-1 items-center gap-3 rounded-full bg-surface pr-1.5 pl-4.5">
@@ -192,76 +264,123 @@ export function Vestiaire() {
         <button
           type="button"
           onClick={() => setFeuille(true)}
-          aria-label={actifs ? `Filtres et tri : ${actifs} filtre${actifs > 1 ? "s" : ""}` : "Filtres et tri"}
-          className={`presse relative inline-flex size-[52px] shrink-0 items-center justify-center rounded-full ${actifs ? "bg-encre text-sur-encre" : "bg-surface text-texte-2"}`}
+          aria-label={dansLaFeuille ? `Filtres et tri : ${dansLaFeuille} filtre${dansLaFeuille > 1 ? "s" : ""}` : "Filtres et tri"}
+          className={`presse relative inline-flex size-[52px] shrink-0 items-center justify-center rounded-full ${dansLaFeuille ? "bg-encre text-sur-encre" : "bg-surface text-texte-2"}`}
         >
           <IcCurseurs taille={20} />
-          {actifs > 0 && (
+          {dansLaFeuille > 0 && (
             <span className="absolute -top-0.5 -right-0.5 inline-flex size-5 items-center justify-center rounded-full bg-accent text-[11px] font-bold text-sur-accent">
-              {actifs}
+              {dansLaFeuille}
             </span>
           )}
         </button>
       </div>
 
-      <div className="defile mt-2.5 flex gap-2 px-5">
-        <Puce actif={f.famille === null} onClick={() => modifier({ famille: null })}>
-          Toutes
-        </Puce>
-        <Puce actif={f.appreciation === 5} onClick={() => modifier({ appreciation: f.appreciation === 5 ? null : 5 })}>
-          <IcCoeur plein taille={14} className="text-accent-fort" />
-          Coups de cœur
-        </Puce>
-        {GROUPES.map((g) => (
-          <Puce key={g.id} actif={f.famille === g.id} onClick={() => modifier({ famille: f.famille === g.id ? null : g.id })}>
-            <span className="size-2 rounded-full" style={{ background: g.couleur }} />
-            {g.libelle}
-          </Puce>
+      {/* Trois lignes de puces. Entre les lignes « et », dans une ligne « ou ». Le nom reste à gauche, les puces défilent. */}
+      <div className="mt-3 flex flex-col gap-1.5">
+        {LIGNES.ordre_des_lignes.map((ligne) => (
+          <LigneDePuces key={ligne} nom={LIGNES.lignes[ligne].libelle} filtre={!ligneVide(lignes, ligne)}>
+            <Puce actif={ligneVide(lignes, ligne)} onClick={() => changerFiltres((avant) => viderLigne(avant, ligne))}>
+              {tout[ligne]}
+            </Puce>
+            {puces[ligne]}
+          </LigneDePuces>
         ))}
       </div>
 
-      <p className="mt-5 px-5 text-[12.5px] font-medium text-sourdine" aria-live="polite">
-        {liste.length === parfums.length ? "Toute la collection" : `${liste.length} sur ${parfums.length}`}
-        {f.tri !== "nom" && ` · tri : ${TRIS.find((t) => t.valeur === f.tri)!.libelle.toLowerCase()}`}
-      </p>
+      <div className="mt-3 flex min-h-11 items-center justify-between gap-3 px-5">
+        <p className="text-[12.5px] font-medium text-sourdine" aria-live="polite">
+          {tantDeParfums(liste.length)}
+          {liste.length > 0 && liste.length < parfums.length && ` sur ${parfums.length}`}
+          {f.tri !== "nom" && ` · tri : ${TRIS.find((t) => t.valeur === f.tri)!.libelle.toLowerCase()}`}
+        </p>
+        {filtre && (
+          <button type="button" onClick={effacer} className="min-h-11 shrink-0 text-[12.5px] font-semibold text-texte-2 underline decoration-trait-fort underline-offset-4">
+            Effacer les filtres
+          </button>
+        )}
+      </div>
 
-      {liste.length === 0 ? (
-        <Vide
-          titre="Rien dans le vestiaire"
-          action={
-            <button type="button" onClick={() => filtres.ecrire(SANS_FILTRE)} className="presse inline-flex min-h-12 items-center rounded-full bg-encre px-6 text-[14.5px] font-bold text-sur-encre">
-              Tout réafficher
-            </button>
-          }
-        >
-          Aucun parfum de la collection ne correspond. La recherche ne porte que sur mes flacons.
-        </Vide>
-      ) : (
-        <ul className="mt-3 grid grid-cols-2 gap-x-3 gap-y-7 px-5">
+      {liste.length > 0 ? (
+        <ul className="mt-1 grid grid-cols-2 gap-x-3 gap-y-7 px-5">
           {liste.map((p, i) => (
             <li key={p.id} className="min-w-0">
               <Tuile
                 parfum={p}
                 prioritaire={i < 4}
-                coupDeCoeur={appreciationDe(vue, p) === 5}
+                coupDeCoeur={appreciationDe(p, vue) === 5}
+                intensite={intensiteDe(p, vue)}
                 mention={mentionDuTri(vue, p, f.tri)}
                 reste={estDisponible(vue.flacons[p.id], ici) ? null : (vue.flacons[p.id] ?? null)}
               />
             </li>
           ))}
         </ul>
+      ) : filtre ? (
+        <Vide
+          titre="Aucun parfum ne coche tous ces filtres"
+          action={
+            <button type="button" onClick={effacer} className="presse inline-flex min-h-12 items-center rounded-full bg-encre px-6 text-[14.5px] font-bold text-sur-encre">
+              Effacer les filtres
+            </button>
+          }
+        >
+          {recherche ? `Ma recherche « ${f.requete.trim()} » compte aussi.` : "Retire une puce, ou efface tout."}
+        </Vide>
+      ) : (
+        <Vide
+          titre="Rien dans le vestiaire"
+          action={
+            <button type="button" onClick={() => modifier({ requete: "" })} className="presse inline-flex min-h-12 items-center rounded-full bg-encre px-6 text-[14.5px] font-bold text-sur-encre">
+              Tout réafficher
+            </button>
+          }
+        >
+          Aucun parfum de la collection ne correspond. La recherche ne porte que sur mes flacons.
+        </Vide>
       )}
 
-      {filtre && liste.length > 0 && (
+      {(filtre || recherche) && liste.length > 0 && (
         <p className="mt-9 text-center">
-          <button type="button" onClick={() => filtres.ecrire({ ...SANS_FILTRE, tri: f.tri })} className="presse min-h-11 rounded-full bg-surface px-5 text-[13.5px] font-semibold text-texte-2">
+          <button
+            type="button"
+            onClick={() => {
+              effacer();
+              modifier({ requete: "" });
+            }}
+            className="presse min-h-11 rounded-full bg-surface px-5 text-[13.5px] font-semibold text-texte-2"
+          >
             Réafficher toute la collection
           </button>
         </p>
       )}
 
-      {feuille && <FeuilleFiltres f={f} modifier={modifier} onFermer={() => setFeuille(false)} resultat={liste.length} ici={OU_JE_SUIS[ici]} />}
+      {feuille && <FeuilleFiltres f={f} coupDeCoeur={lignes.coupDeCoeur} modifier={modifier} onFermer={() => setFeuille(false)} resultat={liste.length} ici={OU_JE_SUIS[ici]} />}
     </>
+  );
+}
+
+/** Une ligne de filtres : son nom reste à gauche, ses puces défilent sur une seule ligne. */
+function LigneDePuces({ nom, filtre, children }: { nom: string; /** Vrai si un choix est fait dans la ligne. */ filtre: boolean; children: ReactNode }) {
+  const bande = useRef<HTMLDivElement>(null);
+  // En rouvrant le vestiaire, la première puce allumée est amenée à l'écran : un filtre retrouvé ne reste pas caché.
+  useLayoutEffect(() => {
+    const el = bande.current;
+    const allumee = el?.querySelector<HTMLElement>('button[aria-pressed="true"]');
+    if (!el || !allumee) return;
+    const depasse = allumee.getBoundingClientRect().right - el.getBoundingClientRect().right + 20;
+    if (depasse > 0) el.scrollLeft += depasse;
+  }, []);
+  return (
+    <div role="group" aria-label={nom} className="flex items-center">
+      <p aria-hidden className={`w-[74px] shrink-0 pl-5 text-[12px] font-semibold whitespace-nowrap transition-colors duration-200 ${filtre ? "text-texte" : "text-sourdine"}`}>
+        {nom}
+      </p>
+      {/* Les puces qui passent sous le nom de la ligne s'estompent au lieu d'être coupées net. */}
+      <div ref={bande} className="defile flex min-w-0 flex-1 gap-2 pr-5 pl-3.5 [mask-image:linear-gradient(to_right,transparent,#000_14px)]">
+        {children}
+      </div>
+    </div>
   );
 }
 
@@ -269,12 +388,15 @@ function Tuile({
   parfum: p,
   prioritaire,
   coupDeCoeur,
+  intensite,
   mention,
   reste,
 }: {
   parfum: Parfum;
   prioritaire: boolean;
   coupDeCoeur: boolean;
+  /** La puissance utilisée par le moteur ; `surMaPeau` quand elle vient de mon impression. */
+  intensite: { puissance: Puissance; surMaPeau: boolean };
   mention: string | null;
   /** Où le flacon est resté, s'il n'est pas avec moi là où je suis. */
   reste: LieuFlacon | null;
@@ -298,6 +420,10 @@ function Tuile({
       <p className="mt-2 text-[12.5px] font-medium text-texte-2">
         <PastilleFamille idParfum={p.id} />
         {p.perso.reco === "en_pause" && <span className="text-sourdine"> · en pause</span>}
+      </p>
+      <p className="mt-1 text-[12.5px] leading-snug font-medium text-texte-2">
+        {libelleIntensite(intensite.puissance)}
+        {intensite.surMaPeau && <span className="text-accent-fort"> · ma peau</span>}
       </p>
       {reste && <p className="mt-1 text-[12px] leading-snug text-sourdine">Resté {OU_EST_LE_FLACON[reste]}</p>}
       {mention && <p className="mt-1.5 text-[12px] leading-snug font-semibold text-accent-fort tabular-nums">{mention}</p>}
@@ -332,12 +458,15 @@ function Rangee<T extends string | number>({
 
 function FeuilleFiltres({
   f,
+  coupDeCoeur,
   modifier,
   onFermer,
   resultat,
   ici,
 }: {
   f: Filtres;
+  /** La puce « Coup de cœur » de la ligne Style : c'est le 5 de « Mon appréciation ». */
+  coupDeCoeur: boolean;
   modifier: (m: Partial<Filtres>) => void;
   onFermer: () => void;
   resultat: number;
@@ -366,7 +495,6 @@ function FeuilleFiltres({
         ]}
         onChange={(flacon) => modifier({ flacon })}
       />
-      <Rangee titre="Saison" valeur={f.saison} options={SAISONS.map((s) => ({ valeur: s, libelle: LIBELLE_SAISON[s] }))} onChange={(saison) => modifier({ saison })} />
       <Rangee titre="Moment" valeur={f.moment} options={MOMENTS.map((m) => ({ valeur: m, libelle: LIBELLE_MOMENT[m] }))} onChange={(moment) => modifier({ moment })} />
       <Rangee titre="Occasion" valeur={f.occasion} options={OCCASIONS.map((o) => ({ valeur: o, libelle: LIBELLE_OCCASION[o] }))} onChange={(occasion) => modifier({ occasion })} />
       <Rangee
@@ -380,9 +508,12 @@ function FeuilleFiltres({
       />
       <Rangee
         titre="Mon appréciation"
-        valeur={f.appreciation}
+        valeur={coupDeCoeur ? 5 : f.appreciation}
         options={[...APPRECIATIONS].reverse().map((n) => ({ valeur: n, libelle: libelleAppreciation(n) }))}
-        onChange={(appreciation) => modifier({ appreciation })}
+        onChange={(note) => {
+          changerFiltres((avant) => ({ ...avant, coupDeCoeur: note === 5 }));
+          modifier({ appreciation: note === 5 ? null : note });
+        }}
       />
       <Rangee
         titre="Mes notes sur ma peau"
@@ -393,7 +524,6 @@ function FeuilleFiltres({
         ]}
         onChange={(mesNotes) => modifier({ mesNotes })}
       />
-      <Rangee titre="Puissance" valeur={f.puissance} options={PUISSANCES.map((n) => ({ valeur: n, libelle: libellePuissance(n) }))} onChange={(puissance) => modifier({ puissance })} />
       <Rangee
         titre="Format"
         valeur={f.format}
@@ -417,7 +547,10 @@ function FeuilleFiltres({
       <div className="pied-feuille -mx-5 mt-7 flex gap-2.5 bg-haut px-5 pt-3">
         <button
           type="button"
-          onClick={() => modifier({ saison: null, moment: null, occasion: null, statut: null, appreciation: null, mesNotes: null, puissance: null, format: null, fiabilite: null, flacon: null })}
+          onClick={() => {
+            modifier(FEUILLE_VIDE);
+            if (coupDeCoeur) changerFiltres((avant) => ({ ...avant, coupDeCoeur: false }));
+          }}
           className="presse min-h-[52px] flex-1 rounded-full bg-surface-2 text-[14.5px] font-bold"
         >
           Effacer

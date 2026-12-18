@@ -28,7 +28,7 @@ interface Cas {
   aucun_parfum_prevu: boolean;
   classement_complet: { id: string; score: number }[];
 }
-const reference: Cas[] = JSON.parse(readFileSync("data/maj/olfactotheque_maj_v1.4.json", "utf8")).tests_moteur.flacons_disponibles;
+const reference: Cas[] = JSON.parse(readFileSync("data/maj/olfactotheque_maj_v1.5.json", "utf8")).tests_moteur.flacons_disponibles;
 /** Les dix flacons de l'exemple : ceux que Simon aurait avec lui en France. */
 const DIX = reference[0]!.disponibles;
 const contexteDe = (e: Cas["entree"]): Contexte => ({

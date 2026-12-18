@@ -36,3 +36,5 @@ export const NIVEAUX_ETRE_SENTI = ["peu_important", "important", "essentiel"] as
 export const EFFETS_REGLE = ["ecarter", "malus", "dosage"] as const;
 export const CONFIANCES = ["moyenne", "faible"] as const;
 export const APPRECIATIONS = [1, 2, 3, 4, 5] as const;
+/** Les lignes de filtres du vestiaire, dans l'ordre où elles peuvent s'afficher (`echelles.filtres_vestiaire`). */
+export const LIGNES_FILTRES = ["style", "saison", "intensite"] as const;

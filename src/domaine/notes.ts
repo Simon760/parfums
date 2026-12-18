@@ -71,6 +71,14 @@ export function puissanceUtilisee(p: Parfum, peau: NotesPeau | null): Puissance 
   return puissanceAttendue(notes.reduce((a, b) => a + b, 0) / notes.length);
 }
 
+/**
+ * La puissance utilisée, et d'où elle vient : `surMaPeau` quand Simon a noté son sillage ou sa projection.
+ * Une seule fonction pour le moteur (« être senti ») et pour le vestiaire (la ligne Intensité).
+ */
+export function projectionUtilisee(p: Parfum, peau: NotesPeau | null): { puissance: Puissance; surMaPeau: boolean } {
+  return { puissance: puissanceUtilisee(p, peau), surMaPeau: peau?.sillage != null || peau?.projection != null };
+}
+
 /** Écart entre la note de Simon et celle des avis ; `null` sous 2 points, ou s'il manque l'une des deux. */
 export function ecartAvecLesAvis(p: Parfum, critere: Critere, peau: NotesPeau | null): number | null {
   const mienne = peau?.[critere];

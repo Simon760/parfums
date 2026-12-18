@@ -88,23 +88,71 @@ describe("npm run maj — format des mises à jour", () => {
   });
 });
 
-describe("mise à jour 1.4 livrée", () => {
-  const fichier = JSON.parse(readFileSync("data/maj/olfactotheque_maj_v1.4.json", "utf8"));
+describe("mise à jour 1.5 livrée", () => {
+  const fichier = JSON.parse(readFileSync("data/maj/olfactotheque_maj_v1.5.json", "utf8"));
   const actuelle = JSON.parse(readFileSync("data/olfactotheque_db.json", "utf8"));
 
-  it("la base du dépôt est en 1.4.0 : relancer la mise à jour ne fait rien", () => {
-    expect(appliquerMaj(actuelle, fichier)).toEqual({ etat: "deja_a_jour", version: "1.4.0" });
+  it("la base du dépôt est en 1.5.0 : relancer la mise à jour ne fait rien", () => {
+    expect(appliquerMaj(actuelle, fichier)).toEqual({ etat: "deja_a_jour", version: "1.5.0" });
   });
 
   it("la base du dépôt porte exactement ce que la mise à jour définit", () => {
-    // On remet la base en 1.3.0 : réappliquer la mise à jour ne doit plus rien avoir à changer, sauf la version.
+    // On remet la base en 1.4.0 : réappliquer la mise à jour ne doit plus rien avoir à changer, sauf la version.
     const remise = structuredClone(actuelle);
-    remise.meta.version = "1.3.0";
+    remise.meta.version = "1.4.0";
     const r = appliquerMaj(remise, fichier);
     if (r.etat !== "appliquee") throw new Error("mise à jour non appliquée");
     expect(r.changements.map((c) => `${c.ou} · ${c.chemin}`)).toEqual(["bloc meta · version"]);
     expect(r.base).toEqual(actuelle);
     expect(validerCatalogue(r.base).erreurs).toEqual([]);
+  });
+
+  it("seuls « echelles » et « meta » changent : ni parfum, ni goûts, ni barème", () => {
+    expect(fichier.parfums).toEqual({});
+    expect(Object.keys(fichier.blocs).sort()).toEqual(["echelles", "meta"]);
+    expect(Object.keys(fichier.blocs.echelles.definir)).toEqual(["filtres_vestiaire"]);
+    expect(Object.keys(fichier.blocs.meta.definir).sort()).toEqual(["changements_v1_5", "date", "version"]);
+    // Sans la nouvelle échelle ni le journal de la 1.5, il reste la base 1.4.0, à la date près.
+    const avant = JSON.parse(readFileSync("data/maj/olfactotheque_maj_v1.4.json", "utf8"));
+    const sans = structuredClone(actuelle);
+    delete sans.echelles.filtres_vestiaire;
+    delete sans.meta.changements_v1_5;
+    expect(sans.meta.changements_v1_4).toEqual(avant.blocs.meta.definir.changements_v1_4);
+    expect(sans.regles_reco).toEqual(avant.blocs.regles_reco);
+    expect(sans.preferences).toEqual(avant.blocs.preferences);
+    expect(actuelle.meta.nombre_de_parfums).toBe(38);
+    expect(actuelle.parfums).toHaveLength(38);
+  });
+
+  it("les résultats attendus du moteur sont ceux de la 1.4, mot pour mot", () => {
+    const avant = JSON.parse(readFileSync("data/maj/olfactotheque_maj_v1.4.json", "utf8"));
+    expect(fichier.tests_moteur).toEqual(avant.tests_moteur);
+  });
+
+  it("« tests_filtres » se range à côté de « tests_moteur » : lu par les tests, jamais écrit dans la base", () => {
+    expect(Object.keys(fichier)).toEqual(["meta", "parfums", "blocs", "tests_moteur", "tests_filtres"]);
+    expect(actuelle).not.toHaveProperty("tests_filtres");
+    expect(actuelle).not.toHaveProperty("tests_moteur");
+    const remise = structuredClone(actuelle);
+    remise.meta.version = "1.4.0";
+    const r = appliquerMaj(remise, fichier);
+    if (r.etat !== "appliquee") throw new Error("mise à jour non appliquée");
+    expect(Object.keys(r.base)).toEqual(Object.keys(actuelle));
+  });
+
+  it("la mise à jour 1.4 ne s'applique plus : la base n'est plus dans sa version de départ", () => {
+    const ancienne = JSON.parse(readFileSync("data/maj/olfactotheque_maj_v1.4.json", "utf8"));
+    expect(() => appliquerMaj(actuelle, ancienne)).toThrow(/part de la version 1\.3\.0/);
+  });
+});
+
+describe("mise à jour 1.4 : ce qu'elle a apporté est toujours dans la base", () => {
+  const fichier = JSON.parse(readFileSync("data/maj/olfactotheque_maj_v1.4.json", "utf8"));
+  const actuelle = JSON.parse(readFileSync("data/olfactotheque_db.json", "utf8"));
+
+  it("le barème et les goûts de la base sont ceux que la 1.4 a posés", () => {
+    expect(actuelle.regles_reco).toEqual(fichier.blocs.regles_reco);
+    expect(actuelle.preferences).toEqual(fichier.blocs.preferences);
   });
 
   it("aucun parfum ne change : les fiches, les layerings, les échelles et les goûts sont ceux de la 1.3", () => {

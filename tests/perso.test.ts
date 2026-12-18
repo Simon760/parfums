@@ -336,7 +336,7 @@ describe("export et import de mes données", () => {
     reglerEtreSenti("important");
     const regle = composerSauvegarde({ ...etat, fiches: fichesPerso.lire() });
     expect(regle.pour_la_base.preferences!.etre_senti).toEqual({ niveau: "important" });
-    expect(s.version_de_la_base).toBe("1.4.0");
+    expect(s.version_de_la_base).toBe("1.5.0");
   });
 
   it("refuse un fichier qui n'est pas une sauvegarde, sans rien toucher", () => {

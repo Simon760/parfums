@@ -38,20 +38,28 @@ export function Puce({
   onClick,
   children,
   className = "",
+  grisee = false,
+  libelle,
 }: {
   actif: boolean;
   onClick: () => void;
   children: ReactNode;
   className?: string;
+  /** Grisée : elle ne mènerait à rien, elle ne se touche pas. */
+  grisee?: boolean;
+  /** Ce que lit un lecteur d'écran, quand le contenu de la puce ne suffit pas. */
+  libelle?: string;
 }) {
   return (
     <button
       type="button"
       aria-pressed={actif}
+      aria-label={libelle}
+      disabled={grisee}
       onClick={onClick}
-      className={`presse inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full px-4 text-[14px] font-semibold transition-colors duration-200 ${
-        actif ? "bg-encre text-sur-encre" : "bg-surface text-texte-2"
-      } ${className}`}
+      className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full px-4 text-[14px] font-semibold transition-colors duration-200 ${
+        grisee ? "opacity-40" : "presse"
+      } ${actif ? "bg-encre text-sur-encre" : "bg-surface text-texte-2"} ${className}`}
     >
       {children}
     </button>

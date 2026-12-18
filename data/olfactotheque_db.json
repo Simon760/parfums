@@ -1,8 +1,8 @@
 {
   "meta": {
     "titre": "Olfactothèque de Simon — base de données",
-    "version": "1.4.0",
-    "date": "2026-12-16",
+    "version": "1.5.0",
+    "date": "2026-12-18",
     "langue": "fr",
     "nombre_de_parfums": 38,
     "methode": [
@@ -57,6 +57,12 @@
       "Sport : la température ressentie retenue est d'au moins 28 °C, parce que le corps chauffe.",
       "Sport : le moment de la journée ne compte pas.",
       "Sport : un parfum qui n'est pas prévu pour le sport perd 20 points au lieu de 10."
+    ],
+    "changements_v1_5": [
+      "Vestiaire : deux nouvelles lignes de filtres sous la ligne Style, Saison et Intensité (echelles.filtres_vestiaire).",
+      "Les trois lignes s'additionnent ; dans une même ligne, plusieurs choix valent « ou ».",
+      "L'intensité suit la puissance utilisée par le moteur : l'impression de Simon d'abord, la base ensuite.",
+      "Aucun parfum ne change. Le moteur de recommandation ne change pas."
     ]
   },
   "echelles": {
@@ -159,7 +165,45 @@
         "La puissance utilisée par le moteur est recalculée à partir de la moyenne de son sillage et de sa projection (celui qui existe s'il n'en a donné qu'un)."
       ]
     },
-    "etre_senti": "Priorité de Simon à la projection : peu_important, important ou essentiel. Elle règle le poids du terme regles_reco.score.etre_senti."
+    "etre_senti": "Priorité de Simon à la projection : peu_important, important ou essentiel. Elle règle le poids du terme regles_reco.score.etre_senti.",
+    "filtres_vestiaire": {
+      "principe": "Le vestiaire a trois lignes de filtres : Style, Saison, Intensité. Elles s'additionnent : un parfum s'affiche s'il passe chaque ligne où un choix est fait. Dans une même ligne, plusieurs choix s'additionnent en « ou ». Une ligne sans choix ne filtre rien.",
+      "ordre_des_lignes": [
+        "style",
+        "saison",
+        "intensite"
+      ],
+      "lignes": {
+        "style": {
+          "libelle": "Style",
+          "regle": "La ligne actuelle, inchangée : Tous, Coup de cœur, puis les familles d'accords. Coup de cœur = perso.appreciation égale à 5. Il s'ajoute aux familles en « et » : Coup de cœur + Boisé = mes coups de cœur boisés. Les familles entre elles : « ou »."
+        },
+        "saison": {
+          "libelle": "Saison",
+          "champ": "usage.saisons",
+          "tous": "Toutes",
+          "choix": {
+            "printemps": "Printemps",
+            "ete": "Été",
+            "automne": "Automne",
+            "hiver": "Hiver"
+          }
+        },
+        "intensite": {
+          "libelle": "Intensité",
+          "champ": "Puissance utilisée, même calcul que le moteur : la moyenne du sillage et de la projection de perso.impression_peau si Simon les a notés, sinon performance.puissance.",
+          "tous": "Toutes",
+          "choix": {
+            "1": "Léger",
+            "2": "Modéré",
+            "3": "Fort",
+            "4": "Très fort"
+          }
+        }
+      },
+      "compteurs": "Chaque puce inactive affiche le nombre de parfums que l'écran montrerait si Simon la touchait. Une puce à 0 est grisée.",
+      "memorisation": "Les filtres choisis sont gardés dans les données personnelles de l'app (pas dans la base) et retrouvés à la prochaine ouverture du vestiaire."
+    }
   },
   "parfums": [
     {

@@ -19,6 +19,7 @@ import {
   NIVEAUX_ETRE_SENTI,
   NIVEAUX_VENT,
   CONFIANCES,
+  LIGNES_FILTRES,
 } from "./listes";
 
 export * from "./listes";
@@ -376,6 +377,31 @@ export const catalogueSchema = z.strictObject({
         temperature_c: texte,
       }),
       regles: z.array(texte),
+    }),
+    /**
+     * Depuis la 1.5 : les trois lignes de filtres du vestiaire. Les libellés des puces viennent d'ici ;
+     * la règle est dans `src/domaine/filtres.ts`.
+     */
+    filtres_vestiaire: z.strictObject({
+      principe: texte,
+      ordre_des_lignes: z.array(z.enum(LIGNES_FILTRES)),
+      lignes: z.strictObject({
+        style: z.strictObject({ libelle: texte, regle: texte }),
+        saison: z.strictObject({
+          libelle: texte,
+          champ: texte,
+          tous: texte,
+          choix: z.strictObject({ printemps: texte, ete: texte, automne: texte, hiver: texte }),
+        }),
+        intensite: z.strictObject({
+          libelle: texte,
+          champ: texte,
+          tous: texte,
+          choix: z.strictObject({ "1": texte, "2": texte, "3": texte, "4": texte }),
+        }),
+      }),
+      compteurs: texte,
+      memorisation: texte,
     }),
   }),
   preferences: preferencesSchema,

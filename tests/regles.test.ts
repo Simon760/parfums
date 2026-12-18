@@ -16,7 +16,7 @@ import {
 import { reglePeauSchema, type Moment, type Occasion } from "../src/domaine/schema";
 
 const db = validerCatalogue(JSON.parse(readFileSync("data/olfactotheque_db.json", "utf8"))).catalogue!;
-const scenarios = JSON.parse(readFileSync("data/maj/olfactotheque_maj_v1.4.json", "utf8")).tests_moteur.scenarios as {
+const scenarios = JSON.parse(readFileSync("data/maj/olfactotheque_maj_v1.5.json", "utf8")).tests_moteur.scenarios as {
   id: string;
   entree: { temperature_c: number; humidite_pct: number; vent_moyen_kmh: number; rafales_kmh: number; moment: Moment; occasion: Occasion | null; lieu: "dehors" | "dedans" };
 }[];

@@ -3,9 +3,10 @@
 Application personnelle (PWA installable sur iPhone) pour gérer une collection de parfums :
 « Que porter ? » selon la météo et le moment, layering, journal de port.
 
-Le cahier des charges est dans [`docs/brief.md`](docs/brief.md), les mises à jour 1.2, 1.3 et 1.4 dans
-[`docs/maj-1.2.md`](docs/maj-1.2.md), [`docs/maj-1.3.md`](docs/maj-1.3.md) et [`docs/maj-1.4.md`](docs/maj-1.4.md).
-La base est le fichier [`data/olfactotheque_db.json`](data/olfactotheque_db.json) (version 1.4.0) : c'est la
+Le cahier des charges est dans [`docs/brief.md`](docs/brief.md), les mises à jour 1.2 à 1.5 dans
+[`docs/maj-1.2.md`](docs/maj-1.2.md), [`docs/maj-1.3.md`](docs/maj-1.3.md), [`docs/maj-1.4.md`](docs/maj-1.4.md)
+et [`docs/maj-1.5.md`](docs/maj-1.5.md).
+La base est le fichier [`data/olfactotheque_db.json`](data/olfactotheque_db.json) (version 1.5.0) : c'est la
 seule source des fiches.
 Le schéma et les procédures (ajouter un parfum, noter un retour peau…) sont dans [`CLAUDE.md`](CLAUDE.md).
 
@@ -24,13 +25,23 @@ Le schéma et les procédures (ajouter un parfum, noter un retour peau…) sont 
 ## Organisation
 
 - `data/` : la base, et dans `data/maj/` les fichiers de mise à jour appliqués. Elle n'est jamais modifiée par l'app.
-- `src/domaine/` : schéma, contrôles, moteur de recommandation, priorité des notes, règles peau. Sans interface ni réseau.
+- `src/domaine/` : schéma, contrôles, moteur de recommandation, priorité des notes, règles peau, filtres du
+  vestiaire. Sans interface ni réseau.
 - `src/ecrans/`, `src/ui/` : l'interface.
 - `src/etat/` : ce qui est propre à l'usage (journal, appréciations, impressions sur ma peau, règles,
   goûts, villes, réglages, mes photos de flacons), et l'export / import.
 - `src/nuage/` : la liaison avec la base en ligne (connexion, synchronisation).
 - `scripts/` : validation, mise à jour de la base, photos, icônes.
-- `tests/` : moteur, règles, données personnelles, synchronisation, validation.
+- `tests/` : moteur, règles, filtres du vestiaire, données personnelles, synchronisation, validation.
+
+## Le vestiaire (filtres, depuis la 1.5)
+
+Trois lignes de puces qui s'additionnent : **Style** (Tous, Coup de cœur, puis les sept grandes familles),
+**Saison** et **Intensité** (Léger, Modéré, Fort, Très fort). Entre les lignes, « et » ; dans une même ligne,
+« ou ». Chaque puce éteinte affiche le nombre de parfums que j'obtiendrais en la touchant ; à 0, elle est
+grisée. L'intensité est la puissance utilisée par le moteur : quand je note un parfum sur ma peau, il change
+de case tout seul, et sa carte dit « · ma peau ». Mes filtres sont gardés sur le téléphone et retrouvés à
+la prochaine ouverture.
 
 ## « Que porter ? » (moteur v4)
 

@@ -139,6 +139,22 @@ describe("npm run valider", () => {
     expect(erreursApres((db) => (senti(db).bureau = "0 point au bureau")).length).toBeGreaterThan(0);
   });
 
+  it("refuse des filtres du vestiaire incomplets ou inconnus", () => {
+    const lignes = (db: any) => db.echelles.filtres_vestiaire;
+    expect(erreursApres((db) => delete db.echelles.filtres_vestiaire).length).toBeGreaterThan(0);
+    // Chaque ligne une fois, et une seule.
+    expect(erreursApres((db) => lignes(db).ordre_des_lignes.pop()).some((x) => x.includes("ordre_des_lignes"))).toBe(true);
+    expect(erreursApres((db) => (lignes(db).ordre_des_lignes = ["style", "style", "saison"])).some((x) => x.includes("ordre_des_lignes"))).toBe(true);
+    expect(erreursApres((db) => lignes(db).ordre_des_lignes.push("occasion")).length).toBeGreaterThan(0);
+    // L'ordre, lui, est libre.
+    expect(erreursApres((db) => lignes(db).ordre_des_lignes.reverse())).toEqual([]);
+    // Un libellé par saison et par intensité, pas un de plus.
+    expect(erreursApres((db) => delete lignes(db).lignes.saison.choix.hiver).length).toBeGreaterThan(0);
+    expect(erreursApres((db) => (lignes(db).lignes.saison.choix.mousson = "Mousson")).length).toBeGreaterThan(0);
+    expect(erreursApres((db) => (lignes(db).lignes.intensite.choix["5"] = "Assommant")).length).toBeGreaterThan(0);
+    expect(erreursApres((db) => (lignes(db).lignes.intensite.tous = "")).length).toBeGreaterThan(0);
+  });
+
   it("n'accepte dans meta que les journaux de changements", () => {
     expect(erreursApres((db) => (db.meta.changements_v1_3 = ["Un changement."]))).toEqual([]);
     expect(erreursApres((db) => (db.meta.humeur = "bonne")).length).toBeGreaterThan(0);
